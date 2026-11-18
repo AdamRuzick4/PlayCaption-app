@@ -345,7 +345,12 @@ class OverlayService : Service() {
         ui.postDelayed(schovejRamecekTitulku, 8_000)
     }
     private var seznamVoleb: android.widget.LinearLayout? = null
-    private val schovejRamecek = Runnable { ramecekVoleb?.visibility = android.view.View.INVISIBLE }
+    /** Červený šrafovaný rámeček „kam překlad“ (jen při nastavování v telefonu). */
+    private var ramecekVystupu: SrafovanyRamecek? = null
+    private val schovejRamecek = Runnable {
+        ramecekVoleb?.visibility = android.view.View.INVISIBLE
+        ramecekVystupu?.visibility = android.view.View.INVISIBLE
+    }
 
     private fun oknoVoleb(pruhledne: Boolean) = WindowManager.LayoutParams(
         1, 1,
@@ -360,7 +365,8 @@ class OverlayService : Service() {
      * Volby odpovědí: český seznam VEDLE anglických voleb ve hře (nezakrývá je),
      * vybraná volba podbarvená žlutě. [ramecek] = ukázat i žlutou šrafovanou oblast čtení.
      */
-    private fun ukazVolby(volby: Array<String>, vybrana: Int, oblast: FloatArray?, ramecek: Boolean, trvale: Boolean = false) {
+    private fun ukazVolby(volby: Array<String>, vybrana: Int, oblast: FloatArray?, ramecek: Boolean, trvale: Boolean = false,
+                          vystup: FloatArray? = null) {
         val obr = resources.displayMetrics
         val w = obr.widthPixels.toFloat(); val h = obr.heightPixels.toFloat()
         val d = obr.density
@@ -380,6 +386,20 @@ class OverlayService : Service() {
             okno("oblast voleb") { wm.updateViewLayout(r, lp) }
             r.visibility = android.view.View.VISIBLE
             r.invalidate()
+            // červený rámeček „kam překlad“ (jen při ruční poloze)
+            if (vystup != null) {
+                val c = ramecekVystupu ?: SrafovanyRamecek(this, "Překlad", Volby.CERVENA).also { v ->
+                    ramecekVystupu = v
+                    okno("oblast překladu") { wm.addView(v, oknoVoleb(true)) }
+                }
+                val lc = (c.layoutParams as? WindowManager.LayoutParams) ?: oknoVoleb(true)
+                lc.x = (vystup[0] * w).toInt(); lc.y = (vystup[1] * h).toInt()
+                lc.width = ((vystup[2] - vystup[0]) * w).toInt().coerceAtLeast(20)
+                lc.height = ((vystup[3] - vystup[1]) * h).toInt().coerceAtLeast(20)
+                okno("oblast překladu") { wm.updateViewLayout(c, lc) }
+                c.visibility = android.view.View.VISIBLE
+                c.invalidate()
+            } else ramecekVystupu?.visibility = android.view.View.INVISIBLE
             // pojistka: když nemá svítit pořád, po 8 s zmizí i bez zprávy z telefonu
             if (!trvale) ui.postDelayed(schovejRamecek, 8_000)
         } else schovejRamecek.run()
@@ -408,7 +428,9 @@ class OverlayService : Service() {
                     setTextColor(Color.BLACK)
                     background = android.graphics.drawable.GradientDrawable().apply { setColor(ZLUTA); cornerRadius = 6 * d }
                 } else setTextColor(ZLUTA)
-                maxWidth = (w * 0.42f).toInt()
+                // ruční poloha: šířka podle červeného rámečku, jinak nejvýš 42 % obrazovky
+                maxWidth = if (vystup != null) ((vystup[2] - vystup[0]) * w).toInt().coerceAtLeast((w * 0.15f).toInt())
+                    else (w * 0.42f).toInt()
             }, android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = if (i == 0) 0 else (4 * d).toInt() })
@@ -421,7 +443,11 @@ class OverlayService : Service() {
         // seznam jen tak široký jako nejdelší volba (ne přes půl obrazovky)
         lp.width = WindowManager.LayoutParams.WRAP_CONTENT
         lp.height = WindowManager.LayoutParams.WRAP_CONTENT
-        if (vlevoMisto >= vpravoMisto) {
+        if (vystup != null) {
+            // ruční poloha: levý horní roh červeného rámečku
+            lp.gravity = Gravity.TOP or Gravity.START
+            lp.x = (vystup[0] * w).toInt()
+        } else if (vlevoMisto >= vpravoMisto) {
             // vlevo od voleb: měřit od pravého okraje obrazovky, ať pravá hrana sedí u rámečku
             lp.gravity = Gravity.TOP or Gravity.END
             lp.x = (w - (o[0] * w - mezera)).coerceAtLeast(0f).toInt()
@@ -429,7 +455,7 @@ class OverlayService : Service() {
             lp.gravity = Gravity.TOP or Gravity.START
             lp.x = (o[2] * w + mezera).toInt()
         }
-        lp.y = (o[1] * h).toInt()
+        lp.y = ((vystup ?: o)[1] * h).toInt()
         okno("volby") { wm.updateViewLayout(seznam, lp) }
         seznam.visibility = android.view.View.VISIBLE
     }
@@ -452,7 +478,8 @@ class OverlayService : Service() {
                 intent.getIntExtra(EXTRA_VYBRANA, -1),
                 intent.getFloatArrayExtra(EXTRA_OBLAST),
                 intent.getBooleanExtra(EXTRA_RAMECEK, false),
-                intent.getBooleanExtra(EXTRA_RAMECEK_TRVALE, false))
+                intent.getBooleanExtra(EXTRA_RAMECEK_TRVALE, false),
+                intent.getFloatArrayExtra(EXTRA_VYSTUP)?.takeIf { it.size == 4 })
             if (pribeh != null) { ui.removeCallbacks(pribehKrok); pribehKrok.run() }
         }
         if (intent?.action == ACTION_SET_NAPOVEDA) {
@@ -519,6 +546,8 @@ class OverlayService : Service() {
         ui.removeCallbacks(konecUpravy)
         ui.removeCallbacks(schovejRamecek)
         ramecekVoleb?.let { runCatching { wm.removeView(it) } }
+        ramecekVystupu?.let { runCatching { wm.removeView(it) } }
+        ramecekVystupu = null
         ui.removeCallbacks(schovejRamecekTitulku)
         ramecekTitulku?.let { runCatching { wm.removeView(it) } }
         ramecekTitulku = null
@@ -596,6 +625,8 @@ class OverlayService : Service() {
         const val EXTRA_OBLAST = "oblast"
         const val EXTRA_RAMECEK = "ramecek"
         const val EXTRA_RAMECEK_TRVALE = "ramecek_trvale"
+        /** Červený rámeček: kam ukázat překlad voleb (chybí = automaticky vedle voleb). */
+        const val EXTRA_VYSTUP = "vystup_voleb"
         val ZLUTA = 0xFFFFD54A.toInt()
         /** Rámeček při úpravě polohy – stejná zelená jako v mini televizi v telefonu. */
         val ZELENA = 0xFF3CFF6E.toInt()

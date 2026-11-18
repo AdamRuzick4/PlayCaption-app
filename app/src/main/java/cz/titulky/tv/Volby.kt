@@ -28,7 +28,13 @@ object Volby {
     /** Režim Text: celý text v rámečku (dopis, SMS, popis úkolu) se přeloží jako celek, ne jako seznam voleb. */
     @Volatile var rezimText = false
 
+    /** Kam ukázat překlad voleb/textu: false = automaticky vedle žlutého rámečku, true = do červeného rámečku [vystup]. */
+    @Volatile var vystupRucne = false
+    /** Červený rámeček – kde se na televizi ukáže překlad (vlevo, nahoře, vpravo, dole; 0..1). */
+    @Volatile var vystup = VYCHOZI_VYSTUP.copyOf()
+
     val VYCHOZI get() = floatArrayOf(0.55f, 0.45f, 0.95f, 0.80f)
+    val VYCHOZI_VYSTUP get() = floatArrayOf(0.05f, 0.08f, 0.45f, 0.40f)
 
     private fun prefs(c: Context) = TvProfily.nastaveni(c)
 
@@ -43,14 +49,25 @@ object Volby {
         oblast = floatArrayOf(
             p.getFloat("volbyL", v[0]), p.getFloat("volbyT", v[1]),
             p.getFloat("volbyR", v[2]), p.getFloat("volbyB", v[3]))
+        vystupRucne = p.getBoolean("volbyVystupRucne", false)
+        val w = VYCHOZI_VYSTUP
+        vystup = floatArrayOf(
+            p.getFloat("volbyVL", w[0]), p.getFloat("volbyVT", w[1]),
+            p.getFloat("volbyVR", w[2]), p.getFloat("volbyVB", w[3]))
     }
+
+    /** Poloha překladu pro televizi: null = automaticky. */
+    val vystupProTv get() = if (vystupRucne) vystup.copyOf() else null
 
     fun uloz(c: Context) {
         zmeny.incrementAndGet()
         val o = oblast
         prefs(c).edit().putBoolean("volbyZap", zapnuto).putBoolean("volbyUkazat", ukazatNaTv).putBoolean("volbyZamek", zamceno).putBoolean("volbyRezimText", rezimText)
             .putFloat("volbyL", o[0]).putFloat("volbyT", o[1])
-            .putFloat("volbyR", o[2]).putFloat("volbyB", o[3]).apply()
+            .putFloat("volbyR", o[2]).putFloat("volbyB", o[3])
+            .putBoolean("volbyVystupRucne", vystupRucne)
+            .putFloat("volbyVL", vystup[0]).putFloat("volbyVT", vystup[1])
+            .putFloat("volbyVR", vystup[2]).putFloat("volbyVB", vystup[3]).apply()
     }
 
     /** „Vybraná volba“ = -2 → televize ví, že jde o text (dopis…), a nechá ho na obrazovce déle. */
@@ -58,6 +75,8 @@ object Volby {
 
     /** Barva rámečku voleb (stejná žlutá jako nápověda). */
     val ZLUTA = 0xFFFFD54A.toInt()
+    /** Barva rámečku „kam překlad“. */
+    val CERVENA = 0xFFFF5252.toInt()
 }
 
 /**

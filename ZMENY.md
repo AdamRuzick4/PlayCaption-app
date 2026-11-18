@@ -8,6 +8,12 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 - Oprava: na tabletu (a telefonu, kde se hlavní obrazovka vejde bez posouvání) se zelený pruh Stav
   roztáhl přes celou obrazovku a zbytek nebyl vidět. Výplň pruhu už sama neurčuje jeho výšku.
+- Volby odpovědí: nový červený rámeček „Kam překlad voleb“. Automaticky = jako dosud (vedle žlutého
+  rámečku), Ručně = překlad voleb i textu (dopis, SMS) se na televizi ukáže tam, kde je červený rámeček.
+  Zatím jen pro televize s Androidem; přijímače LG a Samsung ukazují překlad dál automaticky.
+- Telefon v režimu do televize: přepínač Standardní / Příběhový, délka zobrazení a stav se posouvají
+  spolu se stránkou (nezabírají pevně místo nahoře). Stav televize je jeden krátký řádek
+  „📺 název · titulky se posílají“.
 
 ## 0.22 (versionCode 35)
 

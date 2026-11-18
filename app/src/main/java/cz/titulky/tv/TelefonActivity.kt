@@ -73,6 +73,7 @@ class TelefonActivity : Activity() {
         // televize musí znát polohu rámečku voleb (český seznam ukazuje vedle něj)
         Propojeni.Vysilac.trvaleOblast = Volby.zapnuto && Volby.ukazatNaTv
         Propojeni.Vysilac.upravujiOblast(Volby.oblast, ukazat = false)
+        Propojeni.Vysilac.nastavVystupVoleb(Volby.vystupProTv, ukazat = false)
         postav()
         // spuštěno rovnou na šířku (jen telefon) → hned černá obrazovka s titulky
         prepniSirku(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
@@ -148,6 +149,7 @@ class TelefonActivity : Activity() {
         Propojeni.Vysilac.nastavRozvrh(rozvrh.copyOf())
         Propojeni.Vysilac.trvaleOblast = Volby.zapnuto && Volby.ukazatNaTv
         Propojeni.Vysilac.upravujiOblast(Volby.oblast, ukazat = false)
+        Propojeni.Vysilac.nastavVystupVoleb(Volby.vystupProTv, ukazat = false)
         Propojeni.Vysilac.nastavCil(tv.ip, tv.jmeno)
         obnovUpravy()
         android.widget.Toast.makeText(this, t("tvPosilam").replace("{tv}", tv.jmeno), android.widget.Toast.LENGTH_LONG).show()
@@ -379,6 +381,11 @@ class TelefonActivity : Activity() {
             visibility = if (OblastTitulku.rucne) View.VISIBLE else View.GONE
         }
         obrazovka.addView(modry, FrameLayout.LayoutParams(10, 10))
+        // červený šrafovaný rámeček „kam překlad voleb“ (jen volby zapnuté + ruční poloha)
+        val cerveny = SrafovanyRamecek(this, t("vystupRamecek"), Volby.CERVENA).apply {
+            visibility = if (Volby.zapnuto && Volby.vystupRucne) View.VISIBLE else View.GONE
+        }
+        obrazovka.addView(cerveny, FrameLayout.LayoutParams(10, 10))
         fun prekresli() {
             val w = obrazovka.width.toFloat()
             val h = obrazovka.height.toFloat()
@@ -401,6 +408,11 @@ class TelefonActivity : Activity() {
                 width = ((m[2] - m[0]) * w).toInt().coerceAtLeast(10); height = ((m[3] - m[1]) * h).toInt().coerceAtLeast(10)
                 leftMargin = (m[0] * w).toInt(); topMargin = (m[1] * h).toInt()
             }
+            val c = Volby.vystup
+            cerveny.layoutParams = (cerveny.layoutParams as FrameLayout.LayoutParams).apply {
+                width = ((c[2] - c[0]) * w).toInt().coerceAtLeast(10); height = ((c[3] - c[1]) * h).toInt().coerceAtLeast(10)
+                leftMargin = (c[0] * w).toInt(); topMargin = (c[1] * h).toInt()
+            }
         }
         // výška = 16:9 podle šířky
         obrazovka.addOnLayoutChangeListener { v, l, _, r, _, ol, _, or_, _ ->
@@ -413,6 +425,7 @@ class TelefonActivity : Activity() {
         // táhne se rámeček voleb (prst začal v něm), nebo titulky?
         var tahamVolby = false
         var tahamModry = false
+        var tahamCerveny = false
         var zamcenyDotyk = false
         var chytX = 0f; var chytY = 0f
         obrazovka.setOnTouchListener { v, e ->
@@ -427,15 +440,23 @@ class TelefonActivity : Activity() {
                 val o = Volby.oblast
                 val m = OblastTitulku.oblast
                 val fx = e.x / w; val fy = e.y / h
-                // přednost má modrý rámeček (titulky), pak žlutý (volby), jinak poloha českých titulků
+                val c = Volby.vystup
+                // přednost má modrý rámeček (titulky), pak žlutý (volby), červený (kam překlad), jinak poloha českých titulků
                 val vModrem = OblastTitulku.rucne && fx in m[0]..m[2] && fy in m[1]..m[3]
                 val vZlutem = !vModrem && Volby.zapnuto && fx in o[0]..o[2] && fy in o[1]..o[3]
-                // zamčený rámeček se nehne (a prst v něm nepohne ani ničím jiným)
-                zamcenyDotyk = (vModrem && OblastTitulku.zamceno) || (vZlutem && Volby.zamceno) ||
-                    (!vModrem && !vZlutem && zelenaZamcena)
+                val vCervenem = !vModrem && !vZlutem && Volby.zapnuto && Volby.vystupRucne &&
+                    fx in c[0]..c[2] && fy in c[1]..c[3]
+                // zamčený rámeček se nehne (a prst v něm nepohne ani ničím jiným); červený patří k zámku voleb
+                zamcenyDotyk = (vModrem && OblastTitulku.zamceno) || ((vZlutem || vCervenem) && Volby.zamceno) ||
+                    (!vModrem && !vZlutem && !vCervenem && zelenaZamcena)
                 tahamModry = vModrem && !OblastTitulku.zamceno
                 tahamVolby = vZlutem && !Volby.zamceno
-                if (tahamModry) { chytX = fx - m[0]; chytY = fy - m[1] } else { chytX = fx - o[0]; chytY = fy - o[1] }
+                tahamCerveny = vCervenem && !Volby.zamceno
+                when {
+                    tahamModry -> { chytX = fx - m[0]; chytY = fy - m[1] }
+                    tahamCerveny -> { chytX = fx - c[0]; chytY = fy - c[1] }
+                    else -> { chytX = fx - o[0]; chytY = fy - o[1] }
+                }
             }
             if (zamcenyDotyk) {
                 // nic – rámeček je zamčený
@@ -450,6 +471,18 @@ class TelefonActivity : Activity() {
                 if (e.action == android.view.MotionEvent.ACTION_UP || ted - posledniPoslani > 150) {
                     posledniPoslani = ted
                     ulozAPosliOblastTitulku()
+                }
+            } else if (w > 0 && h > 0 && tahamCerveny) {
+                val c = Volby.vystup.copyOf()
+                val cw = c[2] - c[0]; val ch = c[3] - c[1]
+                c[0] = (e.x / w - chytX).coerceIn(0f, 1f - cw); c[1] = (e.y / h - chytY).coerceIn(0f, 1f - ch)
+                c[2] = c[0] + cw; c[3] = c[1] + ch
+                Volby.vystup = c
+                prekresli()
+                val ted = System.currentTimeMillis()
+                if (e.action == android.view.MotionEvent.ACTION_UP || ted - posledniPoslani > 150) {
+                    posledniPoslani = ted
+                    ulozAPosliVystup()
                 }
             } else if (w > 0 && h > 0 && tahamVolby) {
                 val o = Volby.oblast.copyOf()
@@ -687,6 +720,37 @@ class TelefonActivity : Activity() {
                 { zmenRamecek(null, it / 100f) }, { ulozAPosliVolby() })
         }
 
+        // ---- kam překlad voleb: automaticky (vedle žlutého) / ručně (červený rámeček)
+        if (Volby.zapnuto) {
+            obal.addView(TextView(this).apply {
+                text = if (Volby.vystupRucne) t("vystupRucne") else t("vystupAuto")
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(if (Volby.vystupRucne) Color.BLACK else Volby.CERVENA)
+                background = GradientDrawable().apply {
+                    cornerRadius = 999f
+                    if (Volby.vystupRucne) setColor(Volby.CERVENA) else { setColor(Color.TRANSPARENT); setStroke(dp(2), Volby.CERVENA) }
+                }
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+                setOnClickListener {
+                    Volby.vystupRucne = !Volby.vystupRucne
+                    if (Volby.vystupRucne) { ulozAPosliVystup(); ui.removeCallbacks(konecUprav); ui.postDelayed(konecUprav, 3000) }
+                    else { Volby.uloz(this@TelefonActivity); Propojeni.Vysilac.nastavVystupVoleb(null, ukazat = false) }
+                    obnovUpravy()
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
+            sedaNapoveda(if (Volby.vystupRucne) t("vystupNap") else t("vystupNapAuto"))
+            if (Volby.vystupRucne && !Volby.zamceno) {
+                posuvnik(t("vystupSirka"), 15, 90, { ((Volby.vystup[2] - Volby.vystup[0]) * 100).toInt() }, { sirka ->
+                    val c = Volby.vystup.copyOf()
+                    val s = sirka / 100f
+                    c[0] = c[0].coerceIn(0f, 1f - s); c[2] = c[0] + s
+                    Volby.vystup = c
+                }, { ulozAPosliVystup() })
+            }
+        }
+
         obal.addView(TextView(this).apply {
             text = t("tvVychozi")
             textSize = 13f
@@ -717,6 +781,12 @@ class TelefonActivity : Activity() {
     private fun ulozAPosliVolby() {
         Volby.uloz(this)
         Propojeni.Vysilac.upravujiOblast(Volby.oblast)
+    }
+
+    /** Uložit červený rámeček (kam překlad) a ukázat ho na televizi (do puštění prstu). */
+    private fun ulozAPosliVystup() {
+        Volby.uloz(this)
+        Propojeni.Vysilac.nastavVystupVoleb(Volby.vystupProTv)
     }
 
     private fun obnovUpravy() {
