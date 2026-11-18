@@ -17,12 +17,13 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
   jako dva malé přepínače vedle sebe, délka zobrazení na jednom řádku, stav při běhu jen jeden řádek
   (podrobnosti při potížích a v Diagnostice). Mini televize je vidět hned bez posouvání.
 - Telefon: volba „Snímání obrazu nižší / vyšší“ (720p / 1080p). 1080p = ostřejší zdroj pro malé písmo (GTA 6), 10 Mb/s po Wi-Fi;
-  čte se zmenšené na velikost jako u 720p, takže čtení netrvá déle. Výchozí zůstává 720p, platí od dalšího připojení k PS5.
+  ve Standardním režimu se čte v plné kvalitě, v Příběhovém zmenšené jako 720p (fronta stíhá). Výchozí zůstává 720p, platí od dalšího připojení k PS5.
 - Telefon v režimu do televize: přepínač Standardní / Příběhový, délka zobrazení a stav se posouvají
   spolu se stránkou (nezabírají pevně místo nahoře). Stav televize je jeden krátký řádek
   „📺 název · titulky se posílají“.
 - Když telefon nebo tablet na světlém obraze nepřečte dialog ani nápovědu,
   může jednou zopakovat OCR se zvýrazněnými bílými tahy písma.
+  Jen ve Standardním režimu – v Příběhovém druhé čtení každého světlého snímku zahltilo frontu.
 
 ## 0.22 (versionCode 35)
 

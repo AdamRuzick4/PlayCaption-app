@@ -921,7 +921,9 @@ class RemotePlayService : Service() {
                             runCatching {
                                 if (jas > 110) kontrastniPas(vyrez) else if (uzkyPas) celaOblast(vyrez) else null
                             }.getOrNull()
-                        telefon && surovy.napoveda == null && jas > 110 ->
+                        // jen Standardní režim: v Příběhovém se čte každý snímek ve frontě a druhé čtení
+                        // každého světlého snímku bez titulku (GTA 6 ve dne) frontu zahltilo → zpoždění a vynechané repliky
+                        telefon && surovy.napoveda == null && jas > 110 && !chcePribeh() ->
                             zvyraznenyPas(pas)
                         else -> null
                     }
@@ -2343,11 +2345,12 @@ class RemotePlayService : Service() {
     @Volatile private var vysokaKvalita = false
     /**
      * Zvětšení pásu před čtením – u většího obrazu menší, ať čtení trvá stejně dlouho.
-     * 1080p se čte zmenšené na stejnou velikost jako 720p: ostřejší zdroj bez delšího čtení
-     * (čtení v plném 1080p na telefonu v Příběhovém režimu nestíhalo – zpoždění a vynechané repliky).
+     * 1080p ve Standardním režimu: čte se v plné kvalitě (1×) – čte se jen nejnovější snímek, delší čtení nevadí.
+     * 1080p v Příběhovém režimu: zmenšené jako 720p – čte se každý snímek ve frontě a plné 1080p nestíhalo.
      */
     private val meritkoCteni get() =
-        MERITKO_CTENI * SIRKA / (if (xbox != null && sirkaXbox > 0) sirkaXbox else sirkaStreamu)
+        if (vysokaKvalita && xbox == null && !chcePribeh()) 1f
+        else MERITKO_CTENI * SIRKA / (if (xbox != null && sirkaXbox > 0) sirkaXbox else sirkaStreamu)
     /** Šířka obrazu z Xboxu (720p = 1280) – čte se pak stejně velké písmo jako u PS5, ne větší a pomalejší. */
     @Volatile private var sirkaXbox = 0
 
