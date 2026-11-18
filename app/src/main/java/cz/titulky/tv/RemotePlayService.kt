@@ -603,6 +603,9 @@ class RemotePlayService : Service() {
         // Zde mohou zůstat jen výstupy neúspěšné přípravy, které ještě žádná Session nevlastní.
         snimac?.zavri(); snimac = null
         reader?.close(); reader = null
+        // telefon: volitelně 1080p (nastavení „Kvalita obrazu“) – platí pro celé toto spojení
+        vysokaKvalita = telefon && prefsObraz.getBoolean(KLIC_1080P, false)
+        if (vysokaKvalita) zapis("[obraz: 1080p (vysoká kvalita, telefon)]")
         val plocha: android.view.Surface
         val relaceObrazu = relaceCteni.get()
         obrazPresGl = telefon || volbaObrazu.gl
@@ -645,7 +648,7 @@ class RemotePlayService : Service() {
         // 720p / 30 fps / nízký datový tok – obraz nikdo nevidí, stačí čitelné titulky;
         // méně dat = méně práce pro procesor televize a stabilnější Wi-Fi
         // telefon bývá na slabší Wi-Fi → méně dat, ať se obraz po cestě neztrácí
-        val tok = if (telefon) DATOVY_TOK_TELEFON else if (uspora) DATOVY_TOK_USPORA else DATOVY_TOK
+        val tok = if (vysokaKvalita) DATOVY_TOK_1080P else if (telefon) DATOVY_TOK_TELEFON else if (uspora) DATOVY_TOK_USPORA else DATOVY_TOK
         // telefon: H.265 (HEVC) – ze stejného množství dat čistší obraz a ostřejší písmo.
         // Jen když ho telefon umí rozbalit svým čipem; jinak (a vždy na televizi) H.264 jako dřív.
         val hevc = telefon && !prefsObraz.getBoolean("bezHevc", false) && umiHevc()
@@ -2076,6 +2079,7 @@ class RemotePlayService : Service() {
                 }
             }
         }, priSnimku = { f -> snimekXbox(f) }, bezGpu = telefon)
+        vysokaKvalita = false // 1080p jen pro PS5
         xbox = r
         r.spust()
     }
@@ -2319,10 +2323,17 @@ class RemotePlayService : Service() {
      * Rozlišení obrazu z PS5. Telefon dostává 720p (ostřejší písmo, víc podobné tomu, co je
      * na televizi přes HDMI) – výkon i Wi-Fi telefonu to zvládnou. Televize zůstává na 540p.
      */
-    private val sirkaStreamu get() = if (telefon) SIRKA_TELEFON else SIRKA
-    private val vyskaStreamu get() = if (telefon) VYSKA_TELEFON else VYSKA
-    /** Zvětšení pásu před čtením – u většího obrazu menší, ať čtení trvá stejně dlouho. */
-    private val meritkoCteni get() = MERITKO_CTENI * SIRKA / (if (xbox != null && sirkaXbox > 0) sirkaXbox else sirkaStreamu)
+    private val sirkaStreamu get() = if (vysokaKvalita) SIRKA_1080P else if (telefon) SIRKA_TELEFON else SIRKA
+    private val vyskaStreamu get() = if (vysokaKvalita) VYSKA_1080P else if (telefon) VYSKA_TELEFON else VYSKA
+    /** Telefon s volbou 1080p (nastaví se při každém novém spojení z [KLIC_1080P]). */
+    @Volatile private var vysokaKvalita = false
+    /**
+     * Zvětšení pásu před čtením – u většího obrazu menší, ať čtení trvá stejně dlouho.
+     * 1080p: čte se v plném rozlišení (1×), jinak by se ostřejší písmo zase zahodilo – čtení trvá o něco déle.
+     */
+    private val meritkoCteni get() =
+        if (vysokaKvalita && xbox == null) 1f
+        else MERITKO_CTENI * SIRKA / (if (xbox != null && sirkaXbox > 0) sirkaXbox else sirkaStreamu)
     /** Šířka obrazu z Xboxu (720p = 1280) – čte se pak stejně velké písmo jako u PS5, ne větší a pomalejší. */
     @Volatile private var sirkaXbox = 0
 
@@ -2454,6 +2465,12 @@ class RemotePlayService : Service() {
         /** Telefon: víc dat = ostřejší písmo i při výbuších a rychlém pohybu (Battlefield).
          *  Při 2000 se titulky v akci rozmazávaly; telefon i 5 GHz Wi-Fi 5000 zvládnou bez problému. */
         const val DATOVY_TOK_TELEFON = 5000
+        /** Telefon s volbou „Kvalita obrazu: 1080p“ – ostřejší malé písmo (GTA 6), víc dat po Wi-Fi. */
+        const val SIRKA_1080P = 1920
+        const val VYSKA_1080P = 1080
+        const val DATOVY_TOK_1080P = 10000
+        /** Klíč v nastavení "obraz": telefon chce 1080p. */
+        const val KLIC_1080P = "telefon1080p"
         const val SPODNI_CAST = 0.3f
         const val STRED_SIRKA = 0.9f
         /** Replika nevisí na obrazovce déle než tohle – co visí déle, je nápověda/menu. */

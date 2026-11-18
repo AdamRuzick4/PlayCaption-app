@@ -956,6 +956,44 @@ class TelefonActivity : Activity() {
             })
             rezimy.addView(tlacitka)
             rezimy.addView(casObal)
+            // kvalita obrazu z PS5: 720p (výchozí) / 1080p (ostřejší malé písmo, víc dat, čtení o chlup déle)
+            val prefsObraz = getSharedPreferences("obraz", MODE_PRIVATE)
+            val kvalita = LinearLayout(this@TelefonActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(0, dp(8), 0, 0)
+            }
+            kvalita.addView(TextView(this@TelefonActivity).apply {
+                text = "Kvalita obrazu"; textSize = 14f; setTextColor(Color.WHITE)
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            val q720 = TextView(this@TelefonActivity).apply { text = "720p"; isAllCaps = false }
+            val q1080 = TextView(this@TelefonActivity).apply { text = "1080p"; isAllCaps = false }
+            fun obnovKvalitu() {
+                val hd = prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false)
+                for ((b, vybrano) in listOf(q720 to !hd, q1080 to hd)) {
+                    b.textSize = 14f
+                    b.typeface = Typeface.DEFAULT_BOLD
+                    b.gravity = Gravity.CENTER
+                    b.setPadding(dp(14), dp(6), dp(14), dp(6))
+                    b.setTextColor(if (vybrano) Color.BLACK else Color.WHITE)
+                    b.background = zaobleni(Color.parseColor(if (vybrano) "#3CFF6E" else "#303038"))
+                    b.contentDescription = "Kvalita obrazu ${b.text}" + if (vybrano) ", vybráno" else ""
+                }
+            }
+            fun nastavKvalitu(hd: Boolean) {
+                if (prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false) == hd) return
+                prefsObraz.edit().putBoolean(RemotePlayService.KLIC_1080P, hd).apply()
+                obnovKvalitu()
+                android.widget.Toast.makeText(this@TelefonActivity,
+                    "Kvalita ${if (hd) "1080p" else "720p"} platí od příštího připojení k PS5 (Zastavit a znovu spustit).",
+                    android.widget.Toast.LENGTH_LONG).show()
+            }
+            q720.setOnClickListener { nastavKvalitu(false) }
+            q1080.setOnClickListener { nastavKvalitu(true) }
+            kvalita.addView(q720, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(6) })
+            kvalita.addView(q1080, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            obnovKvalitu()
+            rezimy.addView(kvalita)
             obnovRezim()
             // režimy + stav: v režimu „do televize“ se přesouvají do posuvné části (lišta zůstává nahoře)
             addView(LinearLayout(this@TelefonActivity).apply {
