@@ -41,6 +41,9 @@ class TelefonActivity : Activity() {
     private lateinit var segTel: TextView
     private lateinit var tip: TextView
     private lateinit var horniPanel: View
+    /** Režimy + stav pod lištou; v režimu „do televize“ se přesouvají do posuvné části [obsahUprav]. */
+    private lateinit var spodekPanelu: LinearLayout
+    private lateinit var obsahUprav: LinearLayout
     /** Tlačítko ⇄ Xbox / ⇄ PS5 (jen když jsou zapnuté obě konzole). */
     private var prepnoutKonzoli: TextView? = null
     /** Na šířku (jen titulky v telefonu): malá zelená tečka „Titulky aktivní“ v rohu. */
@@ -877,8 +880,14 @@ class TelefonActivity : Activity() {
             rezimy.addView(tlacitka)
             rezimy.addView(casObal)
             obnovRezim()
-            addView(rezimy, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            addView(stavRadek, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            // režimy + stav: v režimu „do televize“ se přesouvají do posuvné části (lišta zůstává nahoře)
+            addView(LinearLayout(this@TelefonActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundColor(Color.parseColor("#111114"))
+                spodekPanelu = this
+                addView(rezimy, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(stavRadek, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
         tip = TextView(this).apply {
             text = t("telefonTip")
@@ -917,6 +926,7 @@ class TelefonActivity : Activity() {
                 visibility = View.GONE
                 addView(LinearLayout(this@TelefonActivity).apply {
                     orientation = LinearLayout.VERTICAL
+                    obsahUprav = this
                     addView(upravy, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
                 })
             }
@@ -940,6 +950,21 @@ class TelefonActivity : Activity() {
         super.onConfigurationChanged(newConfig)
         prepniSirku(newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
             Propojeni.Vysilac.cilIp == null)
+    }
+
+    /**
+     * Do televize → režimy, délka zobrazení a stav jedou s posuvnou částí, ať nezabírají místo
+     * pevně nahoře (lišta s logem a Zastavit zůstává). Jen telefon → zpátky pevně pod lištu.
+     */
+    private fun presunHorniPanel(doPosuvne: Boolean) {
+        if (!::spodekPanelu.isInitialized || !::obsahUprav.isInitialized) return
+        val horni = horniPanel as? LinearLayout ?: return
+        val cil = if (doPosuvne) obsahUprav else horni
+        if (spodekPanelu.parent === cil) return
+        (spodekPanelu.parent as? ViewGroup)?.removeView(spodekPanelu)
+        // do posuvné části navrch, do horního panelu hned pod lištu
+        cil.addView(spodekPanelu, if (doPosuvne) 0 else 1,
+            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
     }
 
     /** Na šířku: černá obrazovka jen s titulky přes celou šířku + malá zelená tečka. */
@@ -1028,6 +1053,7 @@ class TelefonActivity : Activity() {
                 nastavOtaceni(doTv)
                 upravy.visibility = if (doTv) View.VISIBLE else View.GONE
                 tip.visibility = if (doTv) View.GONE else View.VISIBLE
+                presunHorniPanel(doTv)
                 if (doTv) {
                     // titulky jdou do televize → nahoře jen malý zelený řádek, víc místa pro nastavení
                     titulek.setAutoSizeTextTypeWithDefaults(android.widget.TextView.AUTO_SIZE_TEXT_TYPE_NONE)
@@ -1050,7 +1076,8 @@ class TelefonActivity : Activity() {
             }
             if (doTv) {
                 val prenos = Propojeni.Vysilac.stavPrenosu
-                val s = Propojeni.Vysilac.cilJmeno + "\n" + Texty.prenos(nast.jazykNeboCs, prenos)
+                // jeden krátký řádek „📺 název · stav“ (chyba má vlastní řádky s důvodem)
+                val s = "📺 " + Propojeni.Vysilac.cilJmeno + " · " + Texty.prenos(nast.jazykNeboCs, prenos)
                 if (titulek.text.toString() != s) {
                     titulek.text = s
                     titulek.setTextColor(Color.parseColor(if (prenos.chyba != null) "#FF7272" else "#FFC24B"))
