@@ -21,6 +21,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 - Telefon v režimu do televize: přepínač Standardní / Příběhový, délka zobrazení a stav se posouvají
   spolu se stránkou (nezabírají pevně místo nahoře). Stav televize je jeden krátký řádek
   „📺 název · titulky se posílají“.
+- Když telefon nebo tablet na světlém obraze nepřečte dialog ani nápovědu,
+  může jednou zopakovat OCR se zvýrazněnými bílými tahy písma.
 
 ## 0.22 (versionCode 35)
 
