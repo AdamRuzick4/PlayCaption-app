@@ -33,7 +33,7 @@ object Volby {
     /** Červený rámeček – kde se na televizi ukáže překlad (vlevo, nahoře, vpravo, dole; 0..1). */
     @Volatile var vystup = VYCHOZI_VYSTUP.copyOf()
     /** Velikost písma překladu voleb na televizi v % (100 = dřívější velikost). */
-    @Volatile var pismoProcent = VYCHOZI_PISMO
+    @Volatile var pismoProcent = 70
     const val VYCHOZI_PISMO = 70
 
     val VYCHOZI get() = floatArrayOf(0.55f, 0.45f, 0.95f, 0.80f)
