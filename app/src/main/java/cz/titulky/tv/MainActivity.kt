@@ -450,7 +450,14 @@ class MainActivity : Activity() {
                 setOnClickListener { prepniPreklad() }
             }
         }
-        stavVypln = View(this).apply { setBackgroundColor(Color.parseColor("#4D22C55E")) }
+        // výplň nesmí sama určovat výšku pruhu: bez přesné výšky (AT_MOST – např. tablet, kde se vše vejde
+        // a ScrollView roztáhne obsah na celou obrazovku) by obyčejný View zabral celou dostupnou výšku
+        stavVypln = object : View(this) {
+            override fun onMeasure(w: Int, h: Int) {
+                fun presne(spec: Int) = if (View.MeasureSpec.getMode(spec) == View.MeasureSpec.EXACTLY) View.MeasureSpec.getSize(spec) else 0
+                setMeasuredDimension(presne(w), presne(h))
+            }
+        }.apply { setBackgroundColor(Color.parseColor("#4D22C55E")) }
         stavKarta.addView(stavVypln, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
         val stavObsah = vodorovne().apply {
             gravity = Gravity.CENTER_VERTICAL

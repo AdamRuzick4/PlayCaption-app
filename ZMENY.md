@@ -6,7 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
-(zatím nic)
+- Oprava: na tabletu (a telefonu, kde se hlavní obrazovka vejde bez posouvání) se zelený pruh Stav
+  roztáhl přes celou obrazovku a zbytek nebyl vidět. Výplň pruhu už sama neurčuje jeho výšku.
 
 ## 0.22 (versionCode 35)
 

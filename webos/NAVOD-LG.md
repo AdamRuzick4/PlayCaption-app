@@ -204,6 +204,7 @@ instaluj přes Install novějšího IPK a přijímač znovu spusť.
 | Na zařízení překlad je, na LG není | Ověř vybranou LG a spuštěný přijímač. Po výpadku delším než 5 s se na LG schová starý text. |
 | LG hlásí odmítnutí prodloužení překryvu | Firmware nepovolil potřebné volání. Zapiš model a verzi webOS/firmwaru; tento model zatím nelze označit za kompatibilní. |
 | Překryv zmizí přibližně po 2 minutách | Ověř přijímač 0.0.3 nebo novější, znovu ho spusť. Opakování nahlas s modelem/firmwarem; může jít o nekompatibilní systémové volání. |
+| Přijímač nejde nainstalovat, spustit nebo se nepřipojí | **Vymaž paměť televize** a pak instalaci/spuštění zopakuj. Podle hlášení uživatelů to pomohlo už dvěma lidem (ověřeno mj. na LG OLED55C11LB). Přesnou cestu v menu LG doplníme podle modelu; najdeš ji v nastavení televize (podpora / úložiště). |
 | Víceřádkový text skončí pouze posledním řádkem | Známý problém čekající na samostatné řešení. Porovnej text na Android zařízení a LG; neřeš ho opakovanou instalací přijímače. |
 
 Pro nahlášení problému stačí model LG, verze firmwaru/webOS, verze obou aplikací,
