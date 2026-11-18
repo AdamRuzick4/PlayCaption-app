@@ -32,6 +32,9 @@ object Volby {
     @Volatile var vystupRucne = false
     /** Červený rámeček – kde se na televizi ukáže překlad (vlevo, nahoře, vpravo, dole; 0..1). */
     @Volatile var vystup = VYCHOZI_VYSTUP.copyOf()
+    /** Velikost písma překladu voleb na televizi v % (100 = dřívější velikost). */
+    @Volatile var pismoProcent = VYCHOZI_PISMO
+    const val VYCHOZI_PISMO = 70
 
     val VYCHOZI get() = floatArrayOf(0.55f, 0.45f, 0.95f, 0.80f)
     val VYCHOZI_VYSTUP get() = floatArrayOf(0.05f, 0.08f, 0.45f, 0.40f)
@@ -50,6 +53,7 @@ object Volby {
             p.getFloat("volbyL", v[0]), p.getFloat("volbyT", v[1]),
             p.getFloat("volbyR", v[2]), p.getFloat("volbyB", v[3]))
         vystupRucne = p.getBoolean("volbyVystupRucne", false)
+        pismoProcent = p.getInt("volbyPismo", VYCHOZI_PISMO).coerceIn(40, 150)
         val w = VYCHOZI_VYSTUP
         vystup = floatArrayOf(
             p.getFloat("volbyVL", w[0]), p.getFloat("volbyVT", w[1]),
@@ -66,6 +70,7 @@ object Volby {
             .putFloat("volbyL", o[0]).putFloat("volbyT", o[1])
             .putFloat("volbyR", o[2]).putFloat("volbyB", o[3])
             .putBoolean("volbyVystupRucne", vystupRucne)
+            .putInt("volbyPismo", pismoProcent)
             .putFloat("volbyVL", vystup[0]).putFloat("volbyVT", vystup[1])
             .putFloat("volbyVR", vystup[2]).putFloat("volbyVB", vystup[3]).apply()
     }

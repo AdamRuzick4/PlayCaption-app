@@ -11,6 +11,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 - Volby odpovědí: nový červený rámeček „Kam překlad voleb“. Automaticky = jako dosud (vedle žlutého
   rámečku), Ručně = překlad voleb i textu (dopis, SMS) se na televizi ukáže tam, kde je červený rámeček.
   Zatím jen pro televize s Androidem; přijímače LG a Samsung ukazují překlad dál automaticky.
+- Volby a text (dopis, SMS): posuvník „Písmo voleb“ (40–150 %, výchozí 70 %) – překlad už není
+  zbytečně velký proti originálu. Jen televize s Androidem.
 - Telefon v režimu do televize: přepínač Standardní / Příběhový, délka zobrazení a stav se posouvají
   spolu se stránkou (nezabírají pevně místo nahoře). Stav televize je jeden krátký řádek
   „📺 název · titulky se posílají“.

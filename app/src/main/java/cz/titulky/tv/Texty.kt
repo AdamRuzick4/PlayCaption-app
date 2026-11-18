@@ -342,6 +342,7 @@ object Texty {
         "vystupNapAuto" to listOf("Překlad voleb a textu se ukáže vedle žlutého rámečku, tam kde je víc místa. Ťukni pro ruční polohu.", "Preklad volieb a textu sa ukáže vedľa žltého rámčeka, tam kde je viac miesta. Ťukni pre ručnú polohu."),
         "vystupNap" to listOf("Červený rámeček posuň prstem tam, kde chceš překlad voleb a textu.", "Červený rámček posuň prstom tam, kde chceš preklad volieb a textu."),
         "vystupSirka" to listOf("Překlad šířka", "Preklad šírka"),
+        "volbyPismo" to listOf("Písmo voleb", "Písmo volieb"),
         "hratJak" to listOf("Jak chceš hrát?", "Ako chceš hrať?"),
         "hratTv" to listOf("Jen televize", "Len televízor"),
         "hratTvPopis" to listOf("Bez telefonu.\nSlabší televize nemusí stíhat.", "Bez telefónu.\nSlabší televízor nemusí stíhať."),

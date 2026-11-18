@@ -76,7 +76,7 @@ object Propojeni {
         private val priTitulku: (String, Long, String, FloatArray?, IntArray?) -> Unit,
         /** (české volby, která je vybraná (-1 = nevíme), oblast voleb, rámeček: 0 = ne, 1 = chvíli, 2 = trvale) */
         /** volby, vybraná, oblast voleb, rámeček (0/1/2), kam překlad (null = automaticky vedle voleb) */
-        private val priVolbach: ((List<String>, Int, FloatArray, Int, FloatArray?) -> Unit)? = null,
+        private val priVolbach: ((List<String>, Int, FloatArray, Int, FloatArray?, Float) -> Unit)? = null,
         /** (oblast titulků, ukázat modrý rámeček) */
         private val priOblasti: ((FloatArray, Boolean) -> Unit)? = null,
         /** Kód pro převzetí spárování telefonem – ukázat na televizi ("" = schovat). */
@@ -226,7 +226,9 @@ object Propojeni {
                                     floatArrayOf(casti[10].toFloat(), casti[11].toFloat(), casti[12].toFloat(), casti[13].toFloat())
                                         .takeIf { v -> v.all { it in 0f..1f } && v[2] > v[0] && v[3] > v[1] }
                                 }.getOrNull() else null
-                                priVolbach?.invoke(seznam, casti[7].toIntOrNull() ?: -1, oblast, casti[2].toIntOrNull() ?: 0, vystup)
+                                // pole 14: velikost písma voleb (1 = dřívější); starší telefon ho neposílá
+                                val pismo = casti.getOrNull(14)?.trim()?.toFloatOrNull()?.takeIf { it in 0.3f..2f } ?: 1f
+                                priVolbach?.invoke(seznam, casti[7].toIntOrNull() ?: -1, oblast, casti[2].toIntOrNull() ?: 0, vystup, pismo)
                             }
                             continue
                         }
@@ -386,6 +388,13 @@ object Propojeni {
         @Volatile private var volbyUpravaDo = 0L
         /** Červený rámeček „kam překlad“ (null = automaticky vedle voleb). */
         @Volatile private var vystupVoleb: FloatArray? = null
+        /** Velikost písma překladu voleb na TV (1 = dřívější velikost). */
+        @Volatile private var pismoVoleb = Volby.VYCHOZI_PISMO / 100f
+
+        fun nastavPismoVoleb(nasobek: Float) {
+            synchronized(zamek) { pismoVoleb = nasobek; cisloVoleb++ }
+            posliData { zpravaVoleb() }
+        }
         /** Rámeček voleb ukazovat na televizi pořád (tlačítko v telefonu), ne jen při posouvání. */
         @Volatile var trvaleOblast = false
         @Volatile private var ukazkaText = ""
@@ -453,7 +462,7 @@ object Propojeni {
             // pole 9–13 za textem: kam překlad (1 + rámeček / 0 = automaticky); starší přijímače je ignorují
             val v = vystupVoleb
             val vystup = if (v != null) "1\t${v[0]}\t${v[1]}\t${v[2]}\t${v[3]}" else "0\t0\t0\t0\t0"
-            "$VOLBY\t$cisloVoleb\t$ramecek\t${o[0]}\t${o[1]}\t${o[2]}\t${o[3]}\t$vybrana\t${escapuj(volbyText)}\t$vystup".toByteArray(Charsets.UTF_8)
+            "$VOLBY\t$cisloVoleb\t$ramecek\t${o[0]}\t${o[1]}\t${o[2]}\t${o[3]}\t$vybrana\t${escapuj(volbyText)}\t$vystup\t$pismoVoleb".toByteArray(Charsets.UTF_8)
         }
 
         /** Do kdy právě upravujeme polohu (televize do té doby ukazuje zelený rámeček). */

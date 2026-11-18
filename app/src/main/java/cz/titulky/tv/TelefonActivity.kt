@@ -74,6 +74,7 @@ class TelefonActivity : Activity() {
         Propojeni.Vysilac.trvaleOblast = Volby.zapnuto && Volby.ukazatNaTv
         Propojeni.Vysilac.upravujiOblast(Volby.oblast, ukazat = false)
         Propojeni.Vysilac.nastavVystupVoleb(Volby.vystupProTv, ukazat = false)
+        Propojeni.Vysilac.nastavPismoVoleb(Volby.pismoProcent / 100f)
         postav()
         // spuštěno rovnou na šířku (jen telefon) → hned černá obrazovka s titulky
         prepniSirku(resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE &&
@@ -150,6 +151,7 @@ class TelefonActivity : Activity() {
         Propojeni.Vysilac.trvaleOblast = Volby.zapnuto && Volby.ukazatNaTv
         Propojeni.Vysilac.upravujiOblast(Volby.oblast, ukazat = false)
         Propojeni.Vysilac.nastavVystupVoleb(Volby.vystupProTv, ukazat = false)
+        Propojeni.Vysilac.nastavPismoVoleb(Volby.pismoProcent / 100f)
         Propojeni.Vysilac.nastavCil(tv.ip, tv.jmeno)
         obnovUpravy()
         android.widget.Toast.makeText(this, t("tvPosilam").replace("{tv}", tv.jmeno), android.widget.Toast.LENGTH_LONG).show()
@@ -741,6 +743,11 @@ class TelefonActivity : Activity() {
                 }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
             sedaNapoveda(if (Volby.vystupRucne) t("vystupNap") else t("vystupNapAuto"))
+            // velikost písma překladu voleb na televizi (ať není moc velké proti originálu)
+            posuvnik(t("volbyPismo"), 40, 150, { Volby.pismoProcent }, { Volby.pismoProcent = it }, {
+                Volby.uloz(this@TelefonActivity)
+                Propojeni.Vysilac.nastavPismoVoleb(Volby.pismoProcent / 100f)
+            })
             if (Volby.vystupRucne && !Volby.zamceno) {
                 posuvnik(t("vystupSirka"), 15, 90, { ((Volby.vystup[2] - Volby.vystup[0]) * 100).toInt() }, { sirka ->
                     val c = Volby.vystup.copyOf()

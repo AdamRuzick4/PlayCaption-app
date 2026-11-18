@@ -366,7 +366,7 @@ class OverlayService : Service() {
      * vybraná volba podbarvená žlutě. [ramecek] = ukázat i žlutou šrafovanou oblast čtení.
      */
     private fun ukazVolby(volby: Array<String>, vybrana: Int, oblast: FloatArray?, ramecek: Boolean, trvale: Boolean = false,
-                          vystup: FloatArray? = null) {
+                          vystup: FloatArray? = null, pismo: Float = 1f) {
         val obr = resources.displayMetrics
         val w = obr.widthPixels.toFloat(); val h = obr.heightPixels.toFloat()
         val d = obr.density
@@ -421,9 +421,9 @@ class OverlayService : Service() {
             val vybrano = i == vybrana
             seznam.addView(TextView(this).apply {
                 this.text = text
-                textSize = VELIKOST_PISMA * 0.9f
+                textSize = VELIKOST_PISMA * 0.9f * pismo
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
-                setPadding((10 * d).toInt(), (5 * d).toInt(), (10 * d).toInt(), (5 * d).toInt())
+                setPadding((10 * d * pismo).toInt(), (5 * d * pismo).toInt(), (10 * d * pismo).toInt(), (5 * d * pismo).toInt())
                 if (vybrano) {
                     setTextColor(Color.BLACK)
                     background = android.graphics.drawable.GradientDrawable().apply { setColor(ZLUTA); cornerRadius = 6 * d }
@@ -479,7 +479,8 @@ class OverlayService : Service() {
                 intent.getFloatArrayExtra(EXTRA_OBLAST),
                 intent.getBooleanExtra(EXTRA_RAMECEK, false),
                 intent.getBooleanExtra(EXTRA_RAMECEK_TRVALE, false),
-                intent.getFloatArrayExtra(EXTRA_VYSTUP)?.takeIf { it.size == 4 })
+                intent.getFloatArrayExtra(EXTRA_VYSTUP)?.takeIf { it.size == 4 },
+                intent.getFloatExtra(EXTRA_PISMO_VOLEB, 1f).coerceIn(0.3f, 2f))
             if (pribeh != null) { ui.removeCallbacks(pribehKrok); pribehKrok.run() }
         }
         if (intent?.action == ACTION_SET_NAPOVEDA) {
@@ -627,6 +628,8 @@ class OverlayService : Service() {
         const val EXTRA_RAMECEK_TRVALE = "ramecek_trvale"
         /** Červený rámeček: kam ukázat překlad voleb (chybí = automaticky vedle voleb). */
         const val EXTRA_VYSTUP = "vystup_voleb"
+        /** Velikost písma překladu voleb (1 = dřívější). */
+        const val EXTRA_PISMO_VOLEB = "pismo_voleb"
         val ZLUTA = 0xFFFFD54A.toInt()
         /** Rámeček při úpravě polohy – stejná zelená jako v mini televizi v telefonu. */
         val ZELENA = 0xFF3CFF6E.toInt()
