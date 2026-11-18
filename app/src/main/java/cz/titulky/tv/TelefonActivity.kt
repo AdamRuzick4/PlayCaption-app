@@ -888,7 +888,7 @@ class TelefonActivity : Activity() {
         val stavRadek = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(2), dp(16), dp(10))
+            setPadding(dp(12), dp(2), dp(12), dp(6))
             addView(tecka, LinearLayout.LayoutParams(dp(9), dp(9)).apply { rightMargin = dp(8) })
             addView(stav, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             // obě konzole zapnuté → přepnout (stejně jako na televizi)
@@ -910,38 +910,82 @@ class TelefonActivity : Activity() {
             addView(lista, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             val rezimy = LinearLayout(this@TelefonActivity).apply {
                 orientation = LinearLayout.VERTICAL
-                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setPadding(dp(12), dp(4), dp(12), dp(4))
             }
-            val tlacitka = LinearLayout(this@TelefonActivity)
-            val standard = android.widget.Button(this@TelefonActivity).apply { text = "Standardní"; isAllCaps = false }
-            val pribehovy = android.widget.Button(this@TelefonActivity).apply { text = "Příběhový"; isAllCaps = false }
-            val casObal = LinearLayout(this@TelefonActivity).apply { orientation = LinearLayout.VERTICAL }
-            val casPopis = TextView(this@TelefonActivity).apply { textSize = 14f; setTextColor(Color.WHITE) }
-            fun obnovRezim() {
-                for ((button, vybrano) in listOf(standard to !nast.pribehovy, pribehovy to nast.pribehovy)) {
-                    button.isSelected = vybrano
-                    button.contentDescription = "${button.text} režim" + if (vybrano) ", vybráno" else ""
-                    button.typeface = Typeface.DEFAULT_BOLD
-                    button.minHeight = dp(48)
-                    button.setTextColor(if (vybrano) Color.BLACK else Color.WHITE)
-                    button.background = zaobleni(Color.parseColor(if (vybrano) "#3CFF6E" else "#303038")).apply {
-                        setStroke(dp(2), Color.parseColor(if (vybrano) "#3CFF6E" else "#737380"))
-                    }
-                    button.elevation = dp(2).toFloat()
+            val zelenaSvit = Color.parseColor("#3CFF6E")
+            val sedaTlum = Color.parseColor("#6B6B78")
+            /** Malý blok „Nadpis / vlevo ◯ vpravo“ – ťuknutí na přepínač nebo na stranu přepne. */
+            fun prepinacBlok(nadpis: String, vlevo: String, vpravo: String, popis: String,
+                             jeVpravo: () -> Boolean, nastav: (Boolean) -> Unit): Pair<LinearLayout, () -> Unit> {
+                val titulekBloku = TextView(this@TelefonActivity).apply { textSize = 11f; setTextColor(Color.parseColor("#9A9AA6")) }
+                val levy = TextView(this@TelefonActivity).apply { text = vlevo; textSize = 13f; typeface = Typeface.DEFAULT_BOLD }
+                val pravy = TextView(this@TelefonActivity).apply { text = vpravo; textSize = 13f; typeface = Typeface.DEFAULT_BOLD }
+                val prepinac = android.widget.Switch(this@TelefonActivity).apply {
+                    showText = false
+                    thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                    trackTintList = android.content.res.ColorStateList(
+                        arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                        intArrayOf(Color.parseColor("#2A8F4A"), Color.parseColor("#4A4A55")))
                 }
-                casObal.visibility = if (nast.pribehovy) View.VISIBLE else View.GONE
+                fun obnov() {
+                    val vpr = jeVpravo()
+                    titulekBloku.text = nadpis
+                    if (prepinac.isChecked != vpr) prepinac.isChecked = vpr
+                    levy.setTextColor(if (vpr) sedaTlum else zelenaSvit)
+                    pravy.setTextColor(if (vpr) zelenaSvit else sedaTlum)
+                    prepinac.contentDescription = "$popis: " + if (vpr) vpravo else vlevo
+                }
+                prepinac.setOnCheckedChangeListener { _, ano -> if (ano != jeVpravo()) { nastav(ano); obnov() } }
+                levy.setOnClickListener { if (jeVpravo()) { nastav(false); obnov() } }
+                pravy.setOnClickListener { if (!jeVpravo()) { nastav(true); obnov() } }
+                val blok = LinearLayout(this@TelefonActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    background = GradientDrawable().apply { setColor(Color.parseColor("#1C1C22")); cornerRadius = dp(8).toFloat() }
+                    setPadding(dp(8), dp(3), dp(8), dp(1))
+                    addView(titulekBloku)
+                    addView(LinearLayout(this@TelefonActivity).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        addView(levy)
+                        addView(prepinac, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                            .apply { leftMargin = dp(2); rightMargin = dp(2) })
+                        addView(pravy)
+                    })
+                }
+                obnov()
+                return blok to { obnov() }
             }
-            standard.setOnClickListener { nast.pribehovy = false; obnovRezim() }
-            pribehovy.setOnClickListener { nast.pribehovy = true; obnovRezim() }
-            tlacitka.addView(standard, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(8) })
-            tlacitka.addView(pribehovy, LinearLayout.LayoutParams(0, dp(48), 1f))
-            fun obnovCas() { casPopis.text = "Délka zobrazení: ${nast.casPribehuProcenta} %" }
+            val casObal = LinearLayout(this@TelefonActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val casPopis = TextView(this@TelefonActivity).apply { textSize = 12f; setTextColor(Color.parseColor("#9A9AA6")) }
+            fun obnovRezim() { casObal.visibility = if (nast.pribehovy) View.VISIBLE else View.GONE }
+            // režim: Standardní / Příběhový
+            val (blokRezim, _) = prepinacBlok("Režim", "Standardní", "Příběhový", "Režim titulků",
+                { nast.pribehovy }, { nast.pribehovy = it; obnovRezim() })
+            // snímání obrazu z PS5: nižší = 720p (výchozí), vyšší = 1080p (ostřejší malé písmo, víc dat, čtení o chlup déle)
+            val prefsObraz = getSharedPreferences("obraz", MODE_PRIVATE)
+            fun hd() = prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false)
+            val (blokKvalita, _) = prepinacBlok("Snímání obrazu", "nižší", "vyšší", "Snímání obrazu",
+                { hd() }, { ano ->
+                    prefsObraz.edit().putBoolean(RemotePlayService.KLIC_1080P, ano).apply()
+                    android.widget.Toast.makeText(this@TelefonActivity,
+                        "Snímání ${if (ano) "vyšší (1080p)" else "nižší (720p)"} – platí od příštího připojení k PS5 (Zastavit a znovu spustit).",
+                        android.widget.Toast.LENGTH_LONG).show()
+                })
+            rezimy.addView(LinearLayout(this@TelefonActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                addView(blokRezim, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
+                addView(blokKvalita, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            })
+            fun obnovCas() { casPopis.text = "Délka ${nast.casPribehuProcenta} %" }
             obnovCas()
             casObal.addView(casPopis)
             casObal.addView(android.widget.SeekBar(this@TelefonActivity).apply {
                 max = (CasovaniPribehu.MAX_PROCENT - CasovaniPribehu.MIN_PROCENT) / 5
                 progress = (nast.casPribehuProcenta - CasovaniPribehu.MIN_PROCENT) / 5
-                contentDescription = "Délka zobrazení příběhových titulků v procentech"
+                contentDescription = "Délka zobrazení příběhových titulků v procentech (100 % = výchozí čas)"
                 setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(sb: android.widget.SeekBar, p: Int, odUzivatele: Boolean) {
                         if (odUzivatele) { nast.casPribehuProcenta = CasovaniPribehu.MIN_PROCENT + p * 5; obnovCas() }
@@ -949,51 +993,8 @@ class TelefonActivity : Activity() {
                     override fun onStartTrackingTouch(sb: android.widget.SeekBar) {}
                     override fun onStopTrackingTouch(sb: android.widget.SeekBar) {}
                 })
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)))
-            casObal.addView(TextView(this@TelefonActivity).apply {
-                text = "100 % = výchozí čas · méně % = kratší zobrazení. Platí od další stránky."
-                textSize = 12f; setTextColor(Color.parseColor("#B6B6C2"))
-            })
-            rezimy.addView(tlacitka)
-            rezimy.addView(casObal)
-            // kvalita obrazu z PS5: 720p (výchozí) / 1080p (ostřejší malé písmo, víc dat, čtení o chlup déle)
-            val prefsObraz = getSharedPreferences("obraz", MODE_PRIVATE)
-            val kvalita = LinearLayout(this@TelefonActivity).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
-                setPadding(0, dp(8), 0, 0)
-            }
-            kvalita.addView(TextView(this@TelefonActivity).apply {
-                text = "Kvalita snímání obrazu"; textSize = 14f; setTextColor(Color.WHITE)
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            val q720 = TextView(this@TelefonActivity).apply { text = "720p"; isAllCaps = false }
-            val q1080 = TextView(this@TelefonActivity).apply { text = "1080p"; isAllCaps = false }
-            fun obnovKvalitu() {
-                val hd = prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false)
-                for ((b, vybrano) in listOf(q720 to !hd, q1080 to hd)) {
-                    b.textSize = 14f
-                    b.typeface = Typeface.DEFAULT_BOLD
-                    b.gravity = Gravity.CENTER
-                    b.setPadding(dp(14), dp(6), dp(14), dp(6))
-                    b.setTextColor(if (vybrano) Color.BLACK else Color.WHITE)
-                    b.background = zaobleni(Color.parseColor(if (vybrano) "#3CFF6E" else "#303038"))
-                    b.contentDescription = "Kvalita snímání obrazu ${b.text}" + if (vybrano) ", vybráno" else ""
-                }
-            }
-            fun nastavKvalitu(hd: Boolean) {
-                if (prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false) == hd) return
-                prefsObraz.edit().putBoolean(RemotePlayService.KLIC_1080P, hd).apply()
-                obnovKvalitu()
-                android.widget.Toast.makeText(this@TelefonActivity,
-                    "Kvalita snímání ${if (hd) "1080p" else "720p"} platí od příštího připojení k PS5 (Zastavit a znovu spustit).",
-                    android.widget.Toast.LENGTH_LONG).show()
-            }
-            q720.setOnClickListener { nastavKvalitu(false) }
-            q1080.setOnClickListener { nastavKvalitu(true) }
-            kvalita.addView(q720, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { rightMargin = dp(6) })
-            kvalita.addView(q1080, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-            obnovKvalitu()
-            rezimy.addView(kvalita)
+            }, LinearLayout.LayoutParams(0, dp(32), 1f))
+            rezimy.addView(casObal, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(2) })
             obnovRezim()
             // režimy + stav: v režimu „do televize“ se přesouvají do posuvné části (lišta zůstává nahoře)
             addView(LinearLayout(this@TelefonActivity).apply {
@@ -1149,8 +1150,12 @@ class TelefonActivity : Activity() {
                 UrovenSpojeni.CEKANI -> Color.parseColor("#E08A00")
                 UrovenSpojeni.VYPNUTO -> Color.GRAY
             }
-            stav.text = Texty.spojeni(nast.jazykNeboCs, spojeni)
-            if (nast.pribehovy) stav.append("\n" + RemotePlayService.pribehStav)
+            // vše v pořádku → jeden krátký řádek; podrobnosti (stáří snímku, fronta) jen při potížích a v Diagnostice
+            stav.text = if (spojeni.uroven == UrovenSpojeni.OK) Texty.t(nast.jazykNeboCs, spojeni.klic)
+                else Texty.spojeni(nast.jazykNeboCs, spojeni)
+            val pribehStav = RemotePlayService.pribehStav
+            if (nast.pribehovy && pribehStav.isNotBlank() && !pribehStav.startsWith("Příběh: čtecí fronta"))
+                stav.append("\n" + pribehStav)
             tecka.background = zaobleni(barva)
             prepnoutKonzoli?.let { b ->
                 val ukazat = RemotePlayService.obeZapnute && RemotePlayUdaje(this@TelefonActivity).sparovano &&

@@ -13,7 +13,10 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
   Zatím jen pro televize s Androidem; přijímače LG a Samsung ukazují překlad dál automaticky.
 - Volby a text (dopis, SMS): posuvník „Písmo voleb“ (40–150 %, výchozí 70 %) – překlad už není
   zbytečně velký proti originálu. Jen televize s Androidem.
-- Telefon: volba „Kvalita snímání obrazu 720p / 1080p“. 1080p = ostřejší malé písmo (GTA 6), 10 Mb/s po Wi-Fi
+- Telefon: kompaktní horní panel – „Režim: Standardní ◯ Příběhový“ a „Snímání obrazu: nižší ◯ vyšší“
+  jako dva malé přepínače vedle sebe, délka zobrazení na jednom řádku, stav při běhu jen jeden řádek
+  (podrobnosti při potížích a v Diagnostice). Mini televize je vidět hned bez posouvání.
+- Telefon: volba „Snímání obrazu nižší / vyšší“ (720p / 1080p). 1080p = ostřejší malé písmo (GTA 6), 10 Mb/s po Wi-Fi
   a čtení v plném rozlišení (o chlup pomalejší). Výchozí zůstává 720p, platí od dalšího připojení k PS5.
 - Telefon v režimu do televize: přepínač Standardní / Příběhový, délka zobrazení a stav se posouvají
   spolu se stránkou (nezabírají pevně místo nahoře). Stav televize je jeden krátký řádek
