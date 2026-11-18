@@ -2343,11 +2343,11 @@ class RemotePlayService : Service() {
     @Volatile private var vysokaKvalita = false
     /**
      * Zvětšení pásu před čtením – u většího obrazu menší, ať čtení trvá stejně dlouho.
-     * 1080p: čte se v plném rozlišení (1×), jinak by se ostřejší písmo zase zahodilo – čtení trvá o něco déle.
+     * 1080p se čte zmenšené na stejnou velikost jako 720p: ostřejší zdroj bez delšího čtení
+     * (čtení v plném 1080p na telefonu v Příběhovém režimu nestíhalo – zpoždění a vynechané repliky).
      */
     private val meritkoCteni get() =
-        if (vysokaKvalita && xbox == null) 1f
-        else MERITKO_CTENI * SIRKA / (if (xbox != null && sirkaXbox > 0) sirkaXbox else sirkaStreamu)
+        MERITKO_CTENI * SIRKA / (if (xbox != null && sirkaXbox > 0) sirkaXbox else sirkaStreamu)
     /** Šířka obrazu z Xboxu (720p = 1280) – čte se pak stejně velké písmo jako u PS5, ne větší a pomalejší. */
     @Volatile private var sirkaXbox = 0
 
