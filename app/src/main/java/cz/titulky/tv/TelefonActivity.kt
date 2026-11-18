@@ -964,7 +964,7 @@ class TelefonActivity : Activity() {
                 setPadding(0, dp(8), 0, 0)
             }
             kvalita.addView(TextView(this@TelefonActivity).apply {
-                text = "Kvalita obrazu"; textSize = 14f; setTextColor(Color.WHITE)
+                text = "Kvalita snímání obrazu"; textSize = 14f; setTextColor(Color.WHITE)
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             val q720 = TextView(this@TelefonActivity).apply { text = "720p"; isAllCaps = false }
             val q1080 = TextView(this@TelefonActivity).apply { text = "1080p"; isAllCaps = false }
@@ -977,7 +977,7 @@ class TelefonActivity : Activity() {
                     b.setPadding(dp(14), dp(6), dp(14), dp(6))
                     b.setTextColor(if (vybrano) Color.BLACK else Color.WHITE)
                     b.background = zaobleni(Color.parseColor(if (vybrano) "#3CFF6E" else "#303038"))
-                    b.contentDescription = "Kvalita obrazu ${b.text}" + if (vybrano) ", vybráno" else ""
+                    b.contentDescription = "Kvalita snímání obrazu ${b.text}" + if (vybrano) ", vybráno" else ""
                 }
             }
             fun nastavKvalitu(hd: Boolean) {
@@ -985,7 +985,7 @@ class TelefonActivity : Activity() {
                 prefsObraz.edit().putBoolean(RemotePlayService.KLIC_1080P, hd).apply()
                 obnovKvalitu()
                 android.widget.Toast.makeText(this@TelefonActivity,
-                    "Kvalita ${if (hd) "1080p" else "720p"} platí od příštího připojení k PS5 (Zastavit a znovu spustit).",
+                    "Kvalita snímání ${if (hd) "1080p" else "720p"} platí od příštího připojení k PS5 (Zastavit a znovu spustit).",
                     android.widget.Toast.LENGTH_LONG).show()
             }
             q720.setOnClickListener { nastavKvalitu(false) }
