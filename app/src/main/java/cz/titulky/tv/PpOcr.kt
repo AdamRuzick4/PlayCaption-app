@@ -61,6 +61,8 @@ internal class PpOcr private constructor(
         /** Soubory modelů v assets/ocr (typ čtečky → soubor). */
         val SOUBORY = mapOf("tiny" to "PP-OCRv6_rec_tiny.onnx", "small" to "PP-OCRv6_rec_small.onnx")
         val NAZVY = mapOf("tiny" to "PP-OCRv6 Tiny", "small" to "PP-OCRv6 Small")
+        /** Slovník znaků, když ho model nemá v sobě (Tiny má menší vlastní slovník). */
+        val SLOVNIKY = mapOf("tiny" to "ppocrv6_tiny_dict.txt", "small" to "ppocrv6_dict.txt")
 
         /** Je model v aplikaci? (bez načítání) */
         fun dostupny(c: Context, typ: String): Boolean {
@@ -82,8 +84,8 @@ internal class PpOcr private constructor(
                 // slovník: v modelu (RapidOCR ho ukládá do metadat "character"), jinak assets/ocr/ppocrv6_dict.txt
                 val zModelu = runCatching { session.metadata.customMetadata["character"] }.getOrNull()
                 val text = zModelu?.takeIf { it.isNotBlank() }
-                    ?: runCatching { c.assets.open("$SLOZKA/ppocrv6_dict.txt").bufferedReader().use { it.readText() } }.getOrNull()
-                if (text == null) { session.close(); chyba("chybí slovník znaků (ppocrv6_dict.txt)"); return null }
+                    ?: runCatching { c.assets.open("$SLOZKA/${SLOVNIKY[typ]}").bufferedReader().use { it.readText() } }.getOrNull()
+                if (text == null) { session.close(); chyba("chybí slovník znaků (${SLOVNIKY[typ]})"); return null }
                 PpOcr(env, session, slovnik(text), NAZVY[typ] ?: typ)
             } catch (e: Throwable) {
                 chyba("${e.javaClass.simpleName}: ${e.message?.take(120)}")
