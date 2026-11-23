@@ -16,6 +16,14 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
   Výchozí Automaticky i Standardní režim zůstávají. Časové limity a protokoly TV
   se nemění; kvalita češtiny a fyzická přejímka s reálným DeepL účtem ještě zbývá.
 
+- **LG: starší televize s webOS 3.x** (ověřeno na LG 43UH6107, webOS 3.4, Node 0.12, Chromium 38).
+  Přijímač na nich padal kvůli chybějícím funkcím (`Buffer.from`, `dgram.send` se 4 argumenty,
+  `Array.find`, `findIndex`, `Array.from`, `trimEnd`…). Doplněné náhrady (`webos/app/polyfill.js`,
+  začátek `service.js` a `protocol.js`). Přijímač posílá vlastní UDP zprávy ve formátu, který podporuje
+  i starý Node.js. Telefon ověřuje odpověď podle IP, ID vybrané LG a jednorázového kódu dotazu. Hlídá, jestli
+  přijímač běží, a když ho TV zavře (stará LG to dělá zhruba po 2 minutách), spustí ho znovu
+  nad aktuálním obrazem přes uložené spárování (`LgUdrzovani`).
+
 ## 0.22 (versionCode 35)
 
 Co je nového pro hráče:
