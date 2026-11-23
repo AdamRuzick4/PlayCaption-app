@@ -37,6 +37,8 @@ android {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.14.1")
+    // Robolectric jinak nečte třídy z Javy 25 (Android Studio ji má jako výchozí): ASM 9.8 umí class file 69
+    for (asm in listOf("asm", "asm-commons", "asm-tree", "asm-util", "asm-analysis")) testImplementation("org.ow2.asm:$asm:9.8")
     androidTestImplementation("androidx.test.ext:junit:1.1.5")
     androidTestImplementation("androidx.test:runner:1.5.2")
     testImplementation("org.json:json:20240303")
