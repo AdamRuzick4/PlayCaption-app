@@ -14,6 +14,12 @@ class PpOcrTest {
         assertEquals("Hi ii!", PpOcr.dekoduj(kroky, znaky))
     }
 
+    @Test fun prvniZnakOdMlKituKdyzPpZacneCarou() {
+        assertEquals("Lucia: Get in.", PpOcr.spojSMlKit("_ucia: Get in.", "Lucia: Get in"))
+        assertEquals("(laughs)", PpOcr.spojSMlKit("(laughs)", "(laughs)"))
+        assertEquals("Jason: Go.", PpOcr.spojSMlKit("Jason: Go.", "_ason: Go"))
+    }
+
     @Test fun viceMezerJedna() {
         assertEquals("H i", PpOcr.dekoduj(arrayOf(krok(1), krok(4), krok(0), krok(4), krok(2)), znaky))
     }

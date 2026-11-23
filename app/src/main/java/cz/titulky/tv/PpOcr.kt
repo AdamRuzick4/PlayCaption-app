@@ -102,16 +102,29 @@ internal class PpOcr private constructor(
          * null = moc malý nebo mimo obrázek.
          */
         fun vyrez(obraz: Bitmap, left: Int, top: Int, right: Int, bottom: Int): Bitmap? = runCatching {
+            // ML Kit dává těsný rámeček; PP-OCR čeká řádek s okrajem (u PaddleOCR detektor rámeček zvětšuje).
+            // Malý okraj vlevo uřízl svislou čáru „L“ a zbylo „_“ („_ucia:“) – do stran proto víc než nahoru a dolů.
             val okraj = ((bottom - top) * 0.15f).toInt().coerceAtLeast(2)
-            val l = (left - okraj).coerceAtLeast(0)
+            val boky = ((bottom - top) * 0.4f).toInt().coerceAtLeast(3)
+            val l = (left - boky).coerceAtLeast(0)
             val t = (top - okraj).coerceAtLeast(0)
-            val r = (right + okraj).coerceAtMost(obraz.width)
+            val r = (right + boky).coerceAtMost(obraz.width)
             val b = (bottom + okraj).coerceAtMost(obraz.height)
             if (r - l < 4 || b - t < 4) return@runCatching null
             val sirka = ((r - l) * VYSKA.toFloat() / (b - t)).toInt().coerceIn(16, MAX_SIRKA)
             val kus = Bitmap.createBitmap(obraz, l, t, r - l, b - t)
             Bitmap.createScaledBitmap(kus, sirka, VYSKA, true).also { if (it !== kus) kus.recycle() }
         }.getOrNull()
+
+        /**
+         * Pojistka: PP-OCR začne řádek znakem, který na začátku titulku nedává smysl („_“, „|“),
+         * a ML Kit tam má písmeno → vezme se první písmeno od ML Kitu („_ucia:“ + „Lucia:“ → „Lucia:“).
+         */
+        fun spojSMlKit(pp: String, ml: String): String {
+            val p = pp.firstOrNull() ?: return pp
+            val m = ml.trimStart().firstOrNull() ?: return pp
+            return if (p in "_|[(!¦" && m.isLetter()) m + pp.drop(1) else pp
+        }
 
         /**
          * CTC: nejpravděpodobnější třída v každém kroku, opakování a prázdno pryč.

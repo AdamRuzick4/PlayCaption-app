@@ -6,6 +6,7 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- ⚡ Výkon (PP-OCRv6): širší výřez řádku do stran, aby se neuřízlo „L“ („_ucia“), a když PP-OCR začne řádek „_“ nebo „|“, vezme se první písmeno od ML Kitu.
 - Jméno mluvčího přečtené s chybným prvním písmenem („_ucia:“, „|ason:“) se opraví na známou postavu („Lucia:“), aby fungoval rod, tykání i knihovna.
 
 - **Integrace (#27, #53, #54, #56, #55, #57 + telefon-panel):** jedna vlastní knihovna překladů (SQLite) pro oba

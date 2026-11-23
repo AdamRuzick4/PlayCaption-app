@@ -144,7 +144,7 @@ class Ctecka {
                     var prectenych = 0
                     val kusy = kusyMl.mapIndexed { n, k ->
                         val text = vyrezy[n]?.let { v -> pp.precti(v).also { v.recycle() } }?.trim()
-                        if (text.isNullOrBlank()) k else { prectenych++; k.copy(text = text) }
+                        if (text.isNullOrBlank()) k else { prectenych++; k.copy(text = PpOcr.spojSMlKit(text, k.text)) }
                     }
                     val info = " | čtečka ${pp.nazev}: ${android.os.SystemClock.elapsedRealtime() - t0} ms, $prectenych/${kusy.size} ř."
                     PpOcrVolba.posledni = info
