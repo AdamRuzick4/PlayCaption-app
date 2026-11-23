@@ -651,6 +651,16 @@
    "cs": "Sebrali mě"
   },
   {
+   "id": "replika.watch_your_step",
+   "en": "watch your step",
+   "cs": "Pozor, kam šlapeš"
+  },
+  {
+   "id": "replika.watch_your_back",
+   "en": "watch your back",
+   "cs": "Dávej si bacha"
+  },
+  {
    "id": "replika.dumbass",
    "en": "dumbass",
    "cs": "Ty blbče"
