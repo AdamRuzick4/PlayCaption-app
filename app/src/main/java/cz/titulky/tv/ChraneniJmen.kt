@@ -32,6 +32,9 @@ object ChraneniJmen {
         // GTA 6 – aplikace, firmy a místa ze hry (přehledy pojmů, egamers.io)
         "Mile Zero Air Station", "Scooter Bros", "Jack of Hearts", "BuckMe", "RydeMe", "WAiNK", "Snapmatic",
         "Peekhole", "LifeInvader", "Bleeter", "Fruit Pay", "WhatUp", "VCIA",
+        // GTA 6 – další místa a podniky, které Google překládal jako běžná slova („Final Chapter“ → „závěrečná kapitola“)
+        "Final Chapter", "Washington Beach", "Hamlet", "Waning Sands", "Pelican Valley", "Peacock Bay", "Kitty Litter",
+        "Thrillbilly Mud", "Decor District", "Buckskin Swamp", "Emerald Springs", "Leaf Links", "Rusty Anchor",
         // značky ze slovníku slangu (vrátí se jako české slovo)
         ZNACKA_PUSSY_PALACE, ZNACKA_PUSSY,
         // GTA 6 – gangy a skupiny
@@ -56,7 +59,8 @@ object ChraneniJmen {
     /** Jednoslovná jména a části jmen (malými písmeny → správný zápis) pro titulky psané VELKÝMI. */
     private val zapisJmen: Map<String, String> by lazy {
         val m = HashMap<String, String>()
-        for (j in JMENA + PostavyHry.vsechna) if (!j.endsWith("CZ")) for (w in j.split(' ')) if (w.length >= 3) m.putIfAbsent(w.lowercase(), w)
+        for (j in JMENA) if (!j.endsWith("CZ") && ' ' !in j && j.length >= 3) m.putIfAbsent(j.lowercase(), j)
+        for (j in PostavyHry.vsechna) for (w in j.split(' ')) if (w.length >= 3) m.putIfAbsent(w.lowercase(), w)
         for (bezne in listOf("dunk", "iris", "scarlet", "fruit", "pay", "jack", "hearts", "bros", "zero", "air", "station", "mile", "real", "only", "raw", "records", "final", "chapter", "port", "key", "mount", "beach", "ocean", "little", "county", "keys")) m.remove(bezne)
         m
     }

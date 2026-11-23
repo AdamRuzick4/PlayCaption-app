@@ -6,6 +6,7 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Názvy míst a podniků z GTA 6, které Google překládal jako běžná slova, zůstanou: Final Chapter, Washington Beach, Hamlet, Waning Sands, Pelican Valley, Peacock Bay, Kitty Litter, Thrillbilly Mud, Decor District, Buckskin Swamp, Emerald Springs, Leaf Links, Rusty Anchor.
 - „the Keys“ (souostroví v Leonidě) zůstane jako název – „I live in the Keys“ → „Bydlím v Keys“, ne „v Klíčích“; klíče („the keys“) se dál překládají.
 
 - ⚡ Výkon (PP-OCRv6): širší výřez řádku do stran, aby se neuřízlo „L“ („_ucia“), a když PP-OCR začne řádek „_“ nebo „|“, vezme se první písmeno od ML Kitu.
