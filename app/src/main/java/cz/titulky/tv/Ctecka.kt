@@ -131,7 +131,7 @@ class Ctecka {
                         OcrKus(l.text.trim(), it.left, it.top, it.right, it.bottom, blok)
                     } }
                 }
-                // ⚙ Nastavení → Výkonné → Typ čtečky: ML Kit najde řádky, PP-OCRv6 je přečte znovu
+                // ⚙ Nastavení → Výkon → Typ čtečky: ML Kit najde řádky, PP-OCRv6 je přečte znovu
                 val pp = PpOcrVolba.aktivni
                 if (pp == null || kusyMl.isEmpty()) {
                     zpracujTitulek(kusyMl, obraz, hotovo, pasmaNapovedy, "")

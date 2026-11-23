@@ -865,22 +865,43 @@ class TelefonActivity : Activity() {
 
         // ---- Čtení titulků
         sekce("Čtení titulků")
-        val hodnotaCteni = TextView(this).apply {
-            textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#3CFF6E"))
+        val zelenaZ = Color.parseColor("#3CFF6E")
+        val cervenaZ = Color.parseColor("#FF4D4D")
+        /** Kulaté tlačítko vpravo: malé „ZVOLIT“ nad aktuální volbou (zelené Vyvážené / červený Výkon). */
+        fun pilulka(text: String, barva: Int, textBarva: Int, nadpis: String?) = TextView(this).apply {
+            val sb = android.text.SpannableStringBuilder()
+            if (nadpis != null) {
+                sb.append(nadpis)
+                sb.setSpan(android.text.style.RelativeSizeSpan(0.7f), 0, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                sb.append("\n")
+            }
+            sb.append(text)
+            this.text = sb
+            textSize = 14f; typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER; setTextColor(textBarva)
+            background = GradientDrawable().apply { setColor(barva); cornerRadius = 999f }
+            setPadding(dp(14), dp(6), dp(14), dp(6))
         }
         val rezimCteni = prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene")
-        hodnotaCteni.text = if (rezimCteni == "vykonne") "⚡ Výkonné ›" else "Vyvážené ›"
-        // po změně Nastavení znovu otevřít (Výkonné přidá/ubere řádek Typ čtečky)
+        val vykon = rezimCteni == "vykonne"
+        val tlacitkoCteni = if (vykon) pilulka("⚡ Výkon ▾", cervenaZ, Color.WHITE, "ZVOLIT")
+            else pilulka("Vyvážené ▾", zelenaZ, Color.BLACK, "ZVOLIT")
+        // po změně Nastavení znovu otevřít (Výkon přidá/ubere řádek Typ čtečky)
         fun znovu() { dlg.dismiss(); ukazNastaveni() }
-        radek("Čtení titulků", "Nastavení typu čtečky", hodnotaCteni) { vyberCteni { znovu() } }
-        if (rezimCteni == "vykonne") {
+        val popisCteni = radek("Čtení titulků", "Nastavení typu čtečky", tlacitkoCteni) { vyberCteni { znovu() } }
+        // dioda pod popisem: zelená = Výkon jde zapnout, červená = Výkon běží
+        run {
+            val barva = if (vykon) cervenaZ else zelenaZ
+            val sb = android.text.SpannableStringBuilder("Nastavení typu čtečky\n")
+            val od = sb.length
+            sb.append(if (vykon) "●  ⚡ Režim výkonu aktivní" else "●  ⚡ Režim výkonu dostupný")
+            sb.setSpan(android.text.style.ForegroundColorSpan(barva), od, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), od, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            popisCteni.text = sb
+        }
+        if (vykon) {
             val typ = prefsObraz.getString(PpOcrVolba.KLIC, PpOcrVolba.VYCHOZI) ?: PpOcrVolba.VYCHOZI
-            val hodnotaTypu = TextView(this).apply {
-                textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#FFD23F"))
-                text = if (typ == "tiny") "Tiny ›" else "Small ›"
-            }
             radek("⚡ Typ čtečky", PpOcrVolba.stav.ifBlank { "PP-OCRv6: Tiny (rychlejší) → Small (přesnější)" },
-                hodnotaTypu) { vyberCtecky { znovu() } }
+                pilulka(if (typ == "tiny") "Tiny ▾" else "Small ▾", cervenaZ, Color.WHITE, null)) { vyberCtecky { znovu() } }
         }
         radek("Vyšší snímání obrazu (1080p)", "Ostřejší malé písmo. Platí od dalšího připojení k PS5.",
             prepinac(prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false)) { ano ->
@@ -1072,13 +1093,13 @@ class TelefonActivity : Activity() {
         }
     }
 
-    /** Výběr režimu čtení: Vyvážené (DOPORUČENO) / Výkonné (odemkne Typ čtečky). */
+    /** Výběr režimu čtení: Vyvážené (DOPORUČENO) / Výkon (odemkne Typ čtečky). */
     private fun vyberCteni(hotovo: () -> Unit) {
         val aktualni = prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene")
         dialogVyberu("Čtení titulků", aktualni, listOf(
             VolbaDialogu("vyvazene", "Vyvážené", "Přesnější čtení u těžkých scén (světlé pozadí).",
                 "DOPORUČENO", Color.parseColor("#FF9F1C")),
-            VolbaDialogu("vykonne", "Výkonné", "Odemkne výběr čtečky (PP-OCRv6). Náročné na výkon.",
+            VolbaDialogu("vykonne", "⚡ Výkon", "Odemkne výběr čtečky (PP-OCRv6). Náročné na výkon.",
                 "⚡ TEST", Color.parseColor("#3CFF6E"))
         ), "Platí hned po uložení") { klic ->
             prefsObraz.edit().putString(RemotePlayService.KLIC_REZIM_CTENI, klic).apply()
@@ -1088,7 +1109,7 @@ class TelefonActivity : Activity() {
         }
     }
 
-    /** Typ čtečky ve Výkonném režimu: PP-OCRv6 Tiny → Small (od nižší po vyšší). */
+    /** Typ čtečky v režimu Výkon: PP-OCRv6 Tiny → Small (od nižší po vyšší). */
     private fun vyberCtecky(hotovo: () -> Unit) {
         val aktualni = prefsObraz.getString(PpOcrVolba.KLIC, PpOcrVolba.VYCHOZI)
         fun model(typ: String, nazev: String, popis: String) =
@@ -1104,7 +1125,7 @@ class TelefonActivity : Activity() {
         }
     }
 
-    /** Výkonné zapnuto: blesk, „Režim výkonu aktivní“ a upozornění na spotřebu. */
+    /** Výkon zapnut: blesk, „Režim výkonu aktivní“ a upozornění na spotřebu. */
     private fun ukazRezimVykonu() {
         val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
         val zluta = Color.parseColor("#FFD23F")

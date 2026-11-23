@@ -132,12 +132,12 @@ internal class PpOcr private constructor(
 }
 
 /**
- * Která čtečka je zapnutá (⚙ Nastavení → Výkonné → Typ čtečky). Model se načítá na pozadí,
+ * Která čtečka je zapnutá (⚙ Nastavení → Výkon → Typ čtečky). Model se načítá na pozadí,
  * do té doby (a když chybí) čte ML Kit jako dřív.
  */
 internal object PpOcrVolba {
     const val KLIC = "typCtecky"
-    /** Výkonné čte vždy PP-OCRv6: "tiny" / "small" (výchozí). Mimo Výkonné "mlkit". */
+    /** Výkon čte vždy PP-OCRv6: "tiny" / "small" (výchozí). Mimo Výkon "mlkit". */
     const val VYCHOZI = "small"
     @Volatile var typ = "mlkit"
         private set
@@ -149,7 +149,7 @@ internal object PpOcrVolba {
 
     private val vlakno = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "pp-nacteni") }
 
-    /** Podle nastavení: PP-OCR jen ve Výkonném režimu. */
+    /** Podle nastavení: PP-OCR jen v režimu Výkon. */
     fun obnov(c: Context) {
         val p = c.getSharedPreferences("obraz", Context.MODE_PRIVATE)
         val vykonne = p.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene") == "vykonne"
