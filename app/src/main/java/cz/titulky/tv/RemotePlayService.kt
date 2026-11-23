@@ -1315,11 +1315,12 @@ class RemotePlayService : Service() {
             ukazCesky(cesky, box, radku, barvyJmen)
         }
         // 1) hned rychlý překlad z televize (~0,2 s), 2) pak ho nahradí lepší z Googlu
-        // rychlý překlad ukázat, jen když Google do 0,15 s neodpoví – jinak by titulek "problikl"
-        // (nejdřív horší překlad z telefonu, za 50 ms jiný od Googlu)
+        // rychlý překlad ukázat, jen když Google do 0,4 s neodpoví – jinak by titulek "problikl"
+        // (nejdřív doslovný překlad z telefonu, za chvíli jiný od Googlu).
+        // ⚙ Nastavení → Překlad → Rychlý náhled: vypnuto = vždy jen dobrý překlad.
         val zacatekNahledu = System.currentTimeMillis()
-        if (RYCHLY_NAHLED && !uspora) prelozVse(repliky, rychle = true) { cesky ->
-            val zbyva = 150 - (System.currentTimeMillis() - zacatekNahledu)
+        if (RYCHLY_NAHLED && !uspora && prefsObraz.getBoolean(KLIC_NAHLED, true)) prelozVse(repliky, rychle = true) { cesky ->
+            val zbyva = 400 - (System.currentTimeMillis() - zacatekNahledu)
             if (zbyva <= 0) ukazJestli(cesky, dobry = false)
             else ui.postDelayed({ ukazJestli(cesky, dobry = false) }, zbyva)
         }
@@ -2510,6 +2511,8 @@ class RemotePlayService : Service() {
         const val DATOVY_TOK_1080P = 10000
         /** Klíč v nastavení "obraz": telefon chce 1080p. */
         const val KLIC_1080P = "telefon1080p"
+        /** Klíč v nastavení "obraz": rychlý (doslovný) náhled před dobrým překladem. */
+        const val KLIC_NAHLED = "rychlyNahled"
         /** Klíč v nastavení "obraz": režim čtení titulků – "vyvazene" (výchozí) / "vykonne" (Typ čtečky). */
         const val KLIC_REZIM_CTENI = "rezimCteni"
         const val SPODNI_CAST = 0.3f

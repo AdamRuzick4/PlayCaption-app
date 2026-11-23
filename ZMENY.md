@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Překlad: rychlý (doslovný) náhled až po 0,4 s čekání na Google (dřív 0,15 s) a jde vypnout
+  v ⚙ Nastavení → Překlad → Rychlý náhled překladu – titulek pak neproblikne nejdřív doslovně.
 - Chráněná jména: víceslovné názvy (Vice City) i VELKÝMI písmeny, jednoslovná jen přesně – „vice“, „boobies“
   nebo „ambrosia“ v běžné větě se dál normálně přeloží.
 - Překlad: **Vlastní knihovna překladů** (⚙ Nastavení → Překlad → Načíst soubor). Uživatel si nahraje vlastní
