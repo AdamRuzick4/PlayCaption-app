@@ -49,6 +49,22 @@ object Zaznam {
                 .filter { "[PS5 " in it || "[obraz:" in it || "[TV příjem]" in it }
                 .takeLast(100).joinToString("\n").ifBlank { "(nic)" }
         }.getOrDefault("(nejde přečíst)")
+        // poslední přeložené titulky: co čtečka přečetla (EN) a co se ukázalo (CZ) – prázdné snímky je v titulky.log rychle odsunou
+        fun posledniTitulky(): String = runCatching {
+            val f = File(a.filesDir, "titulky.log")
+            if (!f.exists()) return@runCatching "(nic)"
+            val radky = f.readLines()
+            val vysledek = mutableListOf<String>()
+            var en = ""
+            for (r in radky) {
+                if ("[OCR #" in r && " | jazyk=" in r) en = r.substringAfter(" | jazyk=").substringAfter(" | ").substringBefore(" || ").trim()
+                else if ("→ ČESKY" in r) {
+                    val cas = r.take(8)
+                    vysledek += "$cas EN: $en\n         CZ: " + r.substringAfter("): ", r).trim()
+                }
+            }
+            vysledek.takeLast(30).joinToString("\n").ifBlank { "(zatím žádný přeložený titulek)" }
+        }.getOrDefault("(nejde přečíst)")
         val verze = runCatching { a.packageManager.getPackageInfo(a.packageName, 0).versionName }.getOrNull()
         val jazyk = Nastaveni(a).jazykNeboCs
         val prijem = PrijemService.prehled()
@@ -57,7 +73,8 @@ object Zaznam {
                 Propojeni.Vysilac.cilJmeno + " · " + Texty.prenos(jazyk, Propojeni.Vysilac.stavPrenosu, podrobne = true)) +
             (if (PrijemService.bezi || prijem.uroven == UrovenSpojeni.CHYBA) "\nTV příjem: " + Texty.spojeni(jazyk, prijem, podrobne = true) else "") +
             OverlayService.chyba?.let { "\nPřekryv: " + Texty.spojeni(jazyk, it, podrobne = true) }.orEmpty()
-        val obsah = "Verze: $verze   Stav: ${RemotePlayService.stav}" + stavy + "\n\n=== pád ===\n" + konec("pad.txt", 25) +
+        val obsah = "Verze: $verze   Stav: ${RemotePlayService.stav}" + stavy + "\n\n=== poslední titulky (přečteno → česky) ===\n" + posledniTitulky() +
+            "\n\n=== pád ===\n" + konec("pad.txt", 25) +
             "\n\n=== spojení (připojení / odpojení) ===\n" + spojeni() +
             "\n\n=== PS5 / obraz / příjem z telefonu ===\n" + diagnostikaPs5() +
             "\n\n=== titulky.log ===\n" + konec("titulky.log", 120) +

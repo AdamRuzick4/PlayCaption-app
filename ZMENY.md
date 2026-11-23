@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Diagnostika: nahoře oddíl „poslední titulky (přečteno → česky)“ – posledních 30 přeložených titulků, co čtečka přečetla a co se ukázalo.
+
 - Smetí před jménem mluvčího (ikona přečtená jako „69“, „©“, „-“) se zahodí: „69 Jason: …“ → „Jason: …“. Jen před známou postavou a jen když je oddělené mezerou.
 
 - ⚡ Výkon (PP-OCRv6): když si čtečka u řádku není jistá (pod 80 %) nebo přečte výrazně kratší text, použije se text od ML Kitu. V Diagnostice je vidět „(ML Kit N×)“.
