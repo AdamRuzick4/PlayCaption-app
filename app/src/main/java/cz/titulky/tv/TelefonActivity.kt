@@ -869,7 +869,7 @@ class TelefonActivity : Activity() {
             textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#3CFF6E"))
         }
         val rezimCteni = prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene")
-        hodnotaCteni.text = when (rezimCteni) { "uspora" -> "Úsporné ›"; "vykonne" -> "⚡ Výkonné ›"; else -> "Vyvážené ›" }
+        hodnotaCteni.text = if (rezimCteni == "vykonne") "⚡ Výkonné ›" else "Vyvážené ›"
         // po změně Nastavení znovu otevřít (Výkonné přidá/ubere řádek Typ čtečky)
         fun znovu() { dlg.dismiss(); ukazNastaveni() }
         radek("Čtení titulků", "Jak pečlivě aplikace čte titulky", hodnotaCteni) { vyberCteni { znovu() } }
@@ -1072,11 +1072,10 @@ class TelefonActivity : Activity() {
         }
     }
 
-    /** Výběr režimu čtení: Úsporné / Vyvážené (DOPORUČENO) / Výkonné (odemkne Typ čtečky). */
+    /** Výběr režimu čtení: Vyvážené (DOPORUČENO) / Výkonné (odemkne Typ čtečky). */
     private fun vyberCteni(hotovo: () -> Unit) {
         val aktualni = prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene")
         dialogVyberu("Čtení titulků", aktualni, listOf(
-            VolbaDialogu("uspora", "Úsporné", "Nejmenší zátěž, pro starší telefony a tablety."),
             VolbaDialogu("vyvazene", "Vyvážené", "Přesnější čtení u těžkých scén (světlé pozadí).",
                 "DOPORUČENO", Color.parseColor("#FF9F1C")),
             VolbaDialogu("vykonne", "Výkonné", "Odemkne výběr čtečky (PP-OCRv6). Náročné na výkon.",
