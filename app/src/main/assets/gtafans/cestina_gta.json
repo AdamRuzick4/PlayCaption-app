@@ -1428,6 +1428,15 @@
    "velka": false
   },
   {
+   "id": "nadavky.ass",
+   "en": "(?:scraggly|scraggely|scrawny|skinny) ass(?= \\p{L})",
+   "norm": "scrawny fucking",
+   "cs": "vychrtlej zasranej",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
    "id": "nadavky.real_big_crazy_dumb_stupid_old_cheap_wei",
    "en": "(real|big|crazy|dumb|stupid|old|cheap|weird|bad|ugly|scary|lazy|tired|nasty) ass(?= \\p{L})",
    "norm": "$1 fucking",
@@ -1435,6 +1444,69 @@
    "kat": "nadavky",
    "regex": true,
    "velka": false
+  },
+  {
+   "id": "nadavky.fucking_little_dirty_nasty_filthy_you_ro",
+   "en": "(fucking|little|dirty|nasty|filthy|you) roach(es)?(?![\\p{L}])",
+   "norm": "$1 cockroach$2",
+   "cs": "šváb",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.go_fuck_with",
+   "en": "go fuck with",
+   "norm": "go fucking bother",
+   "cs": "běž otravovat",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.don_t_do_not_doesn_t_does_not_didn_t_giv",
+   "en": "(don't|do not|doesn't|does not|didn't) give a (?:shit|fuck|damn)",
+   "norm": "$1 fucking care",
+   "cs": "je mi to u prdele",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.a_real_peach",
+   "en": "a real peach",
+   "norm": "a real sweetheart",
+   "cs": "zlatíčko",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.can_of_duster",
+   "en": "can of duster",
+   "norm": "can of compressed air",
+   "cs": "plechovka stlačenýho vzduchu",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.you_a_can_of",
+   "en": "you a can of",
+   "norm": "you got a can of",
+   "cs": "máš plechovku",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.look_good",
+   "en": "(?<![\\p{L}'’ ])Look(?:in'|ing) good",
+   "norm": "You're looking good",
+   "cs": "vypadáš dobře",
+   "kat": "hovor",
+   "regex": true,
+   "velka": true
   },
   {
    "id": "nadavky.lil_little_punks",
@@ -2535,6 +2607,16 @@
    "id": "po.36",
    "spatne": "člověče",
    "dobre": "kámo"
+  },
+  {
+   "id": "po.37",
+   "spatne": "chlape",
+   "dobre": "kámo"
+  },
+  {
+   "id": "po.38",
+   "spatne": "je mi to kurva jedno",
+   "dobre": "je mi to u prdele"
   }
  ],
  "testy": [
@@ -2607,6 +2689,26 @@
    "en": "SUCK MY DICK!",
    "cs": "Vykuř mi péro!",
    "primo": true
+  },
+  {
+   "en": "Hey, go fuck with somebody who cares.",
+   "norm": "Hey, go fucking bother somebody who cares.",
+   "cs": "Hej, běž otravovat někoho, koho to zajímá."
+  },
+  {
+   "en": "Lookin' good today, man.",
+   "norm": "You're looking good today, man.",
+   "cs": "Dneska vypadáš dobře, kámo."
+  },
+  {
+   "en": "Yeah I don't give a shit.",
+   "norm": "Yeah I don't fucking care.",
+   "cs": "Jo, je mi to u prdele."
+  },
+  {
+   "en": "Scrawny ass roach...",
+   "norm": "Scrawny fucking cockroach...",
+   "cs": "Vychrtlej zasranej šváb..."
   },
   {
    "en": "HE’S  PACKING HEAT.",

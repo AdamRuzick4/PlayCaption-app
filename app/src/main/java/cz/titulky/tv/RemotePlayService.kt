@@ -1243,6 +1243,7 @@ class RemotePlayService : Service() {
 
     /** Přeloží každou repliku zvlášť (jméno postavy nechá) a ukáže je pod sebou. */
     /** Poslední anglický titulek (pro spojení věty rozdělené hrou na dva titulky). */
+    private val VELKE_PO_VETE = Regex("(?<=(?<!\\.)[.!?] )\\p{Ll}")
     private var predchoziAnglicky: String? = null
     private var predchoziKdy = 0L
     /** Kdy byl předchozí titulek naposledy vidět na obrazovce (pokračování věty přichází hned po něm). */
@@ -1380,6 +1381,8 @@ class RemotePlayService : Service() {
                 if (prekladac.cil == "cs") opraveno = GtaCestina.poPrekladu(opraveno)
                 // tykání a rod podle toho, kdo mluví („Lucia: …“ → „byla jsem“)
                 opraveno = RodATykani.uprav(opraveno, jmeno)
+                // Google občas začne další větu malým písmenem („jdu! jdu!“) – po „!“, „?“ a „.“ (ne „..“) velké
+                opraveno = VELKE_PO_VETE.replace(opraveno) { it.value.uppercase() }
                 vysledky[i] = if (jmeno != null) "$jmeno: $opraveno" else opraveno
                 hotovaJedna()
             }

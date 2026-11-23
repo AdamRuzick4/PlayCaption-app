@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Překlad podle hraní (test15): „go fuck with somebody who cares“ → „běž otravovat někoho, koho to zajímá“, „Lookin' good“ → „vypadáš dobře“, „don't give a shit“ → „je mi to u prdele“, „a real peach“ → „zlatíčko“, „can of duster“ → „plechovka stlačeného vzduchu“, „scraggly ass roach“ → „vychrtlej zasranej šváb“, „chlape“ → „kámo“; po „!“ a „?“ další věta s velkým písmenem.
+
 - Diagnostika: nahoře oddíl „poslední titulky (přečteno → česky)“ – posledních 30 přeložených titulků, co čtečka přečetla a co se ukázalo.
 
 - Smetí před jménem mluvčího (ikona přečtená jako „69“, „©“, „-“) se zahodí: „69 Jason: …“ → „Jason: …“. Jen před známou postavou a jen když je oddělené mezerou.
