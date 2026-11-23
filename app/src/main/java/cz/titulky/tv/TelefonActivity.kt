@@ -982,7 +982,7 @@ class TelefonActivity : Activity() {
                 SlangUlice.zapnuto = ano
                 prefsObraz.edit().putBoolean(SlangUlice.KLIC, ano).apply()
             })
-        radek("Rychlý náhled překladu", "Pro slabší Wi-Fi nebo pomalý internet: když překladač nestíhá, ukáže se nejdřív hrubý překlad a pak se opraví. Vypnuto (výchozí) = rovnou hotový překlad, nic nepřeskakuje.",
+        radek("Rychlý náhled", "Doporučeno pro slabší Wi-Fi.",
             prepinac(prefsObraz.getBoolean(RemotePlayService.KLIC_NAHLED, false)) { ano ->
                 prefsObraz.edit().putBoolean(RemotePlayService.KLIC_NAHLED, ano).apply()
             })
