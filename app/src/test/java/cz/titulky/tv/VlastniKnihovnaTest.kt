@@ -89,6 +89,37 @@ class VlastniKnihovnaTest {
         assertNull(knihovna.najdi("[laughs]"))
     }
 
+    // Standardní režim (GTA 6): RemotePlayService.zKnihovny → při shodě české znění beze změn, jinak slang a překladač.
+    @Test fun standardniRezimKnihovnaPredSlangemNeznamaVetaDal() {
+        knihovna.nacti("""[{"original":"You pussy!","czech":"Ty bábovko!"},{"original":"Hell yeah!","czech":"tak určitě!"}]""".reader())
+        // známá replika: přesně z knihovny, slang ani přímé repliky GTA ji nepřepíšou
+        assertEquals("Ty bábovko!", knihovna.najdi("You pussy!"))
+        assertEquals("Ty bábovko!", knihovna.najdi("YOU PUSSY"))
+        assertEquals("Lucia: tak určitě!", knihovna.najdi("Lucia: Hell yeah!"))
+        // neznámá replika: v knihovně není → slovník slangu a GTA Fans, pak běžný překladač
+        assertNull(knihovna.najdi("Don't be a pussy, homie."))
+        assertEquals("Don't be a shithead, dude.", SlangUlice.uprav("Don't be a pussy, homie."))
+        assertEquals("Padáme!", GtaCestina.prima("Let's bounce!"))
+    }
+
+    @Test fun lokalniPilot200TakeVeStandardnimRezimu() {
+        val cesta = System.getenv("PLAYCAPTION_PILOT_JSON")
+        assumeNotNull(cesta)
+        val soubor = File(cesta!!)
+        assertEquals(200, soubor.bufferedReader().use { knihovna.nacti(it) })
+        val pilot = JSONArray(soubor.readText())
+        val cas = Regex("~sl:[0-9.:]+~")
+        fun viditelne(text: String) = text.replace(cas, " ").replace("~tone~", "").trim().replace(Regex(" +"), " ")
+        for (i in 0 until pilot.length()) {
+            val zaznam = pilot.getJSONObject(i)
+            val en = viditelne(zaznam.getString("original"))
+            val cs = viditelne(zaznam.getString("czech"))
+            assertEquals("Záznam $i", cs, knihovna.najdi(en))
+            assertEquals("Záznam $i se jménem", "Jason: $cs", knihovna.najdi("Jason: $en"))
+        }
+        assertNull(knihovna.najdi("This sentence is surely not in the pilot file."))
+    }
+
     // Soukromý pilot se předává jen při lokální přejímce, nikdy není v testovacích assets.
     @Test fun lokalniPilot200ProjdeZImportuAzNaStrankuStory() {
         val cesta = System.getenv("PLAYCAPTION_PILOT_JSON")
