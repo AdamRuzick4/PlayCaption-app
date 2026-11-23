@@ -1334,7 +1334,7 @@ class RemotePlayService : Service() {
         // (nejdřív doslovný překlad z telefonu, za chvíli jiný od Googlu).
         // ⚙ Nastavení → Překlad → Rychlý náhled: vypnuto = vždy jen dobrý překlad.
         val zacatekNahledu = System.currentTimeMillis()
-        if (RYCHLY_NAHLED && !uspora && prefsObraz.getBoolean(KLIC_NAHLED, true)) prelozVse(repliky, rychle = true) { cesky ->
+        if (RYCHLY_NAHLED && !uspora && prefsObraz.getBoolean(KLIC_NAHLED, false)) prelozVse(repliky, rychle = true) { cesky ->
             val zbyva = 400 - (System.currentTimeMillis() - zacatekNahledu)
             if (zbyva <= 0) ukazJestli(cesky, dobry = false)
             else ui.postDelayed({ ukazJestli(cesky, dobry = false) }, zbyva)

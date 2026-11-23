@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Rychlý náhled překladu je nově ve výchozím stavu vypnutý (titulky nepřeskakují z doslovného na hotový překlad); kdo má slabší Wi-Fi, zapne si ho v ⚙ Nastavení → Překlad. Kdo si ho už zapnul, tomu zůstane zapnutý.
+
 - Tykání: kromě seznamu slov i podle koncovek sloves (vydejte → vydej, važte → važ, hledejte → hledej, zamyslete → zamysli, jedete → jedeš, hledáte → hledáš); jména jako Kate zůstanou.
 
 - Překlad podle mise (test16): Appreciate it, always looking for, hooking you up, green ass, shit up, hanging out over by, my bread → peníze, double iron → dvě bouchačky, they shit, a nigga like → chlap jako, twelve pull up → policajti, come to think of it, drive shithead, shit-for-brains, y'all can; chráněné El Joven Blvd a Jay-son.

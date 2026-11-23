@@ -982,8 +982,8 @@ class TelefonActivity : Activity() {
                 SlangUlice.zapnuto = ano
                 prefsObraz.edit().putBoolean(SlangUlice.KLIC, ano).apply()
             })
-        radek("Rychlý náhled překladu", "Když překladač chvíli nestíhá, ukáže se nejdřív hrubý překlad a pak se opraví. Vypnuto = jen hotový překlad (o chlup později).",
-            prepinac(prefsObraz.getBoolean(RemotePlayService.KLIC_NAHLED, true)) { ano ->
+        radek("Rychlý náhled překladu", "Pro slabší Wi-Fi nebo pomalý internet: když překladač nestíhá, ukáže se nejdřív hrubý překlad a pak se opraví. Vypnuto (výchozí) = rovnou hotový překlad, nic nepřeskakuje.",
+            prepinac(prefsObraz.getBoolean(RemotePlayService.KLIC_NAHLED, false)) { ano ->
                 prefsObraz.edit().putBoolean(RemotePlayService.KLIC_NAHLED, ano).apply()
             })
         radek("GTA Fans Čeština", "Knihovna slangu, frází a hlášek GTA (${GtaCestina.pocet} pravidel) – „Hell yeah!“ → „Kurva jo!“",
