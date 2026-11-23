@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Překlad: slovník slangu + pojmy ze hry (smash 'n' grab, stick-up, marked bills, wheelman, feds, chopper);
+  chráněné názvy aplikací a míst GTA 6 (BuckMe, RydeMe, WAiNK, Snapmatic, Scooter Bros, Jack of Hearts, VCIA…).
 - Uvítání: místo odkazu na Facebook skupinu text, že stránka PlayCaption pro novinky a hlášení problémů se teprve připravuje.
 - Překlad: ⚙ Nastavení → „Tykání a rod postav“ (výchozí zapnuto). Vykání z Google se převede na tykání
   („Máte to?“ → „Máš to?“) a podle jména před titulkem se opraví rod první osoby („Lucia: Byl jsem…“ →

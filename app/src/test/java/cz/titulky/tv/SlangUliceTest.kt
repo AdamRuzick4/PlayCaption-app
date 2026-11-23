@@ -36,4 +36,20 @@ class SlangUliceTest {
         assertEquals("Leonida Keys", ChraneniJmen.chran("Leonida Keys")
             .let { (tt, j) -> ChraneniJmen.obnov(tt, j) })
     }
+
+    @Test fun pojmyZeHry() {
+        assertEquals("We need a quick robbery, then call the getaway driver.", u("We need a smash 'n' grab, then call the wheelman."))
+        assertEquals("The federal agents have a helicopter.", u("The feds have a chopper."))
+        assertEquals("Those are traceable money.", u("Those are marked bills."))
+    }
+
+    @Test fun aplikaceZeHrySeNeprekladaji() {
+        val (t, jmena) = ChraneniJmen.chran("Pay with BuckMe and call RydeMe from the Jack of Hearts.")
+        // delší jména se schovají první (pořadí značek = pořadí v seznamu jmen)
+        assertEquals(setOf("BuckMe", "RydeMe", "Jack of Hearts"), jmena.toSet())
+        assertFalse(t.contains("BuckMe") || t.contains("RydeMe") || t.contains("Hearts"))
+        assertEquals("Zaplať přes BuckMe a zavolej RydeMe z Jack of Hearts.",
+            ChraneniJmen.obnov(t.replace("Pay with", "Zaplať přes").replace("and call", "a zavolej")
+                .replace("from the", "z").removeSuffix("."), jmena) + ".")
+    }
 }

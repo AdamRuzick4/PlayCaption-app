@@ -88,6 +88,17 @@ object SlangUlice {
         "strapped in" to "buckled in",
         "strapped" to "armed",
         "chop shop" to "illegal car workshop",
+        "smash 'n' grab" to "quick robbery",
+        "smash-and-grab" to "quick robbery",
+        "smash and grab" to "quick robbery",
+        "stick-up" to "armed robbery",
+        "stickup" to "armed robbery",
+        "marked bills" to "traceable money",
+        "dirty money" to "illegal money",
+        "wheelman" to "getaway driver",
+        "the feds" to "the federal agents",
+        "feds" to "federal agents",
+        "chopper" to "helicopter",
         "pull the plug" to "end it",
 
         // peníze

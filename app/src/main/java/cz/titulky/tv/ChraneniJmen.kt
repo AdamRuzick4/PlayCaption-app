@@ -17,6 +17,9 @@ object ChraneniJmen {
         "Leonida Penitentiary", "Leonida Keys", "Leonida", "Vice City", "Vice Beach", "Vice-Dale",
         "Grassrivers", "Port Gellhorn", "Ambrosia", "Mount Kalaga", "Ocean Beach", "Little Cuba",
         "VC Port", "Key Lento", "Leonard County", "Mariana County", "Tisha-Wocka",
+        // GTA 6 – aplikace, firmy a místa ze hry (přehledy pojmů, egamers.io)
+        "Mile Zero Air Station", "Scooter Bros", "Jack of Hearts", "BuckMe", "RydeMe", "WAiNK", "Snapmatic",
+        "Peekhole", "LifeInvader", "Bleeter", "Fruit Pay", "WhatUp", "VCIA",
         // GTA 6 – gangy a skupiny
         "Final Chapter MC", "PTT Youngin\$", "San4San", "Only Raw Records", "Real Dimez",
         // GTA 6 – postavy
