@@ -137,6 +137,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
   může jednou zopakovat OCR se zvýrazněnými bílými tahy písma.
   Jen ve Standardním režimu – v Příběhovém druhé čtení každého světlého snímku zahltilo frontu.
 
+- LG: volitelné prodloužení Developer Mode přímo u LG, když při používání zbývá nejvýše týden.
+
 ## 0.22 (versionCode 35)
 
 Co je nového pro hráče:
