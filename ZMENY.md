@@ -6,6 +6,7 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Uvítání: místo odkazu na Facebook skupinu text, že stránka PlayCaption pro novinky a hlášení problémů se teprve připravuje.
 - Překlad: ⚙ Nastavení → „Tykání a rod postav“ (výchozí zapnuto). Vykání z Google se převede na tykání
   („Máte to?“ → „Máš to?“) a podle jména před titulkem se opraví rod první osoby („Lucia: Byl jsem…“ →
   „Byla jsem…“). Knihovna postav GTA 6 s rodem (celá jména, křestní jména, přezdívky).
