@@ -77,4 +77,13 @@ class SlangUliceTest {
         assertEquals("The big dog barked.", u("The big dog barked."))
         assertEquals("Yo, boss!", u("Yo, big dog!"))
     }
+
+    @Test fun jmenaJenVKontextu() {
+        assertEquals(listOf("Vice City"), ChraneniJmen.chran("Welcome to Vice City.").second)
+        assertEquals(listOf("VICE CITY"), ChraneniJmen.chran("WELCOME TO VICE CITY.").second)
+        assertEquals(emptyList<String>(), ChraneniJmen.chran("Gambling is his only vice.").second)
+        assertEquals(emptyList<String>(), ChraneniJmen.chran("She has a vice grip on him.").second)
+        assertEquals(emptyList<String>(), ChraneniJmen.chran("Nice boobies, lady.").second)
+        assertEquals(emptyList<String>(), ChraneniJmen.chran("I ate some ambrosia salad.").second)
+    }
 }

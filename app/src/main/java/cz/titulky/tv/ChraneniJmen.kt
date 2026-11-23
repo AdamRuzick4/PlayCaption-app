@@ -41,8 +41,13 @@ object ChraneniJmen {
         "Raul Bautista", "Brian Heder", "Jason", "Lucia", "Boobie", "Dre'Quan", "Raul", "Brian"
     ).sortedByDescending { it.length }   // delší dřív („Leonida Keys“ před „Leonida“)
 
+    /**
+     * Víceslovné názvy („Vice City“) bez ohledu na velikost písmen (titulky bývají i VELKÝMI);
+     * jednoslovná jména jen přesně tak, jak jsou napsaná – „vice“ nebo „boobie“ v běžné větě
+     * se dál normálně přeloží.
+     */
     private val vzory = JMENA.map { j ->
-        Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(j) + "(?![\\p{L}\\p{N}])")
+        Regex((if (' ' in j) "(?iu)" else "") + "(?<![\\p{L}\\p{N}])" + Regex.escape(j) + "(?![\\p{L}\\p{N}])")
     }
 
     /** Značka pro i-té jméno ve větě: NXAQ, NXBQ… (jen písmena – překladač je nechává být). */

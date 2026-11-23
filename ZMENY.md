@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Chráněná jména: víceslovné názvy (Vice City) i VELKÝMI písmeny, jednoslovná jen přesně – „vice“, „boobies“
+  nebo „ambrosia“ v běžné větě se dál normálně přeloží.
 - Překlad: **Vlastní knihovna překladů** (⚙ Nastavení → Překlad → Načíst soubor). Uživatel si nahraje vlastní
   JSON (original + czech, ostatní pole ignoruje); soubor zůstává jen v telefonu (files/vlastni_knihovna.tsv),
   v aplikaci ani v gitu žádné texty nejsou. Celá replika se najde bez ohledu na velikost písmen, apostrofy,
