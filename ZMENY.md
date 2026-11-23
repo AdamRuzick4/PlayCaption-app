@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- „the Keys“ (souostroví v Leonidě) zůstane jako název – „I live in the Keys“ → „Bydlím v Keys“, ne „v Klíčích“; klíče („the keys“) se dál překládají.
+
 - ⚡ Výkon (PP-OCRv6): širší výřez řádku do stran, aby se neuřízlo „L“ („_ucia“), a když PP-OCR začne řádek „_“ nebo „|“, vezme se první písmeno od ML Kitu.
 - Jméno mluvčího přečtené s chybným prvním písmenem („_ucia:“, „|ason:“) se opraví na známou postavu („Lucia:“), aby fungoval rod, tykání i knihovna.
 

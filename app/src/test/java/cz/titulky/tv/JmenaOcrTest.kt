@@ -20,4 +20,9 @@ class JmenaOcrTest {
         assertEquals("Lucia: fine", o("Lucia: fine"))
         assertEquals("_ike: yo", o("_ike: yo"))
     }
+    @Test fun souostroviKeysAleNeKlice() {
+        assertEquals("I live in the NXAQ." to listOf("Keys"), ChraneniJmen.chran("I live in the Keys."))
+        assertEquals("Where are the keys?" to emptyList<String>(), ChraneniJmen.chran("Where are the keys?"))
+        assertEquals("Keys are on the table.", ChraneniJmen.chran("Keys are on the table.").first)
+    }
 }

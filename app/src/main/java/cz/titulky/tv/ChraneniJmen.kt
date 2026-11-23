@@ -48,13 +48,16 @@ object ChraneniJmen {
      */
     private val vzory = JMENA.map { j ->
         Regex((if (' ' in j) "(?iu)" else "") + "(?<![\\p{L}\\p{N}])" + Regex.escape(j) + "(?![\\p{L}\\p{N}])")
-    }
+    } + listOf(
+        // „the Keys“ (souostroví v Leonidě, „I live in the Keys“) – jen s velkým K po „the“; klíče („the keys“) se přeloží
+        Regex("(?<=\\b[Tt]he )Keys(?![\\p{L}\\p{N}])")
+    )
 
     /** Jednoslovná jména a části jmen (malými písmeny → správný zápis) pro titulky psané VELKÝMI. */
     private val zapisJmen: Map<String, String> by lazy {
         val m = HashMap<String, String>()
         for (j in JMENA + PostavyHry.vsechna) if (!j.endsWith("CZ")) for (w in j.split(' ')) if (w.length >= 3) m.putIfAbsent(w.lowercase(), w)
-        for (bezne in listOf("dunk", "iris", "scarlet", "fruit", "pay", "jack", "hearts", "bros", "zero", "air", "station", "mile", "real", "only", "raw", "records", "final", "chapter", "port", "key", "mount", "beach", "ocean", "little", "county")) m.remove(bezne)
+        for (bezne in listOf("dunk", "iris", "scarlet", "fruit", "pay", "jack", "hearts", "bros", "zero", "air", "station", "mile", "real", "only", "raw", "records", "final", "chapter", "port", "key", "mount", "beach", "ocean", "little", "county", "keys")) m.remove(bezne)
         m
     }
 
