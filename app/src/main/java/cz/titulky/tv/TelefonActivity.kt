@@ -872,7 +872,7 @@ class TelefonActivity : Activity() {
         hodnotaCteni.text = if (rezimCteni == "vykonne") "⚡ Výkonné ›" else "Vyvážené ›"
         // po změně Nastavení znovu otevřít (Výkonné přidá/ubere řádek Typ čtečky)
         fun znovu() { dlg.dismiss(); ukazNastaveni() }
-        radek("Čtení titulků", "Jak pečlivě aplikace čte titulky", hodnotaCteni) { vyberCteni { znovu() } }
+        radek("Čtení titulků", "Nastavení typu čtečky", hodnotaCteni) { vyberCteni { znovu() } }
         if (rezimCteni == "vykonne") {
             val typ = prefsObraz.getString(PpOcrVolba.KLIC, PpOcrVolba.VYCHOZI) ?: PpOcrVolba.VYCHOZI
             val hodnotaTypu = TextView(this).apply {
