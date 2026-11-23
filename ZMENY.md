@@ -6,6 +6,9 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Telefon: nové ⚙ Nastavení (tlačítko vedle Režimu). Čtení titulků (Úsporné / Vyvážené – doporučeno /
+  Výkonné – připravujeme), vyšší snímání obrazu 1080p, slovník slangu, písmo voleb a „kam překlad voleb ručně“.
+  Hlavní obrazovka je kvůli tomu čistší. Úsporné čtení vypne druhé čtení světlých scén.
 - Překlad: slovník pouličního slangu (GTA 6, Florida) – slang se před překladem nahradí obyčejnou
   angličtinou, ať věta dává smysl („Don't be such a pussy“ → „Nebuď takový srab“, ne „kočička“).
 - Překlad: jména postav, míst a gangů z GTA 6 (Vice City, Leonida, Lucia, Jason…) se nepřekládají.

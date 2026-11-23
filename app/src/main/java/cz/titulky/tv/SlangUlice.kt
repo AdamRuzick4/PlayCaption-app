@@ -17,6 +17,10 @@ package cz.titulky.tv
  */
 object SlangUlice {
 
+    /** ⚙ Nastavení → Slovník slangu (vypnuto = text jde do překladače beze změny slangu). */
+    @Volatile var zapnuto = true
+    const val KLIC = "slovnikSlangu"
+
     /** Fráze nebo slovo kdekoli ve větě (bez ohledu na velikost písmen). */
     private val FRAZE = listOf(
         // přísahání a zdůrazňování
@@ -169,7 +173,7 @@ object SlangUlice {
             nahrada.replaceFirstChar { it.uppercaseChar() } else nahrada
 
     fun uprav(text: String): String {
-        if (text.isBlank()) return text
+        if (!zapnuto || text.isBlank()) return text
         for ((r, na) in odpovedRegex) if (r.matches(text)) return na
         var t = text
         for ((r, na) in frazeRegex) t = r.replace(t) { m -> sVelikosti(m.value, na) }

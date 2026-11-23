@@ -70,6 +70,7 @@ class TelefonActivity : Activity() {
         rucneJenTelefon = televize.pouzeTelefon
         Volby.nacti(this)
         OblastTitulku.nacti(this)
+        SlangUlice.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(SlangUlice.KLIC, true)
         // televize musí znát polohu rámečku voleb (český seznam ukazuje vedle něj)
         Propojeni.Vysilac.trvaleOblast = Volby.zapnuto && Volby.ukazatNaTv
         Propojeni.Vysilac.upravujiOblast(Volby.oblast, ukazat = false)
@@ -722,33 +723,11 @@ class TelefonActivity : Activity() {
                 { zmenRamecek(null, it / 100f) }, { ulozAPosliVolby() })
         }
 
-        // ---- kam překlad voleb: automaticky (vedle žlutého) / ručně (červený rámeček)
-        if (Volby.zapnuto) {
-            obal.addView(TextView(this).apply {
-                text = if (Volby.vystupRucne) t("vystupRucne") else t("vystupAuto")
-                textSize = 15f
-                typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setTextColor(if (Volby.vystupRucne) Color.BLACK else Volby.CERVENA)
-                background = GradientDrawable().apply {
-                    cornerRadius = 999f
-                    if (Volby.vystupRucne) setColor(Volby.CERVENA) else { setColor(Color.TRANSPARENT); setStroke(dp(2), Volby.CERVENA) }
-                }
-                setPadding(dp(16), dp(10), dp(16), dp(10))
-                setOnClickListener {
-                    Volby.vystupRucne = !Volby.vystupRucne
-                    if (Volby.vystupRucne) { ulozAPosliVystup(); ui.removeCallbacks(konecUprav); ui.postDelayed(konecUprav, 3000) }
-                    else { Volby.uloz(this@TelefonActivity); Propojeni.Vysilac.nastavVystupVoleb(null, ukazat = false) }
-                    obnovUpravy()
-                }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
-            sedaNapoveda(if (Volby.vystupRucne) t("vystupNap") else t("vystupNapAuto"))
-            // velikost písma překladu voleb na televizi (ať není moc velké proti originálu)
-            posuvnik(t("volbyPismo"), 40, 150, { Volby.pismoProcent }, { Volby.pismoProcent = it }, {
-                Volby.uloz(this@TelefonActivity)
-                Propojeni.Vysilac.nastavPismoVoleb(Volby.pismoProcent / 100f)
-            })
-            if (Volby.vystupRucne && !Volby.zamceno) {
+        // ---- kam překlad voleb (ručně): červený rámeček v mini televizi + jeho šířka.
+        // Přepínač Automaticky / Ručně a písmo voleb jsou v ⚙ Nastavení.
+        if (Volby.zapnuto && Volby.vystupRucne) {
+            sedaNapoveda(t("vystupNap"))
+            if (!Volby.zamceno) {
                 posuvnik(t("vystupSirka"), 15, 90, { ((Volby.vystup[2] - Volby.vystup[0]) * 100).toInt() }, { sirka ->
                     val c = Volby.vystup.copyOf()
                     val s = sirka / 100f
@@ -794,6 +773,199 @@ class TelefonActivity : Activity() {
     private fun ulozAPosliVystup() {
         Volby.uloz(this)
         Propojeni.Vysilac.nastavVystupVoleb(Volby.vystupProTv)
+    }
+
+    /** Nastavení obrazu a čtení (sdílené s RemotePlayService přes soubor "obraz"). */
+    private val prefsObraz get() = getSharedPreferences("obraz", MODE_PRIVATE)
+
+    /** ⚙ Nastavení přes celou obrazovku: čtení titulků, snímání, slovník slangu, volby a text. */
+    private fun ukazNastaveni() {
+        val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val seda = Color.parseColor("#9A9AA6")
+        val obsah = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.parseColor("#111114"))
+            setPadding(0, 0, 0, dp(24))
+        }
+        obsah.addView(TextView(this).apply {
+            text = "‹  ⚙ Nastavení"
+            textSize = 22f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE)
+            setPadding(dp(18), dp(18), dp(18), dp(8))
+            contentDescription = "Zpět"
+            setOnClickListener { dlg.dismiss() }
+        })
+        fun sekce(nazev: String) = obsah.addView(TextView(this).apply {
+            text = nazev.uppercase()
+            textSize = 12f
+            letterSpacing = 0.08f
+            setTextColor(seda)
+            setPadding(dp(18), dp(16), dp(18), dp(4))
+        })
+        /** Řádek: nadpis + popis vlevo, vpravo vlastní prvek (přepínač, hodnota…). Vrací popis (dá se měnit). */
+        fun radek(nadpis: String, popis: String, vpravo: View?, klik: (() -> Unit)? = null): TextView {
+            val popisTv = TextView(this).apply { text = popis; textSize = 13f; setTextColor(seda) }
+            obsah.addView(View(this).apply { setBackgroundColor(Color.parseColor("#222228")) },
+                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1))
+            obsah.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(18), dp(12), dp(18), dp(12))
+                addView(LinearLayout(this@TelefonActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    addView(TextView(this@TelefonActivity).apply {
+                        text = nadpis; textSize = 16f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+                    })
+                    addView(popisTv)
+                }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                if (vpravo != null) addView(vpravo, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(10) })
+                if (klik != null) setOnClickListener { klik() }
+            })
+            return popisTv
+        }
+        fun prepinac(zapnuto: Boolean, zmena: (Boolean) -> Unit) = android.widget.Switch(this).apply {
+            isChecked = zapnuto
+            thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            trackTintList = android.content.res.ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(Color.parseColor("#2A8F4A"), Color.parseColor("#4A4A55")))
+            setOnCheckedChangeListener { _, ano -> zmena(ano) }
+        }
+
+        // ---- Čtení titulků
+        sekce("Čtení titulků")
+        val hodnotaCteni = TextView(this).apply {
+            textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#3CFF6E"))
+        }
+        fun obnovHodnotu() {
+            hodnotaCteni.text = if (prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene") == "uspora")
+                "Úsporné ›" else "Vyvážené ›"
+        }
+        obnovHodnotu()
+        radek("Čtení titulků", "Jak pečlivě aplikace čte titulky", hodnotaCteni) { vyberCteni { obnovHodnotu() } }
+        radek("Vyšší snímání obrazu (1080p)", "Ostřejší malé písmo. Platí od dalšího připojení k PS5.",
+            prepinac(prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false)) { ano ->
+                prefsObraz.edit().putBoolean(RemotePlayService.KLIC_1080P, ano).apply()
+                android.widget.Toast.makeText(this, "Platí od příštího připojení k PS5 (Zastavit a znovu spustit).",
+                    android.widget.Toast.LENGTH_LONG).show()
+            })
+
+        // ---- Překlad
+        sekce("Překlad")
+        radek("Slovník slangu", "„pussy“ → srab, „no cap“ → vážně",
+            prepinac(SlangUlice.zapnuto) { ano ->
+                SlangUlice.zapnuto = ano
+                prefsObraz.edit().putBoolean(SlangUlice.KLIC, ano).apply()
+            })
+
+        // ---- Volby a text (žlutý rámeček)
+        sekce("Volby a text")
+        if (!Volby.zapnuto) {
+            radek("Volby odpovědí jsou vypnuté", "Zapni je na hlavní obrazovce (žluté tlačítko), pak se tu dají nastavit.", null)
+        } else {
+            fun popisPisma() = "${Volby.pismoProcent} % – velikost překladu menu a voleb na televizi"
+            val popisPismaTv = radek("Písmo voleb", popisPisma(), null)
+            obsah.addView(android.widget.SeekBar(this).apply {
+                max = (150 - 40) / 5
+                progress = (Volby.pismoProcent - 40) / 5
+                setPadding(dp(24), dp(4), dp(24), dp(8))
+                contentDescription = "Písmo voleb v procentech"
+                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(sb: android.widget.SeekBar, p: Int, odUzivatele: Boolean) {
+                        if (!odUzivatele) return
+                        Volby.pismoProcent = 40 + p * 5
+                        popisPismaTv.text = popisPisma()
+                    }
+                    override fun onStartTrackingTouch(sb: android.widget.SeekBar) {}
+                    override fun onStopTrackingTouch(sb: android.widget.SeekBar) {
+                        Volby.uloz(this@TelefonActivity)
+                        Propojeni.Vysilac.nastavPismoVoleb(Volby.pismoProcent / 100f)
+                    }
+                })
+            })
+            lateinit var popisVystupu: TextView
+            popisVystupu = radek("Kam překlad voleb ručně",
+                if (Volby.vystupRucne) t("vystupNap") else t("vystupNapAuto"),
+                prepinac(Volby.vystupRucne) { ano ->
+                    Volby.vystupRucne = ano
+                    popisVystupu.text = if (ano) t("vystupNap") else t("vystupNapAuto")
+                    if (ano) ulozAPosliVystup()
+                    else { Volby.uloz(this@TelefonActivity); Propojeni.Vysilac.nastavVystupVoleb(null, ukazat = false) }
+                })
+        }
+
+        dlg.setContentView(android.widget.ScrollView(this).apply {
+            setBackgroundColor(Color.parseColor("#111114"))
+            addView(obsah)
+        })
+        dlg.setOnDismissListener { obnovUpravy() }
+        dlg.show()
+    }
+
+    /** Výběr režimu čtení: Úsporné / Vyvážené (DOPORUČENO) / Výkonné (připravujeme). */
+    private fun vyberCteni(hotovo: () -> Unit) {
+        val dlg = android.app.Dialog(this)
+        val zelena = Color.parseColor("#3CFF6E")
+        val oranzova = Color.parseColor("#FF9F1C")
+        val obal = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(16), dp(16), dp(12))
+            background = GradientDrawable().apply { setColor(Color.parseColor("#17171D")); cornerRadius = dp(18).toFloat() }
+        }
+        obal.addView(TextView(this).apply {
+            text = "Čtení titulků"; textSize = 21f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            setPadding(dp(2), 0, 0, dp(6))
+        })
+        val aktualni = prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene")
+        fun volba(klic: String?, nazev: String, popis: String, stitek: String?, stitekBarva: Int) {
+            val vybrano = klic == aktualni
+            val dostupne = klic != null
+            obal.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(14), dp(12), dp(14), dp(12))
+                alpha = if (dostupne) 1f else 0.4f
+                background = GradientDrawable().apply {
+                    setColor(Color.parseColor("#1F1F26")); cornerRadius = dp(14).toFloat()
+                    if (vybrano) setStroke(dp(2), zelena)
+                }
+                addView(LinearLayout(this@TelefonActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    addView(TextView(this@TelefonActivity).apply {
+                        text = (if (vybrano) "● " else "○ ") + nazev
+                        textSize = 17f; typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(if (vybrano) zelena else Color.WHITE)
+                    })
+                    if (stitek != null) addView(TextView(this@TelefonActivity).apply {
+                        text = stitek; textSize = 11f; typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(if (stitekBarva == oranzova) Color.BLACK else Color.parseColor("#DDDDDD"))
+                        background = GradientDrawable().apply { setColor(stitekBarva); cornerRadius = 999f }
+                        setPadding(dp(8), dp(2), dp(8), dp(2))
+                    }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                        .apply { leftMargin = dp(8) })
+                })
+                addView(TextView(this@TelefonActivity).apply {
+                    text = popis; textSize = 13.5f; setTextColor(Color.parseColor("#B6B6C2")); setPadding(0, dp(4), 0, 0)
+                })
+                if (dostupne) setOnClickListener {
+                    prefsObraz.edit().putString(RemotePlayService.KLIC_REZIM_CTENI, klic).apply()
+                    hotovo(); dlg.dismiss()
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                .apply { topMargin = dp(10) })
+        }
+        volba("uspora", "Úsporné", "Nejmenší zátěž, pro starší telefony a tablety.", null, 0)
+        volba("vyvazene", "Vyvážené", "Přesnější čtení u těžkých scén (světlé pozadí).", "DOPORUČENO", oranzova)
+        volba(null, "Výkonné", "Nejlepší čtení malého písma. Náročné na výkon.", "připravujeme", Color.parseColor("#3A3A44"))
+        obal.addView(TextView(this).apply {
+            text = "Změna platí hned"; textSize = 12f; setTextColor(Color.parseColor("#9A9AA6"))
+            gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0)
+        })
+        dlg.setContentView(obal)
+        dlg.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        dlg.show()
     }
 
     private fun obnovUpravy() {
@@ -964,20 +1136,23 @@ class TelefonActivity : Activity() {
             // režim: Standardní / Příběhový
             val (blokRezim, _) = prepinacBlok("Režim", "Standardní", "Příběhový", "Režim titulků",
                 { nast.pribehovy }, { nast.pribehovy = it; obnovRezim() })
-            // snímání obrazu z PS5: nižší = 720p (výchozí), vyšší = 1080p (ostřejší malé písmo, víc dat, čtení o chlup déle)
-            val prefsObraz = getSharedPreferences("obraz", MODE_PRIVATE)
-            fun hd() = prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false)
-            val (blokKvalita, _) = prepinacBlok("Snímání obrazu", "nižší", "vyšší", "Snímání obrazu",
-                { hd() }, { ano ->
-                    prefsObraz.edit().putBoolean(RemotePlayService.KLIC_1080P, ano).apply()
-                    android.widget.Toast.makeText(this@TelefonActivity,
-                        "Snímání ${if (ano) "vyšší (1080p)" else "nižší (720p)"} – platí od příštího připojení k PS5 (Zastavit a znovu spustit).",
-                        android.widget.Toast.LENGTH_LONG).show()
-                })
+            // ⚙ Nastavení: čtení titulků, snímání, slovník slangu, volby (pokročilé věci mimo hlavní obrazovku)
+            val tlacitkoNastaveni = TextView(this@TelefonActivity).apply {
+                text = "⚙ Nastavení"
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                background = GradientDrawable().apply { setColor(Color.parseColor("#303038")); cornerRadius = dp(10).toFloat() }
+                setPadding(dp(14), dp(10), dp(14), dp(10))
+                contentDescription = "Nastavení"
+                setOnClickListener { ukazNastaveni() }
+            }
             rezimy.addView(LinearLayout(this@TelefonActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(blokRezim, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(6) })
-                addView(blokKvalita, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                gravity = Gravity.CENTER_VERTICAL
+                addView(blokRezim, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
+                addView(tlacitkoNastaveni, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             })
             fun obnovCas() { casPopis.text = "Délka ${nast.casPribehuProcenta} %" }
             obnovCas()

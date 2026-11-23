@@ -264,9 +264,13 @@ class RemotePlayService : Service() {
     private var posluchac: Predavani.Posluchac? = null
     @Volatile private var chybaObrazu = false
 
+    /** Úsporné čtení (⚙ Nastavení → Čtení titulků): bez druhého čtení světlých scén. */
+    private fun usporneCteni() = prefsObraz.getString(KLIC_REZIM_CTENI, "vyvazene") == "uspora"
+
     override fun onCreate() {
         super.onCreate()
         ui.post(pribehHlidac)
+        SlangUlice.zapnuto = prefsObraz.getBoolean(SlangUlice.KLIC, true)
         Pady.hlidej(this)
         // televize, která sama o sobě hlásí "málo paměti" → rovnou šetřit
         runCatching {
@@ -923,7 +927,7 @@ class RemotePlayService : Service() {
                             }.getOrNull()
                         // jen Standardní režim: v Příběhovém se čte každý snímek ve frontě a druhé čtení
                         // každého světlého snímku bez titulku (GTA 6 ve dne) frontu zahltilo → zpoždění a vynechané repliky
-                        telefon && surovy.napoveda == null && jas > 110 && !chcePribeh() ->
+                        telefon && surovy.napoveda == null && jas > 110 && !chcePribeh() && !usporneCteni() ->
                             zvyraznenyPas(pas)
                         else -> null
                     }
@@ -2488,6 +2492,8 @@ class RemotePlayService : Service() {
         const val DATOVY_TOK_1080P = 10000
         /** Klíč v nastavení "obraz": telefon chce 1080p. */
         const val KLIC_1080P = "telefon1080p"
+        /** Klíč v nastavení "obraz": režim čtení titulků – "uspora" (jen ML Kit) / "vyvazene" (výchozí). */
+        const val KLIC_REZIM_CTENI = "rezimCteni"
         const val SPODNI_CAST = 0.3f
         const val STRED_SIRKA = 0.9f
         /** Replika nevisí na obrazovce déle než tohle – co visí déle, je nápověda/menu. */
