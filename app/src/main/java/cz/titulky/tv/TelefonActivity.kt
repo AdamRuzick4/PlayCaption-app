@@ -74,6 +74,7 @@ class TelefonActivity : Activity() {
         RodATykani.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(RodATykani.KLIC, true)
         GtaCestina.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(GtaCestina.KLIC, true)
         GtaCestina.nacti(this)
+        VlastniKnihovna.nacti(this)
         TelefonPozadi.priZamceni = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         VzhledTitulku.nacti(this)
         PpOcrVolba.obnov(this)
@@ -222,6 +223,37 @@ class TelefonActivity : Activity() {
     override fun onBackPressed() {
         if (RemotePlayService.aktivni) moveTaskToBack(true)
         else @Suppress("DEPRECATION") super.onBackPressed()
+    }
+
+    /** Otevřené ⚙ Nastavení – po načtení knihovny se znovu otevře s novým počtem. */
+    private var otevreneNastaveni: android.app.Dialog? = null
+    private val KOD_KNIHOVNA = 4711
+
+    /** Vybraný soubor vlastní knihovny: načíst na pozadí, ohlásit počet, při chybě nechat předchozí. */
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != KOD_KNIHOVNA) return
+        val uri = data?.data ?: return
+        if (resultCode != RESULT_OK) return
+        Thread {
+            val zprava = try {
+                val delka = runCatching { contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length } }.getOrNull() ?: -1L
+                if (delka > VlastniKnihovna.MAX_BAJTU) throw IllegalArgumentException("Soubor je moc velký (max 40 MB)")
+                val text = contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) }
+                    ?: throw IllegalArgumentException("Soubor nejde otevřít")
+                "Načteno ${VlastniKnihovna.importuj(this, text)} replik."
+            } catch (e: IllegalArgumentException) {
+                "Knihovnu nejde načíst: ${e.message}. Zůstává předchozí."
+            } catch (e: Throwable) {
+                "Knihovnu nejde načíst (${e.javaClass.simpleName}). Zůstává předchozí."
+            }
+            ui.post {
+                android.widget.Toast.makeText(this, zprava, android.widget.Toast.LENGTH_LONG).show()
+                otevreneNastaveni?.let { d -> if (d.isShowing) { d.dismiss(); ukazNastaveni() } }
+                otevreneNastaveni = null
+            }
+        }.start()
     }
 
     override fun onDestroy() {
@@ -925,6 +957,37 @@ class TelefonActivity : Activity() {
                 GtaCestina.zapnuto = ano
                 prefsObraz.edit().putBoolean(GtaCestina.KLIC, ano).apply()
             })
+        // vlastní knihovna překladů: soubor uživatele (JSON: original + czech), jen v telefonu
+        radek("Vlastní knihovna překladů",
+            if (VlastniKnihovna.velikost > 0) "Načteno ${VlastniKnihovna.pocetReplik} replik. Známé věty se ukážou rovnou z knihovny."
+            else "Žádná. Načti vlastní soubor s překlady (JSON: original + czech).",
+            prepinac(VlastniKnihovna.zapnuto) { ano ->
+                VlastniKnihovna.zapnuto = ano
+                prefsObraz.edit().putBoolean(VlastniKnihovna.KLIC, ano).apply()
+            })
+        obsah.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(18), 0, dp(18), dp(10))
+            fun tlacitko(text: String, akce: () -> Unit) = TextView(this@TelefonActivity).apply {
+                this.text = text; textSize = 14f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER; setPadding(dp(12), dp(9), dp(12), dp(9))
+                background = GradientDrawable().apply { setColor(Color.parseColor("#303038")); cornerRadius = dp(10).toFloat() }
+                setOnClickListener { akce() }
+            }
+            addView(tlacitko("📂 Načíst soubor") {
+                otevreneNastaveni = dlg
+                runCatching {
+                    startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(Intent.CATEGORY_OPENABLE); type = "*/*"
+                    }, KOD_KNIHOVNA)
+                }.onFailure { android.widget.Toast.makeText(this@TelefonActivity, "Výběr souboru nejde otevřít.", android.widget.Toast.LENGTH_LONG).show() }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            if (VlastniKnihovna.velikost > 0) addView(tlacitko("🗑 Smazat") {
+                VlastniKnihovna.smaz(this@TelefonActivity)
+                android.widget.Toast.makeText(this@TelefonActivity, "Vlastní knihovna smazána.", android.widget.Toast.LENGTH_SHORT).show()
+                znovu()
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = dp(8) })
+        })
         radek("Tykání a rod postav", "Postavy si tykají; Lucia mluví v ženském rodě, Jason v mužském (podle jména před titulkem).",
             prepinac(RodATykani.zapnuto) { ano ->
                 RodATykani.zapnuto = ano

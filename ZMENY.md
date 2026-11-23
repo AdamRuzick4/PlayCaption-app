@@ -6,6 +6,11 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Překlad: **Vlastní knihovna překladů** (⚙ Nastavení → Překlad → Načíst soubor). Uživatel si nahraje vlastní
+  JSON (original + czech, ostatní pole ignoruje); soubor zůstává jen v telefonu (files/vlastni_knihovna.tsv),
+  v aplikaci ani v gitu žádné texty nejsou. Celá replika se najde bez ohledu na velikost písmen, apostrofy,
+  interpunkci a herní značky (~sl~, [smích]); repliky po částech se uloží i po částech; zápor ani půlka věty
+  se neshodují. Nalezená replika jde rovnou, bez překladače a beze změn. Chybný soubor = chyba, předchozí zůstane.
 - Překlad: modul **GTA Fans Čeština** (assets/gtafans/cestina_gta.json + GtaCestina.kt, ⚙ Nastavení → Překlad).
   ~130 výrazů slangu (drogy, peníze, zbraně, policie, násilí, lidé, hodnocení, akce, zkratky), ~80 krátkých
   hlášek rovnou česky („Hell yeah!“ → „Kurva jo!“), pravidla tónu („as fuck“), opravy OCR a doslovných chyb

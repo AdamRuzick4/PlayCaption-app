@@ -57,6 +57,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Story má jeden výsledek a vlastní omezenou online práci; Standardní cesta zůstává oddělená. */
     fun prelozPribeh(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        VlastniKnihovna.najdi(text)?.let { hotovo(it); return }
         GtaCestina.prima(text)?.let { hotovo(it); return }
         val vstup = upravSlang(text.trim())
         val jazyk = cil
@@ -121,7 +122,8 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Přeloží anglický text do češtiny. */
     fun preloz(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
-        // GTA Fans Čeština: krátká replika rovnou česky („Hell yeah!“ → „Kurva jo!“)
+        // vlastní knihovna překladů (soubor uživatele), pak GTA Fans Čeština – krátké hlášky rovnou česky
+        VlastniKnihovna.najdi(text)?.let { zdroj = "knihovna"; hotovo(it); return }
         GtaCestina.prima(text)?.let { zdroj = "gtafans"; hotovo(it); return }
         val vstup = upravSlang(text.trim())
         if (vstup.isEmpty()) { hotovo(""); return }
@@ -164,6 +166,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Jen rychlý překlad přímo v televizi (bez internetu) – na okamžitý náhled. */
     fun prelozRychle(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        VlastniKnihovna.najdi(text)?.let { hotovo(it); return }
         GtaCestina.prima(text)?.let { hotovo(it); return }
         val vstup = upravSlang(text.trim())
         if (vstup.isEmpty()) { hotovo(""); return }

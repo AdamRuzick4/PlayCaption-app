@@ -272,6 +272,7 @@ class RemotePlayService : Service() {
         RodATykani.zapnuto = prefsObraz.getBoolean(RodATykani.KLIC, true)
         GtaCestina.zapnuto = prefsObraz.getBoolean(GtaCestina.KLIC, true)
         GtaCestina.nacti(this)
+        VlastniKnihovna.nacti(this)
         TelefonPozadi.priZamceni = prefsObraz.getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         VzhledTitulku.nacti(this)
         PpOcrVolba.obnov(this)
@@ -1346,6 +1347,12 @@ class RemotePlayService : Service() {
             val shoda = Regex("^([A-Z][A-Za-z0-9 .'-]{1,24}):\\s*(.+)$").find(replika)
             val jmeno = shoda?.groupValues?.get(1)
             val veta = shoda?.groupValues?.get(2) ?: replika
+            // vlastní knihovna překladů (soubor uživatele): celá replika → hotový překlad, beze změn
+            VlastniKnihovna.najdi(veta)?.let { cz ->
+                vysledky[i] = if (jmeno != null) "$jmeno: $cz" else cz
+                hotovaJedna()
+                return@forEachIndexed
+            }
             val ok: (String) -> Unit = { preklad ->
                 var opraveno = opravJmena(veta, preklad)
                 // anglická věta začíná velkým písmenem → česká taky ("mrazím." → "Mrazím.")
