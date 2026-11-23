@@ -1,0 +1,23 @@
+package cz.titulky.tv
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+/** První písmeno jména přečtené jako znak („_ucia:“). Vlastní věty. */
+class JmenaOcrTest {
+    private fun o(t: String) = ChraneniJmen.opravPrecteneJmeno(t)
+
+    @Test fun podtrzitkoACara() {
+        assertEquals("Lucia: Get in the car.", o("_ucia: Get in the car."))
+        assertEquals("Jason: Move!", o("|ason: Move!"))
+        assertEquals("LUCIA: GO!", o("_UCIA: GO!"))
+    }
+    @Test fun velkeIJenUJmenaMluvciho() {
+        assertEquals("Lucia: I was there.", o("Iucia: I was there."))
+        assertEquals("I like it, like, a lot.", o("I like it, like, a lot."))
+    }
+    @Test fun spravnaJmenaANeznamaSlovaZustanou() {
+        assertEquals("Lucia: fine", o("Lucia: fine"))
+        assertEquals("_ike: yo", o("_ike: yo"))
+    }
+}

@@ -1340,8 +1340,10 @@ class RemotePlayService : Service() {
     }
 
     /** Přeloží všechny repliky (jméno postavy nechá) a výsledek spojí pod sebe. */
-    private fun prelozVse(repliky: List<String>, rychle: Boolean, pribeh: Boolean = false,
+    private fun prelozVse(precteno: List<String>, rychle: Boolean, pribeh: Boolean = false,
         chybaPribehu: () -> Unit = {}, kontextDialogu: String = "", hotovo: (String) -> Unit) {
+        // „_ucia: …“ → „Lucia: …“ (čtečka přečetla první písmeno jména jako znak) – před knihovnou i jménem mluvčího
+        val repliky = precteno.map(ChraneniJmen::opravPrecteneJmeno)
         if (!pribeh && repliky.size > 1) zKnihovny(repliky.joinToString("\n"))?.let { hotovo(it); return }
         val motor = nast.motorPribehu
         // Volba překladu platí i během Standardního přenosu, než TV potvrdí podporu Story.

@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Jméno mluvčího přečtené s chybným prvním písmenem („_ucia:“, „|ason:“) se opraví na známou postavu („Lucia:“), aby fungoval rod, tykání i knihovna.
+
 - **Integrace (#27, #53, #54, #56, #55, #57 + telefon-panel):** jedna vlastní knihovna překladů (SQLite) pro oba
   režimy; tlačítko v ⚙ Nastavení → Překlad i v Co překládat ji sdílí a knihovna má vždy přednost (slang, rod ani
   tykání ji nepřepisují). Jednoznačné fráze z profilu GTA přesunuté do assets/gtafans (platí i ve Standardním režimu,

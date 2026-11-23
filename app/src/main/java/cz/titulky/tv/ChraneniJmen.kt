@@ -58,6 +58,23 @@ object ChraneniJmen {
         m
     }
 
+    /**
+     * Čtečka občas přečte první písmeno jména jako podtržítko, svislou čáru nebo I/1 („_ucia:“, „|ason“, „Iucia“).
+     * Když po výměně za správné písmeno vznikne známé jméno postavy nebo místa, opraví se; jiná slova zůstanou.
+     */
+    fun opravPrecteneJmeno(text: String): String =
+        Regex("(?<![\\p{L}\\p{N}])([_|!\\[(1Il])([\\p{L}'’]{2,})(:?)").replace(text) { m ->
+            val (znak, zbytek, dvojtecka) = m.destructured
+            // písmeno I/l jen u jména mluvčího před dvojtečkou („Iucia:“), jinak by „like“ bylo „Mike“
+            if (znak in "Il" && dvojtecka.isEmpty()) return@replace m.value
+            if (zapisJmen.containsKey((znak + zbytek).lowercase())) return@replace m.value   // „Iris“ – už správně
+            for (prvni in "LJI") {
+                val jmeno = zapisJmen[(prvni + zbytek).lowercase()] ?: continue
+                return@replace (if (zbytek.all { it.isUpperCase() }) jmeno.uppercase() else jmeno) + dvojtecka
+            }
+            m.value
+        }
+
     /** „JASON“ → „Jason“; null = není známé jméno. */
     fun zapisJmena(slovo: String): String? = zapisJmen[slovo.lowercase()]
 
