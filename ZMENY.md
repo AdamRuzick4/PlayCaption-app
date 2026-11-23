@@ -6,6 +6,9 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Překlad: ⚙ Nastavení → „Tykání a rod postav“ (výchozí zapnuto). Vykání z Google se převede na tykání
+  („Máte to?“ → „Máš to?“) a podle jména před titulkem se opraví rod první osoby („Lucia: Byl jsem…“ →
+  „Byla jsem…“). Knihovna postav GTA 6 s rodem (celá jména, křestní jména, přezdívky).
 - Telefon: režim „Výkonné“ přejmenován na „⚡ Výkon“. V Nastavení tlačítko ZVOLIT (zelené Vyvážené / červený Výkon),
   pod Čtením titulků dioda „Režim výkonu dostupný / aktivní“ (v testu svítí všem), popis „Nastavení typu čtečky“.
 - Telefon: ⚡ Výkonné čte vždy PP-OCRv6 (Typ čtečky jen Tiny / Small, výchozí Small); ML Kit v něm jen najde řádky.

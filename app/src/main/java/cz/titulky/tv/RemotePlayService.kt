@@ -269,6 +269,7 @@ class RemotePlayService : Service() {
         super.onCreate()
         ui.post(pribehHlidac)
         SlangUlice.zapnuto = prefsObraz.getBoolean(SlangUlice.KLIC, true)
+        RodATykani.zapnuto = prefsObraz.getBoolean(RodATykani.KLIC, true)
         TelefonPozadi.priZamceni = prefsObraz.getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         VzhledTitulku.nacti(this)
         PpOcrVolba.obnov(this)
@@ -1348,6 +1349,8 @@ class RemotePlayService : Service() {
                 // anglická věta začíná velkým písmenem → česká taky ("mrazím." → "Mrazím.")
                 if (veta.trimStart().firstOrNull()?.isUpperCase() == true)
                     opraveno = opraveno.replaceFirstChar { it.uppercaseChar() }
+                // tykání a rod podle toho, kdo mluví („Lucia: …“ → „byla jsem“)
+                opraveno = RodATykani.uprav(opraveno, jmeno)
                 vysledky[i] = if (jmeno != null) "$jmeno: $opraveno" else opraveno
                 hotovaJedna()
             }

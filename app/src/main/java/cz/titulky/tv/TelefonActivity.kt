@@ -71,6 +71,7 @@ class TelefonActivity : Activity() {
         Volby.nacti(this)
         OblastTitulku.nacti(this)
         SlangUlice.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(SlangUlice.KLIC, true)
+        RodATykani.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(RodATykani.KLIC, true)
         TelefonPozadi.priZamceni = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         VzhledTitulku.nacti(this)
         PpOcrVolba.obnov(this)
@@ -916,6 +917,11 @@ class TelefonActivity : Activity() {
             prepinac(SlangUlice.zapnuto) { ano ->
                 SlangUlice.zapnuto = ano
                 prefsObraz.edit().putBoolean(SlangUlice.KLIC, ano).apply()
+            })
+        radek("Tykání a rod postav", "Postavy si tykají; Lucia mluví v ženském rodě, Jason v mužském (podle jména před titulkem).",
+            prepinac(RodATykani.zapnuto) { ano ->
+                RodATykani.zapnuto = ano
+                prefsObraz.edit().putBoolean(RodATykani.KLIC, ano).apply()
             })
 
         // ---- Vzhled titulků na televizi
