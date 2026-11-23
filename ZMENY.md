@@ -42,7 +42,7 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 - Titulky psané celé VELKÝMI (ve hře přes 3 400 replik) Google vracel nepřeložené („SUCK MY DICK!“). Před překladem se
   převedou na běžný zápis; jména (JASON → Jason) a zkratky (WTF, VCPD, OG) zůstanou.
 - GTA Fans: další hovorové výrazy podle četnosti ve hře – this shit, my shit (věci), , dog (kámo), nice ride (kára),
-  fuck around, pissed, get your ass, chick, hell of a, kick your ass, the hood, got your back, real talk, 
+  fuck around, pissed, get your ass, chick, hell of a, kick your ass, the hood, got your back, real talk,
   „X ass“ zesílení, in this bitch, lil punk / punk, lil, španělské pendejo/cabrón/órale/vámonos; pořadí pravidel podle souboru.
 - Překlad: rychlý (doslovný) náhled až po 0,4 s čekání na Google (dřív 0,15 s) a jde vypnout
   v ⚙ Nastavení → Překlad → Rychlý náhled překladu – titulek pak neproblikne nejdřív doslovně.
