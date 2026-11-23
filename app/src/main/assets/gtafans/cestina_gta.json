@@ -356,6 +356,21 @@
    "cs": "Kámo…"
   },
   {
+   "id": "replika.bitch",
+   "en": "bitch",
+   "cs": "Mrcho"
+  },
+  {
+   "id": "replika.you_bitch",
+   "en": "you bitch",
+   "cs": "Ty mrcho"
+  },
+  {
+   "id": "replika.stupid_bitch",
+   "en": "stupid bitch",
+   "cs": "Ty blbá mrcho"
+  },
+  {
    "id": "replika.my_man",
    "en": "my man",
    "cs": "To je můj člověk"
@@ -1042,6 +1057,60 @@
    "cs": "natáhnout bačkory",
    "kat": "nasili",
    "regex": false,
+   "velka": false
+  },
+  {
+   "id": "nadavky.life_s_a_bitch",
+   "en": "life's a bitch",
+   "norm": "life is hard",
+   "cs": "život je pes",
+   "kat": "nadavky",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "nadavky.bitch_please",
+   "en": "bitch, please",
+   "norm": "oh, come on",
+   "cs": "ale prosím tě",
+   "kat": "nadavky",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "nadavky.bad_bitches",
+   "en": "bad bitches",
+   "norm": "badass women",
+   "cs": "drsný holky",
+   "kat": "nadavky",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "nadavky.bad_bitch",
+   "en": "bad bitch",
+   "norm": "badass woman",
+   "cs": "drsná holka",
+   "kat": "nadavky",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "nadavky.bitches",
+   "en": "(?<!sons of )bitches",
+   "norm": "sluts",
+   "cs": "děvky",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "nadavky.bitch",
+   "en": "(?<!son of a )bitch",
+   "norm": "slut",
+   "cs": "děvka / mrcha",
+   "kat": "nadavky",
+   "regex": true,
    "velka": false
   },
   {
@@ -1791,6 +1860,21 @@
    "en": "Shut the fuck up!",
    "cs": "Drž kurva hubu!",
    "primo": true
+  },
+  {
+   "en": "You bitch!",
+   "cs": "Ty mrcho!",
+   "primo": true
+  },
+  {
+   "en": "Move, bitch, get out the way!",
+   "norm": "Move, slut, get out the way!",
+   "cs": "Uhni, děvko, z cesty!"
+  },
+  {
+   "en": "That son of a bitch lied to me.",
+   "norm": "That son of a bitch lied to me.",
+   "cs": "Ten zkurvysyn mi lhal."
   },
   {
    "en": "Hell yeah!",
