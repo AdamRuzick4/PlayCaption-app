@@ -330,6 +330,10 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
         fun upravSlang(text: String): String {
             var t = text
+            // velké „I“ přečtené jako „|“ nebo malé „l“ (tenké písmo v GTA 6): „| am“, „l'm“, „and l know“
+            t = t.replace(Regex("(?<![\\p{L}\\p{N}])[|l](?=['’](?:m|ve|ll|d)(?![\\p{L}]))"), "I")
+            t = t.replace(Regex("(?<![\\p{L}\\p{N}|])\\|(?![\\p{L}\\p{N}|])"), "I")
+            t = t.replace(Regex("(?<=[\\p{L},.!?] )l(?= \\p{Ll})|^l(?= \\p{Ll})"), "I")
             // nula uprostřed/na konci slova je písmeno o ("to0" → "too", "s0" → "so", "y0u" → "you")
             t = t.replace(Regex("(?<=\\p{L})0|(?<![\\p{L}\\p{N}])0(?=\\p{L})"), "o")
             for ((r, na) in OCR) t = r.replace(t, na)
