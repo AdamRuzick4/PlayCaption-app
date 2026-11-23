@@ -25,4 +25,11 @@ class JmenaOcrTest {
         assertEquals("Where are the keys?" to emptyList<String>(), ChraneniJmen.chran("Where are the keys?"))
         assertEquals("Keys are on the table.", ChraneniJmen.chran("Keys are on the table.").first)
     }
+    @Test fun smetiPredJmenemPryc() {
+        assertEquals("Jason: Get in.", o("69 Jason: Get in."))
+        assertEquals("Lucia: Go!", o("© Lucia: Go!"))
+        assertEquals("Lucia: Go!", o("- _ucia: Go!"))
+        assertEquals("69 dollars: that's the price.", o("69 dollars: that's the price."))
+        assertEquals("1. Get the car", o("1. Get the car"))
+    }
 }

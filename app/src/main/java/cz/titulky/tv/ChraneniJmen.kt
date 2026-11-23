@@ -69,7 +69,23 @@ object ChraneniJmen {
      * Čtečka občas přečte první písmeno jména jako podtržítko, svislou čáru nebo I/1 („_ucia:“, „|ason“, „Iucia“).
      * Když po výměně za správné písmeno vznikne známé jméno postavy nebo místa, opraví se; jiná slova zůstanou.
      */
-    fun opravPrecteneJmeno(text: String): String =
+    fun opravPrecteneJmeno(text: String): String = bezSmetiPredJmenem(opravZacatek(text))
+
+    /**
+     * Smetí před jménem mluvčího: čtečka přečte ikonu nebo okraj jako „69“, „©“, „-“ („69 Jason: …“).
+     * Krátký úsek z číslic a znaků před známým jménem s dvojtečkou se zahodí; jiné texty zůstanou.
+     */
+    fun bezSmetiPredJmenem(text: String): String {
+        val m = Regex("^[^\\p{L}]{1,6}?\\s*([\\p{L}][\\p{L}'’ .-]{1,24}):").find(text) ?: return text
+        val predJmenem = text.substring(0, m.groups[1]!!.range.first)
+        // smetí musí být oddělené mezerou („69 Jason:“); „_ike“ bez mezery je chyba písmene, ne smetí
+        if (predJmenem.isBlank() || predJmenem.any { it.isLetter() } || !predJmenem.last().isWhitespace()) return text
+        val jmeno = m.groupValues[1].trim()
+        val zname = jmeno.split(' ').any { zapisJmen.containsKey(it.lowercase()) } || PostavyHry.rod(jmeno) != null
+        return if (zname) text.substring(m.groups[1]!!.range.first) else text
+    }
+
+    private fun opravZacatek(text: String): String =
         Regex("(?<![\\p{L}\\p{N}])([_|!\\[(1Il])([\\p{L}'’]{2,})(:?)").replace(text) { m ->
             val (znak, zbytek, dvojtecka) = m.destructured
             // písmeno I/l jen u jména mluvčího před dvojtečkou („Iucia:“), jinak by „like“ bylo „Mike“
