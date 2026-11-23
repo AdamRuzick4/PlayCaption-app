@@ -889,13 +889,25 @@ class TelefonActivity : Activity() {
             })
             return popisTv
         }
+        /** Přepínač s nápisem: zelené „● Zapnuto“ / šedé „○ Vypnuto“, ať je hned vidět stav. */
         fun prepinac(zapnuto: Boolean, zmena: (Boolean) -> Unit) = android.widget.Switch(this).apply {
+            val zelena = Color.parseColor("#3CFF6E")
+            val seda = Color.parseColor("#7A7A86")
+            fun popis(ano: Boolean) {
+                text = if (ano) "● Zapnuto  " else "○ Vypnuto  "
+                setTextColor(if (ano) zelena else seda)
+            }
             isChecked = zapnuto
-            thumbTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            popis(zapnuto)
+            thumbTintList = android.content.res.ColorStateList(
+                arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                intArrayOf(Color.WHITE, Color.parseColor("#B0B0BA")))
             trackTintList = android.content.res.ColorStateList(
                 arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
-                intArrayOf(Color.parseColor("#2A8F4A"), Color.parseColor("#4A4A55")))
-            setOnCheckedChangeListener { _, ano -> zmena(ano) }
+                intArrayOf(Color.parseColor("#22C55E"), Color.parseColor("#3A3A44")))
+            setOnCheckedChangeListener { _, ano -> popis(ano); zmena(ano) }
         }
 
         // ---- Čtení titulků
