@@ -24,6 +24,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
   přijímač běží, a když ho TV zavře (stará LG to dělá zhruba po 2 minutách), spustí ho znovu
   nad aktuálním obrazem přes uložené spárování (`LgUdrzovani`).
 
+- LG v nabídce zobrazuje stav příjmu i při odmítnutí prodloužení překryvu. Případná chyba přijímače zůstane čitelná také nad obrazem.
+
 ## 0.22 (versionCode 35)
 
 Co je nového pro hráče:
