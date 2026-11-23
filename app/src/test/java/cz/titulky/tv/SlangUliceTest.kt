@@ -7,7 +7,7 @@ class SlangUliceTest {
     private fun u(s: String) = SlangUlice.uprav(s)
 
     @Test fun nadavkyASlangDavajiSmysluplnouAnglictinu() {
-        assertEquals("Don't be such a fucking coward, man.", u("Don't be such a pussy, man."))
+        assertEquals("Don't be such a shithead, man.", u("Don't be such a pussy, man."))
         assertEquals("No lie, this job is easy money.", u("No cap, this job is easy money."))
         assertEquals("My mistake, dude, I didn't know.", u("My bad, homie, I didn't know."))
         assertEquals("I swear, I'm going to do a robbery tonight.", u("On God, I'm finna hit a lick tonight."))
@@ -54,7 +54,7 @@ class SlangUliceTest {
     }
 
     @Test fun pussyPodleSouvislosti() {
-        assertEquals("Don't be a fucking coward.", u("Don't be a pussy."))
+        assertEquals("Don't be a shithead.", u("Don't be a pussy."))
         assertEquals("It smells like ${ChraneniJmen.ZNACKA_PUSSY}.", u("It smells like pussy."))
         assertEquals("Meet me at the ${ChraneniJmen.ZNACKA_PUSSY_PALACE}.", u("Meet me at the Pussy Palace."))
         val (t, jmena) = ChraneniJmen.chran(u("It smells like pussy."))

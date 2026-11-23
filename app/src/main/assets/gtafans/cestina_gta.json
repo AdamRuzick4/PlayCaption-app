@@ -1348,8 +1348,8 @@
   {
    "id": "nadavky.bitch_punk_pussy_coward_weak_soft_ass",
    "en": "(bitch|punk|pussy|coward|weak|soft) ass(?=[.!?,…]|$)",
-   "norm": "fucking coward",
-   "cs": "zasranej zbabělec",
+   "norm": "shithead",
+   "cs": "sráč",
    "kat": "nadavky",
    "regex": true,
    "velka": false
@@ -1357,8 +1357,8 @@
   {
    "id": "nadavky.bitch_punk_pussy_coward_weak_soft_ass_2",
    "en": "(bitch|punk|pussy|coward|weak|soft) ass(?= \\p{L})",
-   "norm": "fucking cowardly",
-   "cs": "posranej",
+   "norm": "shitty",
+   "cs": "zasranej",
    "kat": "nadavky",
    "regex": true,
    "velka": false
@@ -1384,8 +1384,8 @@
   {
    "id": "nadavky.lil_little_punks",
    "en": "(lil'?|little) punks",
-   "norm": "little shits",
-   "cs": "malí sráči",
+   "norm": "little brats",
+   "cs": "malí spratci",
    "kat": "nadavky",
    "regex": true,
    "velka": false
@@ -1393,9 +1393,18 @@
   {
    "id": "nadavky.lil_little_punk",
    "en": "(lil'?|little) punk",
-   "norm": "little shit",
-   "cs": "malej sráč",
+   "norm": "little brat",
+   "cs": "malej spratek",
    "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.this_that_it_my_shit",
+   "en": "(this|that|it)(?: is|'s|’s) my shit",
+   "norm": "$1 is my favorite",
+   "cs": "moje oblíbená",
+   "kat": "hovor",
    "regex": true,
    "velka": false
   },
@@ -2414,23 +2423,63 @@
   },
   {
    "id": "po.25",
+   "spatne": "malý spratku",
+   "dobre": "malej spratku"
+  },
+  {
+   "id": "po.26",
+   "spatne": "malý spratek",
+   "dobre": "malej spratek"
+  },
+  {
+   "id": "po.27",
+   "spatne": "malý sráči",
+   "dobre": "malej sráči"
+  },
+  {
+   "id": "po.28",
+   "spatne": "takový sráč",
+   "dobre": "takovej sráč"
+  },
+  {
+   "id": "po.29",
+   "spatne": "posrané věci",
+   "dobre": "zasrané věci"
+  },
+  {
+   "id": "po.30",
+   "spatne": "zasraný",
+   "dobre": "zasranej"
+  },
+  {
+   "id": "po.31",
+   "spatne": "zatracená",
+   "dobre": "zasraná"
+  },
+  {
+   "id": "po.32",
+   "spatne": "zatracený",
+   "dobre": "zasranej"
+  },
+  {
+   "id": "po.33",
+   "spatne": "je sakra",
+   "dobre": "je kurva"
+  },
+  {
+   "id": "po.34",
    "spatne": "horké kuřátko",
    "dobre": "sexy kočka"
   },
   {
-   "id": "po.26",
+   "id": "po.35",
    "spatne": "skutečná prdel",
    "dobre": "pořádná věc"
   },
   {
-   "id": "po.27",
-   "spatne": ", člověče",
-   "dobre": ", kámo"
-  },
-  {
-   "id": "po.28",
-   "spatne": "člověče,",
-   "dobre": "kámo,"
+   "id": "po.36",
+   "spatne": "člověče",
+   "dobre": "kámo"
   }
  ],
  "testy": [
@@ -2526,8 +2575,8 @@
   },
   {
    "en": "They in this bitch, bitch ass!",
-   "norm": "They in here, fucking coward!",
-   "cs": "Jsou tady, ty zasranej zbabělče!"
+   "norm": "They in here, shithead!",
+   "cs": "Jsou tady, sráči!"
   },
   {
    "en": "Look at that fine ass girl.",
@@ -2536,8 +2585,8 @@
   },
   {
    "en": "Get outta here, you lil' punk!",
-   "norm": "Get outta here, you little shit!",
-   "cs": "Vypadni, ty malej sráči!"
+   "norm": "Get outta here, you little brat!",
+   "cs": "Vypadni, ty malej spratku!"
   },
   {
    "en": "Pop the hood of the car.",

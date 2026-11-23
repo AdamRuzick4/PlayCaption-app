@@ -64,11 +64,11 @@ object SlangUlice {
         "opps" to "enemies",
 
         // nadávky, které Google překládá doslova
-        "pussy-ass" to "fucking cowardly",
-        "bitch-ass" to "fucking cowardly",
+        "pussy-ass" to "shitty",
+        "bitch-ass" to "shitty",
         "punk-ass" to "worthless fucking",
-        "pussies" to "fucking cowards",
-        "pussy" to "fucking coward",
+        "pussies" to "shitheads",
+        "pussy" to "shithead",
 
         // policie a zločin
         "five-0" to "the cops",
