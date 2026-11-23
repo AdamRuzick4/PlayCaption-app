@@ -50,6 +50,10 @@ function pozadieTitulkov() {
 }
 
 pozadieTitulkov();
+// Telefon posiela vzhľad (PCZ1); pri pozadí 3 (predvolené) platí táto miestna priehľadnosť, nie plné čierne.
+window.PlayCaptionVychoziPozadi = function () {
+    return priehladnost === 0 ? '' : 'rgba(0, 0, 0, ' + ((100 - priehladnost) / 100) + ')';
+};
 var elDebug = document.getElementById('debug');
 var ui = new window.PlayCaptionReceiverUI(document);
 
