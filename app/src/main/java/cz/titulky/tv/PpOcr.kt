@@ -137,7 +137,8 @@ internal class PpOcr private constructor(
  */
 internal object PpOcrVolba {
     const val KLIC = "typCtecky"
-    /** "mlkit" (výchozí) / "tiny" / "small". */
+    /** Výkonné čte vždy PP-OCRv6: "tiny" / "small" (výchozí). Mimo Výkonné "mlkit". */
+    const val VYCHOZI = "small"
     @Volatile var typ = "mlkit"
         private set
     @Volatile var aktivni: PpOcr? = null
@@ -152,7 +153,8 @@ internal object PpOcrVolba {
     fun obnov(c: Context) {
         val p = c.getSharedPreferences("obraz", Context.MODE_PRIVATE)
         val vykonne = p.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene") == "vykonne"
-        nastav(c, if (vykonne) p.getString(KLIC, "mlkit") ?: "mlkit" else "mlkit")
+        val zvoleny = p.getString(KLIC, VYCHOZI).takeIf { it == "tiny" || it == "small" } ?: VYCHOZI
+        nastav(c, if (vykonne) zvoleny else "mlkit")
     }
 
     @Synchronized

@@ -6,6 +6,7 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Telefon: ⚡ Výkonné čte vždy PP-OCRv6 (Typ čtečky jen Tiny / Small, výchozí Small); ML Kit v něm jen najde řádky.
 - Telefon: Čtení titulků jen Vyvážené (DOPORUČENO) a ⚡ Výkonné; Úsporné odebráno (telefony ho nepotřebují).
 - Telefon: výběry v ⚙ Nastavení (Čtení titulků, Typ čtečky, Pozadí titulků) se otevírají zvlášť, ťuk jen označí,
   „Uložit nastavení“ použije a vrátí do Nastavení. Pozadí titulků má ilustrační náhled. „Kam překlad voleb“

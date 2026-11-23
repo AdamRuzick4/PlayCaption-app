@@ -874,12 +874,12 @@ class TelefonActivity : Activity() {
         fun znovu() { dlg.dismiss(); ukazNastaveni() }
         radek("Čtení titulků", "Jak pečlivě aplikace čte titulky", hodnotaCteni) { vyberCteni { znovu() } }
         if (rezimCteni == "vykonne") {
-            val typ = prefsObraz.getString(PpOcrVolba.KLIC, "mlkit") ?: "mlkit"
+            val typ = prefsObraz.getString(PpOcrVolba.KLIC, PpOcrVolba.VYCHOZI) ?: PpOcrVolba.VYCHOZI
             val hodnotaTypu = TextView(this).apply {
                 textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#FFD23F"))
-                text = when (typ) { "tiny" -> "Tiny ›"; "small" -> "Small ›"; else -> "ML Kit ›" }
+                text = if (typ == "tiny") "Tiny ›" else "Small ›"
             }
-            radek("⚡ Typ čtečky", PpOcrVolba.stav.ifBlank { "Od nejnižší po nejvyšší: ML Kit → Tiny → Small" },
+            radek("⚡ Typ čtečky", PpOcrVolba.stav.ifBlank { "PP-OCRv6: Tiny (rychlejší) → Small (přesnější)" },
                 hodnotaTypu) { vyberCtecky { znovu() } }
         }
         radek("Vyšší snímání obrazu (1080p)", "Ostřejší malé písmo. Platí od dalšího připojení k PS5.",
@@ -1088,16 +1088,15 @@ class TelefonActivity : Activity() {
         }
     }
 
-    /** Typ čtečky ve Výkonném režimu: ML Kit → PP-OCRv6 Tiny → PP-OCRv6 Small (od nejnižší po nejvyšší). */
+    /** Typ čtečky ve Výkonném režimu: PP-OCRv6 Tiny → Small (od nižší po vyšší). */
     private fun vyberCtecky(hotovo: () -> Unit) {
-        val aktualni = prefsObraz.getString(PpOcrVolba.KLIC, "mlkit")
+        val aktualni = prefsObraz.getString(PpOcrVolba.KLIC, PpOcrVolba.VYCHOZI)
         fun model(typ: String, nazev: String, popis: String) =
             if (PpOcr.dostupny(this, typ)) VolbaDialogu(typ, nazev, popis)
             else VolbaDialogu(null, nazev, "$popis Model chybí v aplikaci (assets/ocr).", "chybí", Color.parseColor("#3A3A44"))
         dialogVyberu("Typ čtečky", aktualni, listOf(
-            VolbaDialogu("mlkit", "1 · ML Kit", "Základní čtečka Googlu, nejrychlejší."),
-            model("tiny", "2 · PP-OCRv6 Tiny", "Malý model, rychlý."),
-            model("small", "3 · PP-OCRv6 Small", "Nejpřesnější, víc výkonu.")
+            model("tiny", "1 · PP-OCRv6 Tiny", "Malý model, rychlý."),
+            model("small", "2 · PP-OCRv6 Small", "Nejpřesnější, víc výkonu.")
         ), "Přepnout jde i během hry – platí od dalšího titulku") { klic ->
             prefsObraz.edit().putString(PpOcrVolba.KLIC, klic).apply()
             PpOcrVolba.obnov(this)
