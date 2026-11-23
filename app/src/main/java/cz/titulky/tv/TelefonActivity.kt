@@ -72,6 +72,8 @@ class TelefonActivity : Activity() {
         OblastTitulku.nacti(this)
         SlangUlice.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(SlangUlice.KLIC, true)
         RodATykani.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(RodATykani.KLIC, true)
+        GtaCestina.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(GtaCestina.KLIC, true)
+        GtaCestina.nacti(this)
         TelefonPozadi.priZamceni = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         VzhledTitulku.nacti(this)
         PpOcrVolba.obnov(this)
@@ -917,6 +919,11 @@ class TelefonActivity : Activity() {
             prepinac(SlangUlice.zapnuto) { ano ->
                 SlangUlice.zapnuto = ano
                 prefsObraz.edit().putBoolean(SlangUlice.KLIC, ano).apply()
+            })
+        radek("GTA Fans Čeština", "Knihovna slangu, frází a hlášek GTA (${GtaCestina.pocet} pravidel) – „Hell yeah!“ → „Kurva jo!“",
+            prepinac(GtaCestina.zapnuto) { ano ->
+                GtaCestina.zapnuto = ano
+                prefsObraz.edit().putBoolean(GtaCestina.KLIC, ano).apply()
             })
         radek("Tykání a rod postav", "Postavy si tykají; Lucia mluví v ženském rodě, Jason v mužském (podle jména před titulkem).",
             prepinac(RodATykani.zapnuto) { ano ->

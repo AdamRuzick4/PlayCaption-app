@@ -57,6 +57,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Story má jeden výsledek a vlastní omezenou online práci; Standardní cesta zůstává oddělená. */
     fun prelozPribeh(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        GtaCestina.prima(text)?.let { hotovo(it); return }
         val vstup = upravSlang(text.trim())
         val jazyk = cil
         cache.get(vstup)?.let { hotovo(it); return }
@@ -120,6 +121,8 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Přeloží anglický text do češtiny. */
     fun preloz(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        // GTA Fans Čeština: krátká replika rovnou česky („Hell yeah!“ → „Kurva jo!“)
+        GtaCestina.prima(text)?.let { zdroj = "gtafans"; hotovo(it); return }
         val vstup = upravSlang(text.trim())
         if (vstup.isEmpty()) { hotovo(""); return }
         cache.get(vstup)?.let { zdroj = "paměť"; hotovo(it); return }
@@ -161,6 +164,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Jen rychlý překlad přímo v televizi (bez internetu) – na okamžitý náhled. */
     fun prelozRychle(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        GtaCestina.prima(text)?.let { hotovo(it); return }
         val vstup = upravSlang(text.trim())
         if (vstup.isEmpty()) { hotovo(""); return }
         // když už Google tuhle větu znal, vrátit rovnou dobrý překlad
@@ -329,7 +333,8 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
         ).map { (z, na) -> Regex("(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}'])") to na }
 
         fun upravSlang(text: String): String {
-            var t = text
+            // GTA Fans Čeština: typické chyby čtení (’ → ', „wiII“ → „will“)
+            var t = GtaCestina.opravOcr(text)
             // velké „I“ přečtené jako „|“ nebo malé „l“ (tenké písmo v GTA 6): „| am“, „l'm“, „and l know“
             t = t.replace(Regex("(?<![\\p{L}\\p{N}])[|l](?=['’](?:m|ve|ll|d)(?![\\p{L}]))"), "I")
             t = t.replace(Regex("(?<![\\p{L}\\p{N}|])\\|(?![\\p{L}\\p{N}|])"), "I")
@@ -339,6 +344,8 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
             for ((r, na) in OCR) t = r.replace(t, na)
             // pouliční slang (GTA, Florida) → obyčejná angličtina, ať překladač poskládá smysluplnou větu
             t = SlangUlice.uprav(t)
+            // GTA Fans Čeština: tón a další slang z knihovny (assets/gtafans)
+            t = GtaCestina.predPrekladem(t)
             for ((r, na) in SLANG) t = r.replace(t, na)
             // "huntin'", "nothin'" → "hunting", "nothing"
             t = t.replace(Regex("(?<=\\p{L}{2})in'(?![\\p{L}])"), "ing")

@@ -6,6 +6,10 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Překlad: modul **GTA Fans Čeština** (assets/gtafans/cestina_gta.json + GtaCestina.kt, ⚙ Nastavení → Překlad).
+  ~130 výrazů slangu (drogy, peníze, zbraně, policie, násilí, lidé, hodnocení, akce, zkratky), ~80 krátkých
+  hlášek rovnou česky („Hell yeah!“ → „Kurva jo!“), pravidla tónu („as fuck“), opravy OCR a doslovných chyb
+  překladače. Ověřeno na textech hry jen jako analýza (bez textů v aplikaci); ~14 µs na větu.
 - Slovník slangu ověřený na textech ze hry (jen analýza, texty v aplikaci nejsou): „pussy“ podle souvislosti
   (nadávka → srab, jinak „piča“), „Pussy Palace“ jako název, „sus“ a „big dog“ jen ve slangovém spojení,
   slova se spojovníkem (Bae-Luxe) se nemění, nové výrazy: ayo, tweakin', zooted, hoe/ho, want smoke, beef,

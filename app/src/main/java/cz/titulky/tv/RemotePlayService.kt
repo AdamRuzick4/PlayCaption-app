@@ -270,6 +270,8 @@ class RemotePlayService : Service() {
         ui.post(pribehHlidac)
         SlangUlice.zapnuto = prefsObraz.getBoolean(SlangUlice.KLIC, true)
         RodATykani.zapnuto = prefsObraz.getBoolean(RodATykani.KLIC, true)
+        GtaCestina.zapnuto = prefsObraz.getBoolean(GtaCestina.KLIC, true)
+        GtaCestina.nacti(this)
         TelefonPozadi.priZamceni = prefsObraz.getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         VzhledTitulku.nacti(this)
         PpOcrVolba.obnov(this)
@@ -1351,6 +1353,8 @@ class RemotePlayService : Service() {
                     opraveno = opraveno.replaceFirstChar { it.uppercaseChar() }
                 // značky ze slovníku slangu, které prošly bez ochrany jmen (záložní překlad)
                 opraveno = ChraneniJmen.dosad(opraveno)
+                // GTA Fans Čeština: opravy doslovných chyb překladače („domácí kluk“ → „kámoš“)
+                opraveno = GtaCestina.poPrekladu(opraveno)
                 // tykání a rod podle toho, kdo mluví („Lucia: …“ → „byla jsem“)
                 opraveno = RodATykani.uprav(opraveno, jmeno)
                 vysledky[i] = if (jmeno != null) "$jmeno: $opraveno" else opraveno
