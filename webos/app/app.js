@@ -290,6 +290,7 @@
         statusText = "Zařízení posílá platná data. OK / Zpět = nabídka";
         var connectionChanged = source !== result.source || (lastSeen && now - lastSeen > 5000);
         if (connectionChanged) clearText(packet.kind === "story" && (!source || source === result.source));
+        if (packet.kind === "look" && !receiverUI) return;
         if (receiverUI && receiverUI.handle(packet, now)) {
             lastSeen = now;
             source = result.source;

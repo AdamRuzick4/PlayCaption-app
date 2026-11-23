@@ -6,6 +6,11 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Telefon: ⚙ Nastavení → Vzhled titulků na televizi: velikost textu (jen písmo, šířka rámečku zůstává
+  podle hlavní obrazovky), pozadí 1 bez / 2 střední / 3 plné (jako dřív) a „Přizpůsobit pozadí textu“
+  (delší text se neusekne, pozadí se zvětší). Velikost textu jde v titulku, takže funguje se všemi televizemi;
+  pozadí a přizpůsobení posílá telefon novou zprávou PCZ1 (Android TV; LG/Samsung od nového balíčku přijímače,
+  starší přijímače ji ignorují). Písmo voleb je zpět na hlavní obrazovce.
 - Telefon: ⚙ Nastavení → „Běžet i při zamčeném telefonu“. Zapnuté = titulky jdou do televize dál i se
   zhasnutým displejem (dřív jen u LG, jinak konec po minutě). Výchozí vypnuto.
 - Telefon: nové ⚙ Nastavení (tlačítko vedle Režimu). Čtení titulků (Úsporné / Vyvážené – doporučeno /

@@ -154,8 +154,8 @@ class OverlayService : Service() {
         setTextColor(barvaPisma)
         if (barvaPisma == Color.WHITE) setShadowLayer(6f, 0f, 0f, Color.BLACK)
         typeface = android.graphics.Typeface.DEFAULT_BOLD
-        // úplně černé pozadí (televize ho sama trochu zprůhlední – víc z aplikace nejde)
-        setBackgroundColor(POZADI)
+        // pozadí podle ⚙ Nastavení → Vzhled titulků (výchozí úplně černé; televize ho sama trochu zprůhlední)
+        setBackgroundColor(VzhledTitulku.barvaPozadi())
         setPadding(32, 12, 32, 12)
         gravity = Gravity.CENTER
         maxLines = 3
@@ -173,7 +173,7 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.OPAQUE
+            if (VzhledTitulku.pozadi == 3) PixelFormat.OPAQUE else PixelFormat.TRANSLUCENT
         )
         lp.alpha = 1f
         layout = lp
@@ -194,6 +194,27 @@ class OverlayService : Service() {
         napoveda = nap
         layoutNapovedy = lpN
         okno("nápověda") { wm.addView(nap, lpN) }
+        pouzijVzhled()
+    }
+
+    /**
+     * ⚙ Nastavení → Vzhled titulků: pozadí 1 = žádné (silnější stín písma), 2 = poloprůhledné,
+     * 3 = plné černé (s podkladovou vrstvou, jako dřív). Počet řádků se upraví s dalším titulkem.
+     */
+    private fun pouzijVzhled() {
+        val lp = layout ?: return
+        val tv = textView ?: return
+        val plne = VzhledTitulku.pozadi == 3
+        lp.format = if (plne) PixelFormat.OPAQUE else PixelFormat.TRANSLUCENT
+        layoutNapovedy?.format = lp.format
+        for (t in listOfNotNull(tv, napoveda)) {
+            t.setBackgroundColor(VzhledTitulku.barvaPozadi())
+            if (VzhledTitulku.pozadi == 1) t.setShadowLayer(8f, 2f, 2f, Color.BLACK)
+            else t.setShadowLayer(6f, 0f, 0f, Color.BLACK)
+        }
+        okno("titulky") { wm.updateViewLayout(tv, lp) }
+        napoveda?.let { n -> layoutNapovedy?.let { l -> okno("nápověda") { wm.updateViewLayout(n, l) } } }
+        srovnejPodklad()
     }
 
     private var napoveda: TextView? = null
@@ -222,13 +243,14 @@ class OverlayService : Service() {
         pod.maxLines = tv.maxLines
         pod.minHeight = tv.minHeight
         pod.text = tv.text.toString()
-        pod.visibility = tv.visibility
+        // podkladová vrstva jen u plného pozadí (jinak by z poloprůhledného udělala černé)
+        pod.visibility = if (VzhledTitulku.pozadi == 3) tv.visibility else android.view.View.INVISIBLE
         okno("podklad") { wm.updateViewLayout(pod, WindowManager.LayoutParams().apply { copyFrom(lp) }) }
     }
 
     private var layout: WindowManager.LayoutParams? = null
     /** Konec úprav polohy → zase obyčejné černé pozadí bez rámečku. */
-    private val konecUpravy = Runnable { textView?.setBackgroundColor(POZADI) }
+    private val konecUpravy = Runnable { textView?.setBackgroundColor(VzhledTitulku.barvaPozadi()) }
 
     /** Výchozí poloha: dole uprostřed (pro hlášky a když nevíme, kde titulek je). */
     private fun nastavVychoziPolohu() {
@@ -240,7 +262,7 @@ class OverlayService : Service() {
         lp.y = (obrazovka.heightPixels * ODSAZENI_ZDOLA).toInt()
         textView?.apply {
             textSize = VELIKOST_PISMA
-            maxLines = 3
+            maxLines = VzhledTitulku.maxRadku(3)
             minHeight = 0
         }
     }
@@ -255,7 +277,7 @@ class OverlayService : Service() {
         if (r.size >= 5 && r[4] == 1f) {
             val d = resources.displayMetrics.density
             textView?.background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(POZADI)
+                setColor(VzhledTitulku.barvaPozadi())
                 setStroke((3 * d).toInt(), ZELENA, 14 * d, 8 * d)
             }
             ui.removeCallbacks(konecUpravy)
@@ -271,7 +293,7 @@ class OverlayService : Service() {
         lp.y = ((1f - r[1].coerceIn(0.05f, 1f)) * h).toInt()
         textView?.apply {
             textSize = VELIKOST_PISMA * r[3].coerceIn(0.5f, 2.5f)
-            maxLines = 3
+            maxLines = VzhledTitulku.maxRadku(3)
             minHeight = 0
         }
     }
@@ -304,7 +326,7 @@ class OverlayService : Service() {
         val minPx = 14 * obrazovka.scaledDensity
         val maxPx = 34 * obrazovka.scaledDensity
         tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, (vyskaRadku * 0.72f).coerceIn(minPx, maxPx))
-        tv.maxLines = (radku + 1).coerceAtLeast(3)
+        tv.maxLines = VzhledTitulku.maxRadku((radku + 1).coerceAtLeast(3))
         // box musí být aspoň tak vysoký jako anglický titulek, aby z něj nic nevykukovalo
         tv.minHeight = ((box[3] - box[1]) * h + 2 * okraj).toInt()
 
@@ -465,6 +487,7 @@ class OverlayService : Service() {
         // může stát, že to systém nestihne zaznamenat a aplikaci shodí
         // (ForegroundServiceDidNotStartInTimeException)
         runCatching { startAsForeground() }
+        if (intent?.action == ACTION_VZHLED) { pouzijVzhled(); return START_STICKY }
         if (intent?.action == ACTION_ZRUS_PRIBEH) { zrusPribeh(); showText(""); return START_STICKY }
         if (intent?.action == ACTION_SET_PRIBEH) { prijmiPribeh(intent); return START_STICKY }
         if (intent?.action == ACTION_SET_OBLAST_TITULKU) {
@@ -610,6 +633,8 @@ class OverlayService : Service() {
         }
 
         const val ACTION_SET_TEXT = "cz.titulky.tv.SET_TEXT"
+        /** Vzhled titulků (pozadí, přizpůsobení) se změnil – hodnoty jsou ve [VzhledTitulku]. */
+        const val ACTION_VZHLED = "cz.titulky.tv.VZHLED"
         private const val ACTION_SET_PRIBEH = "cz.titulky.tv.SET_PRIBEH"
         internal const val ACTION_ZRUS_PRIBEH = "cz.titulky.tv.ZRUS_PRIBEH"
         internal const val EXTRA_STANDARD_Z_TELEFONU = "standard_z_telefonu"

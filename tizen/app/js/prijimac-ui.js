@@ -7,6 +7,7 @@
         var yellow = document.getElementById("choice-frame");
         var blue = document.getElementById("ocr-frame");
         var subtitle = document.getElementById("subtitle");
+        var hintNode = document.getElementById("hint");
         var lastChoiceId = null;
         var lastFrameMode = 0;
         var choicesUntil = 0, yellowUntil = 0, blueUntil = 0, greenUntil = 0;
@@ -83,6 +84,16 @@
         }
 
         this.handle = function (packet, now) {
+            if (packet.kind === "look") {
+                // Pozadí podle telefonu; delší text může s přizpůsobením zabrat až 4 řádky.
+                var background = packet.background === 1 ? "transparent" : packet.background === 2 ? "rgba(0, 0, 0, 0.6)" : "";
+                var shadow = packet.background === 1 ? "0 0 6px #000, 2px 2px 3px #000" : "";
+                [subtitle, hintNode].forEach(function (node) {
+                    if (node) { node.style.background = background; node.style.textShadow = shadow; }
+                });
+                subtitle.style.maxHeight = packet.fit ? "calc(5.4em + 32px)" : "";
+                return true;
+            }
             if (packet.kind === "ocr") {
                 positionFrame(blue, packet.area);
                 blue.hidden = !packet.visible;

@@ -272,6 +272,7 @@ class RemotePlayService : Service() {
         ui.post(pribehHlidac)
         SlangUlice.zapnuto = prefsObraz.getBoolean(SlangUlice.KLIC, true)
         TelefonPozadi.priZamceni = prefsObraz.getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
+        VzhledTitulku.nacti(this)
         Pady.hlidej(this)
         // televize, která sama o sobě hlásí "málo paměti" → rovnou šetřit
         runCatching {

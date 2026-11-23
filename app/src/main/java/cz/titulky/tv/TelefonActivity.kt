@@ -72,6 +72,7 @@ class TelefonActivity : Activity() {
         OblastTitulku.nacti(this)
         SlangUlice.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(SlangUlice.KLIC, true)
         TelefonPozadi.priZamceni = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
+        VzhledTitulku.nacti(this)
         // televize musí znát polohu rámečku voleb (český seznam ukazuje vedle něj)
         Propojeni.Vysilac.trvaleOblast = Volby.zapnuto && Volby.ukazatNaTv
         Propojeni.Vysilac.upravujiOblast(Volby.oblast, ukazat = false)
@@ -725,8 +726,14 @@ class TelefonActivity : Activity() {
                 { zmenRamecek(null, it / 100f) }, { ulozAPosliVolby() })
         }
 
+        // ---- velikost písma překladu voleb na televizi (ať není moc velké proti originálu)
+        if (Volby.zapnuto) posuvnik(t("volbyPismo"), 40, 150, { Volby.pismoProcent }, { Volby.pismoProcent = it }, {
+            Volby.uloz(this@TelefonActivity)
+            Propojeni.Vysilac.nastavPismoVoleb(Volby.pismoProcent / 100f)
+        })
+
         // ---- kam překlad voleb (ručně): červený rámeček v mini televizi + jeho šířka.
-        // Přepínač Automaticky / Ručně a písmo voleb jsou v ⚙ Nastavení.
+        // Přepínač Automaticky / Ručně je v ⚙ Nastavení.
         if (Volby.zapnuto && Volby.vystupRucne) {
             sedaNapoveda(t("vystupNap"))
             if (!Volby.zamceno) {
@@ -862,6 +869,72 @@ class TelefonActivity : Activity() {
                 prefsObraz.edit().putBoolean(SlangUlice.KLIC, ano).apply()
             })
 
+        // ---- Vzhled titulků na televizi
+        sekce("Vzhled titulků")
+        fun popisVelikosti() = "${VzhledTitulku.pismoProcent} % – jen písmo, rámeček zůstává podle hlavní obrazovky"
+        val popisVelikostiTv = radek("Velikost textu titulků", popisVelikosti(), null)
+        obsah.addView(android.widget.SeekBar(this).apply {
+            max = (VzhledTitulku.MAX_PISMO - VzhledTitulku.MIN_PISMO) / 5
+            progress = (VzhledTitulku.pismoProcent - VzhledTitulku.MIN_PISMO) / 5
+            setPadding(dp(24), dp(4), dp(24), dp(8))
+            contentDescription = "Velikost textu titulků v procentech"
+            setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(sb: android.widget.SeekBar, p: Int, odUzivatele: Boolean) {
+                    if (!odUzivatele) return
+                    VzhledTitulku.pismoProcent = VzhledTitulku.MIN_PISMO + p * 5
+                    popisVelikostiTv.text = popisVelikosti()
+                }
+                override fun onStartTrackingTouch(sb: android.widget.SeekBar) {}
+                override fun onStopTrackingTouch(sb: android.widget.SeekBar) {
+                    VzhledTitulku.uloz(this@TelefonActivity)
+                    Propojeni.Vysilac.nastavVzhled()
+                }
+            })
+        })
+        // pozadí titulků: 1 bez pozadí / 2 střední / 3 plné (jako dřív)
+        radek("Pozadí titulků", "1 = bez pozadí, 2 = poloprůhledné, 3 = plné černé (jako dřív)", null)
+        val tlacitkaPozadi = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(18), 0, dp(18), dp(10))
+        }
+        val volbyPozadi = listOf(1 to "1 · Bez", 2 to "2 · Střední", 3 to "3 · Plné")
+        fun obnovPozadi() {
+            for (i in 0 until tlacitkaPozadi.childCount) {
+                val b = tlacitkaPozadi.getChildAt(i) as TextView
+                val vybrano = volbyPozadi[i].first == VzhledTitulku.pozadi
+                b.setTextColor(if (vybrano) Color.BLACK else Color.WHITE)
+                b.background = GradientDrawable().apply {
+                    cornerRadius = dp(10).toFloat()
+                    if (vybrano) setColor(Color.parseColor("#3CFF6E"))
+                    else { setColor(Color.parseColor("#1F1F26")); setStroke(dp(1), Color.parseColor("#4A4A55")) }
+                }
+            }
+        }
+        volbyPozadi.forEachIndexed { i, (cislo, nazev) ->
+            tlacitkaPozadi.addView(TextView(this).apply {
+                text = nazev; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setPadding(0, dp(10), 0, dp(10))
+                contentDescription = "Pozadí titulků $nazev"
+                setOnClickListener {
+                    VzhledTitulku.pozadi = cislo
+                    VzhledTitulku.uloz(this@TelefonActivity)
+                    Propojeni.Vysilac.nastavVzhled()
+                    obnovPozadi()
+                }
+            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
+                if (i > 0) leftMargin = dp(8)
+            })
+        }
+        obnovPozadi()
+        obsah.addView(tlacitkaPozadi)
+        radek("Přizpůsobit pozadí textu", "Když se delší text nevejde, pozadí se zvětší a ukáže ho celý.",
+            prepinac(VzhledTitulku.prizpusobit) { ano ->
+                VzhledTitulku.prizpusobit = ano
+                VzhledTitulku.uloz(this@TelefonActivity)
+                Propojeni.Vysilac.nastavVzhled()
+            })
+
         // ---- Telefon
         sekce("Telefon")
         radek("Běžet i při zamčeném telefonu",
@@ -876,30 +949,10 @@ class TelefonActivity : Activity() {
             })
 
         // ---- Volby a text (žlutý rámeček)
-        sekce("Volby a text")
+        sekce("Volby odpovědí")
         if (!Volby.zapnuto) {
             radek("Volby odpovědí jsou vypnuté", "Zapni je na hlavní obrazovce (žluté tlačítko), pak se tu dají nastavit.", null)
         } else {
-            fun popisPisma() = "${Volby.pismoProcent} % – velikost překladu menu a voleb na televizi"
-            val popisPismaTv = radek("Písmo voleb", popisPisma(), null)
-            obsah.addView(android.widget.SeekBar(this).apply {
-                max = (150 - 40) / 5
-                progress = (Volby.pismoProcent - 40) / 5
-                setPadding(dp(24), dp(4), dp(24), dp(8))
-                contentDescription = "Písmo voleb v procentech"
-                setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
-                    override fun onProgressChanged(sb: android.widget.SeekBar, p: Int, odUzivatele: Boolean) {
-                        if (!odUzivatele) return
-                        Volby.pismoProcent = 40 + p * 5
-                        popisPismaTv.text = popisPisma()
-                    }
-                    override fun onStartTrackingTouch(sb: android.widget.SeekBar) {}
-                    override fun onStopTrackingTouch(sb: android.widget.SeekBar) {
-                        Volby.uloz(this@TelefonActivity)
-                        Propojeni.Vysilac.nastavPismoVoleb(Volby.pismoProcent / 100f)
-                    }
-                })
-            })
             lateinit var popisVystupu: TextView
             popisVystupu = radek("Kam překlad voleb ručně",
                 if (Volby.vystupRucne) t("vystupNap") else t("vystupNapAuto"),

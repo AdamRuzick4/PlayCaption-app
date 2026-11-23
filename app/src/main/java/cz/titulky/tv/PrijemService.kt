@@ -132,7 +132,8 @@ class PrijemService : Service() {
                         skrytyMimoVstup = !vstup
                         OverlayService.posliPribeh(this, titulek, !vstup) { stav -> if (bezi) ack(stav) }
                     }
-                } })
+                } },
+                priVzhledu = { ui.post { posli(Intent(this, OverlayService::class.java).setAction(OverlayService.ACTION_VZHLED)) } })
             ui.removeCallbacks(hlidacZamrznuti)
             ui.postDelayed(hlidacZamrznuti, 2000)
         }

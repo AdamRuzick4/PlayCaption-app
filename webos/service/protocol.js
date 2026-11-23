@@ -33,6 +33,11 @@ exports.parse = function (buffer) {
         parsed.adjustableTiming = fields.length === 10;
         return parsed;
     }
+    // Vzhled titulků z telefonu: pozadí 1 = žádné, 2 = poloprůhledné, 3 = plné; přizpůsobit 0/1.
+    if (fields[0] === "PCZ1") {
+        if (fields.length < 3 || !/^[123]$/.test(fields[1]) || !/^[01]$/.test(fields[2])) return null;
+        return { kind: "look", background: Number(fields[1]), fit: fields[2] === "1" };
+    }
     if (fields[0] === "PCO1") {
         if (fields.length < 6 || !/^[01]$/.test(fields[1])) return null;
         var ocrArea = area(fields.slice(2, 6));
