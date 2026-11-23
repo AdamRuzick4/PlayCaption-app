@@ -52,4 +52,13 @@ class RodATykaniTest {
         RodATykani.zapnuto = false
         try { assertEquals("Máte to?", u("Lucia", "Máte to?")) } finally { RodATykani.zapnuto = true }
     }
+    @Test fun tykaniPodleKoncovek() {
+        assertEquals("Vydej se na North Vice Ave.", u("Boobie", "Vydejte se na North Vice Ave."))
+        assertEquals("Važ si toho, vždy hledej příležitosti.", u(null, "Važte si toho, vždy hledejte příležitosti."))
+        assertEquals("Zamysli se nad tím.", u(null, "Zamyslete se nad tím."))
+        assertEquals("Pojď se mnou a můžeš si o tom promluvit.", u(null, "Pojďte se mnou a můžete si o tom promluvit."))
+        assertEquals("Tvoje dívka právě přijela ze zahraničí, že?", u(null, "Vaše dívka právě přijela ze zahraničí, že?"))
+        assertEquals("Kam jedeš? Hledáš Kate?", u(null, "Kam jedete? Hledáte Kate?"))
+        assertEquals("Sejdeme se zítra.", u(null, "Sejdeme se zítra."))
+    }
 }

@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Tykání: kromě seznamu slov i podle koncovek sloves (vydejte → vydej, važte → važ, hledejte → hledej, zamyslete → zamysli, jedete → jedeš, hledáte → hledáš); jména jako Kate zůstanou.
+
 - Překlad podle mise (test16): Appreciate it, always looking for, hooking you up, green ass, shit up, hanging out over by, my bread → peníze, double iron → dvě bouchačky, they shit, a nigga like → chlap jako, twelve pull up → policajti, come to think of it, drive shithead, shit-for-brains, y'all can; chráněné El Joven Blvd a Jay-son.
 
 - Další čtvrti, ostrovy a zátoky GTA 6 chráněné před překladem (Tortoise Lake, Venetian Islands, Little Haiti, Vice Point, Outer Keys, Goose Key, Starfish Island, Wild Hog Point, Stockyard, Crosstown, Southside, Bayside, Rockridge a další – celkem 46).

@@ -114,6 +114,8 @@ internal object RodATykani {
         "zavolejte" to "zavolej", "jeďte" to "jeď", "nastupte" to "nastup", "vystupte" to "vystup",
         "otevřete" to "otevři", "zavřete" to "zavři", "ukažte" to "ukaž", "vraťte" to "vrať", "utečte" to "uteč",
         "střílejte" to "střílej", "schovejte" to "schovej", "sledujte" to "sleduj", "hýbejte" to "hýbej",
+        "zamyslete" to "zamysli", "pošlete" to "pošli", "vyšlete" to "vyšli", "přijďte" to "přijď", "najděte" to "najdi",
+        "pusťte" to "pusť", "jezte" to "jez", "pijte" to "pij", "lezte" to "lez", "přestaňte" to "přestaň",
         // zájmena
         "vám" to "ti", "váš" to "tvůj", "vaše" to "tvoje", "vašeho" to "tvého", "vašemu" to "tvému",
         "vaši" to "tvoji", "vašich" to "tvých", "vaším" to "tvým", "vámi" to "tebou"
@@ -139,10 +141,34 @@ internal object RodATykani {
             val na = SLOVA[s.lowercase()] ?: return@replace s
             if (s.lowercase() == "jste" && mnozne(t, m.range)) s else sVelikosti(s, na)
         }
+        t = koncovky(t)
         return t
     }
 
     /** Je v okolí „jste“ příčestí množného čísla (-li, -ly)? */
+    /**
+     * Slovesa, která nejsou v seznamu: podle koncovky 2. osoby množného čísla.
+     * Rozkaz („vydejte“ → „vydej“, „važte“ → „važ“, „vezměte“ → „vezmi“) a přítomný čas („hledáte“ → „hledáš“,
+     * „jedete“ → „jedeš“). Jen slova od 5 písmen a malým písmenem nebo na začátku věty – jména („Kate“) zůstanou.
+     */
+    private val KONCOVKY = listOf(
+        "ejte" to "ej", "ujte" to "uj", "ijte" to "ij", "ňte" to "ň", "ďte" to "ď", "ťte" to "ť",
+        "žte" to "ž", "čte" to "č", "šte" to "š", "řte" to "ř", "zte" to "z", "ěte" to "i",
+        "ujete" to "uješ", "áte" to "áš", "íte" to "íš", "ete" to "eš"
+    )
+    private val NE_SLOVESA_TE = setOf("kdekoliv", "ještě", "taste", "paste", "waste", "delete", "minute", "suite", "elite")
+
+    private fun koncovky(text: String): String = slovoRegex.replace(text) { m ->
+        val s = m.value
+        val male = s.lowercase()
+        if (male.length < 5 || male in NE_SLOVESA_TE || !male.endsWith("te")) return@replace s
+        val zacatekVety = m.range.first == 0 || Regex("[.!?…:]\\s*$").containsMatchIn(text.substring(0, m.range.first))
+        if (s[0].isUpperCase() && !zacatekVety) return@replace s
+        if (male == "jste") return@replace s
+        val (z, na) = KONCOVKY.firstOrNull { male.endsWith(it.first) } ?: return@replace s
+        sVelikosti(s, male.dropLast(z.length) + na)
+    }
+
     private fun mnozne(text: String, kde: IntRange): Boolean {
         val okoli = text.substring((kde.first - 25).coerceAtLeast(0), (kde.last + 25).coerceAtMost(text.length - 1) + 1)
         return Regex("\\p{L}{2,}(?:li|ly)(?![\\p{L}])").containsMatchIn(okoli)
