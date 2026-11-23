@@ -1054,7 +1054,7 @@ class TelefonActivity : Activity() {
                 Color.parseColor("#7FB6E6"), Color.parseColor("#CFE3F0"), Color.parseColor("#E9D7B0"), Color.parseColor("#C9A874")
             )).apply { cornerRadius = dp(10).toFloat() }
             plocha.addView(TextView(this).apply {
-                text = "Jasone, tohle není dobrý nápad."
+                text = "Pozadí titulků"
                 textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE); gravity = Gravity.CENTER
                 setPadding(dp(12), dp(6), dp(12), dp(6))
                 when (klic) {
