@@ -43,6 +43,7 @@ object ChraneniJmen {
         "Belpoint", "Farm Fix", "Capri Sound", "Borrachero Sound", "Gambit Bay", "Peregrine Bay", "Partridge Bay",
         "Featherstone Islands", "Zephyr Islands", "Frampton Islands", "Draper Island", "Hyde Island", "Dalton Island",
         "Rialto Islands", "Tequesta Retreat", "Stockyard", "Crosstown", "Southside", "Bayside", "Rockridge",
+        "El Joven Blvd", "Jay-son",
         // značky ze slovníku slangu (vrátí se jako české slovo)
         ZNACKA_PUSSY_PALACE, ZNACKA_PUSSY,
         // GTA 6 – gangy a skupiny

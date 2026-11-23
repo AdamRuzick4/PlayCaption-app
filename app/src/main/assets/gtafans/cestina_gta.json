@@ -656,6 +656,16 @@
    "cs": "Rozjeď to, kurva"
   },
   {
+   "id": "replika.you_shit_for_brains_motherfucker",
+   "en": "you shit-for-brains motherfucker",
+   "cs": "Ty vymaštěnej zmrde"
+  },
+  {
+   "id": "replika.come_to_think_of_it",
+   "en": "come to think of it",
+   "cs": "Když o tom tak přemejšlím"
+  },
+  {
    "id": "replika.watch_your_step",
    "en": "watch your step",
    "cs": "Pozor, kam šlapeš"
@@ -1496,6 +1506,177 @@
    "velka": false
   },
   {
+   "id": "hovor.got_took_stole_owe_owes_pay_paid_get_mak",
+   "en": "(got|took|stole|owe|owes|pay|paid|get|make|making|need|steal) (my|your|his|her|our|their|the|some|that) bread",
+   "norm": "$1 $2 money",
+   "cs": "prachy",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.appreciate_it",
+   "en": "(?<=^|[.!?] )Appreciate it",
+   "norm": "I appreciate it",
+   "cs": "vážím si toho",
+   "kat": "hovor",
+   "regex": true,
+   "velka": true
+  },
+  {
+   "id": "hovor.always_looking_for",
+   "en": "(?<=, )always looking for",
+   "norm": "I'm always looking for",
+   "cs": "pořád hledám",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.hooking_you_me_him_her_us_them_up",
+   "en": "hooking (you|me|him|her|us|them) up",
+   "norm": "helping $1 out",
+   "cs": "pomáhat",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.looking_out_for_your",
+   "en": "(?<=^|[.!?] )Looking out for your",
+   "norm": "I'm taking care of your",
+   "cs": "starám se o",
+   "kat": "hovor",
+   "regex": true,
+   "velka": true
+  },
+  {
+   "id": "hovor.green_ass",
+   "en": "green ass",
+   "norm": "rookie ass",
+   "cs": "zelenáč",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.shit_up",
+   "en": "(?:fuckin'|fucking) shit up",
+   "norm": "fucking wrecking everything",
+   "cs": "všechno ničit",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.be_hanging_out_over_by",
+   "en": "be hanging out over by",
+   "norm": "hang out near",
+   "cs": "poflakujou se u",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.double_iron",
+   "en": "(?:that |the |a )?double iron",
+   "norm": "two guns",
+   "cs": "dvě bouchačky",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.pull_up_with",
+   "en": "pull up with",
+   "norm": "show up with",
+   "cs": "dorazit s",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.they_shit",
+   "en": "they shit",
+   "norm": "their shit",
+   "cs": "jejich věci",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.a_that_this_little_some_the_bro_like",
+   "en": "(a|that|this|little|some|the) bro like",
+   "norm": "$1 guy like",
+   "cs": "chlap jako",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.that_little_bro",
+   "en": "that little bro",
+   "norm": "that little guy",
+   "cs": "ten malej kluk",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.short_little_kid",
+   "en": "short little kid",
+   "norm": "small kid",
+   "cs": "malej kluk",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.when_twelve_pull_up",
+   "en": "when twelve pull(?:s)? up",
+   "norm": "when the cops show up",
+   "cs": "když dorazí fízlové",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.come_to_think_of_it",
+   "en": "come to think of it",
+   "norm": "now that I think about it",
+   "cs": "když o tom tak přemejšlím",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.drive_shithead_asshole_dumbass_motherfuc",
+   "en": "drive (shithead|asshole|dumbass|motherfucker)",
+   "norm": "drive, $1",
+   "cs": "řídit, sráči",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.shit_for_brains",
+   "en": "shit-for-brains",
+   "norm": "brainless",
+   "cs": "vymaštěnej",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.y_all_can",
+   "en": "y'all can",
+   "norm": "you guys can",
+   "cs": "můžete",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
    "id": "hovor.on_some_joke_ting",
    "en": "on some joke ting(?:s)?",
    "norm": "joking around",
@@ -1686,7 +1867,7 @@
   },
   {
    "id": "hovor.look_good",
-   "en": "(?<![\\p{L}'’ ])Look(?:in'|ing) good",
+   "en": "(?<=^|[.!?] )Look(?:in'|ing) good",
    "norm": "You're looking good",
    "cs": "vypadáš dobře",
    "kat": "hovor",
@@ -2835,26 +3016,36 @@
   },
   {
    "id": "po.45",
+   "spatne": "cítíš mě?",
+   "dobre": "rozumíš?"
+  },
+  {
+   "id": "po.46",
+   "spatne": "Postarej se o tvůj",
+   "dobre": "Starám se o tvůj"
+  },
+  {
+   "id": "po.47",
    "spatne": "-'ey",
    "dobre": "-hej"
   },
   {
-   "id": "po.46",
+   "id": "po.48",
    "spatne": "Pojďme kurva párty",
    "dobre": "Pojďme to kurva rozjet"
   },
   {
-   "id": "po.47",
+   "id": "po.49",
    "spatne": "domácím klukům",
    "dobre": "kámošům"
   },
   {
-   "id": "po.48",
+   "id": "po.50",
    "spatne": "domácí kluky",
    "dobre": "kámoše"
   },
   {
-   "id": "po.49",
+   "id": "po.51",
    "spatne": "je mi to kurva jedno",
    "dobre": "je mi to u prdele"
   }

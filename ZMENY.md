@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Překlad podle mise (test16): Appreciate it, always looking for, hooking you up, green ass, shit up, hanging out over by, my bread → peníze, double iron → dvě bouchačky, they shit, a nigga like → chlap jako, twelve pull up → policajti, come to think of it, drive shithead, shit-for-brains, y'all can; chráněné El Joven Blvd a Jay-son.
+
 - Další čtvrti, ostrovy a zátoky GTA 6 chráněné před překladem (Tortoise Lake, Venetian Islands, Little Haiti, Vice Point, Outer Keys, Goose Key, Starfish Island, Wild Hog Point, Stockyard, Crosstown, Southside, Bayside, Rockridge a další – celkem 46).
 
 - Překlad podle mise s Boobiem a Dre'Quanem: good bread → slušné peníze, all up in there, innit, 'ey, mandem, spin a record, get you lit, turn the fuck up, fuck being shy, out this bitch, do you dirty, where we headed, throwing up money, fresh off the boat, ain't player, real project, homeboys, bad bitch → žhavá kočka; nigga → brácho; „fena“ → „mrcha“; „v Vice City“ → „ve Vice City“; jméno mluvčího s jedním chybným písmenem („Booble“, „DreQuan“) → známá postava.
