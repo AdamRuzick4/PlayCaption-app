@@ -47,7 +47,6 @@ object SlangUlice {
 
         // oslovení a lidé
         "big dawg" to "boss",
-        "big dog" to "boss",
         "my dude" to "my friend",
         "my g" to "my friend",
         "homeboy" to "friend",
@@ -124,7 +123,6 @@ object SlangUlice {
         "highkey" to "really",
         "lowkey" to "honestly",
         "hella" to "very",
-        "sus" to "suspicious",
         "wicked up" to "very drunk",
         "vibin" to "relaxing",
         "chillin" to "relaxing",
@@ -141,7 +139,26 @@ object SlangUlice {
         "whaddup" to "what's up",
         "ya'll" to "you all",
         "bae" to "babe",
-        "oye" to "hey"
+        "oye" to "hey",
+        "ayo" to "hey",
+
+        // stav a chování
+        "tweakin'" to "acting crazy",
+        "tweakin" to "acting crazy",
+        "tweaking" to "acting crazy",
+        "fiendin'" to "craving",
+        "fiending" to "craving",
+        "zooted" to "very high",
+
+        // nadávky na ženy (Google dává „motyka“)
+        "hoes" to "sluts",
+        "hoe" to "slut",
+
+        // policie
+        "fuck the pigs" to "fuck the cops",
+        "fuckin' pigs" to "fucking cops",
+        "fucking pigs" to "fucking cops",
+        "damn pigs" to "damn cops"
     )
 
     /** Slovo jen v typickém spojení (samo má i běžný význam). `$1` = zachované slovo před ním. */
@@ -155,7 +172,20 @@ object SlangUlice {
         "(it's|its|that's|thats|so) lit" to "$1 great",
         "(rat|ratted|ratting) (me|him|her|us|them|you) out" to "$1 $2 out to the police",
         // „racks/bands“ = tisíce dolarů jen s číslem („bands“ samo jsou i kapely)
-        "(\\d+|ten|twenty|fifty|a hundred|a few|a couple|couple) (racks|bands)" to "$1 thousand dollars"
+        "(\\d+|ten|twenty|fifty|a hundred|a few|a couple|couple) (racks|bands)" to "$1 thousand dollars",
+        // „sus“ = podezřelé jen po slovese/příslovci (španělské „sus“ = jeho/její)
+        "(is|so|looking|lookin'|acting|actin'|real|kinda|super|extremely|mad|hella|that's|thats|being|was|seems|sounds|pretty|mighty) sus" to "$1 suspicious",
+        // „big dog“ = šéfe jen jako oslovení (jinak je to pes)
+        "(yo|hey|thanks|sup|what's up|my|later|aight|alright)(,? )big dog" to "$1$2boss",
+        "(a|that|you|dumb|stupid|bitch|this|fuckin'|fucking|lil'|ol') ho" to "$1 slut",
+        "(want|wants|wanted|catch|catching|want some|wants some) smoke" to "$1 a fight",
+        "(no|any) beef" to "$1 conflict",
+        "(got|have|has|had) beef" to "$1 a conflict",
+        "(that's|thats|so|straight) fire" to "$1 amazing",
+        "(my|the|that|your|his|her|this|nice|fresh) drip" to "$1 style",
+        "(got|get|gets|getting) (smoked|clapped|merked|capped|bodied)" to "$1 killed",
+        "(smoked|clapped|merked|capped|bodied) (him|her|them|that|his|you|me)" to "killed $2",
+        "(get|getting|got|make|making|secure|securing) (?:(?:this|that|the) )?bread" to "$1 the money"
     )
 
     /** Slovo, které je slangem jen jako celá odpověď („Bet.“ = „Jasně.“). */
@@ -169,8 +199,14 @@ object SlangUlice {
         "say less" to "Understood."
     )
 
-    private const val PRED = "(?<![\\p{L}\\p{N}'])"
-    private const val ZA = "(?![\\p{L}\\p{N}])"
+    // slovo nesmí být částí spojení se spojovníkem („Bae-Luxe“, „pussy-whipped“)
+    private const val PRED = "(?<![\\p{L}\\p{N}'])(?<!\\p{L}-)"
+    private const val ZA = "(?![\\p{L}\\p{N}])(?!-\\p{L})"
+
+    /** „pussy“ ve smyslu ženského přirození → značka, kterou ochrana jmen vrátí jako české slovo. */
+    private val SEXUALNI = Regex("(?i)$PRED(my|her|your|some|eat|eating|ate|wet|tight|fresh|smells? like|smelled like|tastes? like|get|gettin'|getting|got) pussy$ZA")
+    /** Název podniku – nesmí se změnit na „coward“. */
+    private val PUSSY_PALACE = Regex("(?i)${PRED}pussy palace$ZA")
 
     private val frazeRegex = FRAZE.map { (z, na) -> Regex("(?i)" + PRED + Regex.escape(z) + ZA) to na }
     private val spojeniRegex = SPOJENI.map { (z, na) -> Regex("(?i)$PRED$z$ZA") to na }
@@ -187,6 +223,8 @@ object SlangUlice {
         if (!zapnuto || text.isBlank()) return text
         for ((r, na) in odpovedRegex) if (r.matches(text)) return na
         var t = text
+        t = PUSSY_PALACE.replace(t, ChraneniJmen.ZNACKA_PUSSY_PALACE)
+        t = SEXUALNI.replace(t) { m -> m.groupValues[1] + " " + ChraneniJmen.ZNACKA_PUSSY }
         for ((r, na) in frazeRegex) t = r.replace(t) { m -> sVelikosti(m.value, na) }
         for ((r, na) in spojeniRegex) t = r.replace(t) { m ->
             var v = na

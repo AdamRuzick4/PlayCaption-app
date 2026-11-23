@@ -12,6 +12,18 @@ package cz.titulky.tv
  */
 object ChraneniJmen {
 
+    /** Značky ze slovníku slangu, které se po překladu vrátí jako české slovo (ne doslovný překlad). */
+    const val ZNACKA_PUSSY = "PussyCZ"
+    const val ZNACKA_PUSSY_PALACE = "PussyPalaceCZ"
+    private val NAHRADY = mapOf(ZNACKA_PUSSY to "piča", ZNACKA_PUSSY_PALACE to "Pussy Palace")
+
+    /** Když značka projde překladem bez ochrany (záložní překlad), nahradit ji i tak. */
+    fun dosad(text: String): String {
+        var t = text
+        for ((z, na) in NAHRADY) t = t.replace(Regex("(?i)" + z + "\\p{Ll}{0,4}"), na)
+        return t
+    }
+
     private val JMENA = listOf(
         // GTA 6 – místa (rockstargames.com/VI)
         "Leonida Penitentiary", "Leonida Keys", "Leonida", "Vice City", "Vice Beach", "Vice-Dale",
@@ -20,6 +32,8 @@ object ChraneniJmen {
         // GTA 6 – aplikace, firmy a místa ze hry (přehledy pojmů, egamers.io)
         "Mile Zero Air Station", "Scooter Bros", "Jack of Hearts", "BuckMe", "RydeMe", "WAiNK", "Snapmatic",
         "Peekhole", "LifeInvader", "Bleeter", "Fruit Pay", "WhatUp", "VCIA",
+        // značky ze slovníku slangu (vrátí se jako české slovo)
+        ZNACKA_PUSSY_PALACE, ZNACKA_PUSSY,
         // GTA 6 – gangy a skupiny
         "Final Chapter MC", "PTT Youngin\$", "San4San", "Only Raw Records", "Real Dimez",
         // GTA 6 – postavy
@@ -57,7 +71,7 @@ object ChraneniJmen {
         schovana.forEachIndexed { i, jmeno ->
             val r = Regex("(?i)" + znacka(i) + "(?:-?\\p{Ll}{1,4})?(?![\\p{L}\\p{N}])")
             if (!r.containsMatchIn(t)) return null
-            t = r.replace(t) { jmeno }   // náhrada z lambdy se bere doslova
+            t = r.replace(t) { NAHRADY[jmeno] ?: jmeno }   // náhrada z lambdy se bere doslova
         }
         // zbylá cizí značka = překladač si něco vymyslel
         return if (Regex("NX[A-Z]Q").containsMatchIn(t)) null else t

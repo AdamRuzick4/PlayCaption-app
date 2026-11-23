@@ -1349,6 +1349,8 @@ class RemotePlayService : Service() {
                 // anglická věta začíná velkým písmenem → česká taky ("mrazím." → "Mrazím.")
                 if (veta.trimStart().firstOrNull()?.isUpperCase() == true)
                     opraveno = opraveno.replaceFirstChar { it.uppercaseChar() }
+                // značky ze slovníku slangu, které prošly bez ochrany jmen (záložní překlad)
+                opraveno = ChraneniJmen.dosad(opraveno)
                 // tykání a rod podle toho, kdo mluví („Lucia: …“ → „byla jsem“)
                 opraveno = RodATykani.uprav(opraveno, jmeno)
                 vysledky[i] = if (jmeno != null) "$jmeno: $opraveno" else opraveno

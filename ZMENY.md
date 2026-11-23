@@ -6,6 +6,10 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Slovník slangu ověřený na textech ze hry (jen analýza, texty v aplikaci nejsou): „pussy“ podle souvislosti
+  (nadávka → srab, jinak „piča“), „Pussy Palace“ jako název, „sus“ a „big dog“ jen ve slangovém spojení,
+  slova se spojovníkem (Bae-Luxe) se nemění, nové výrazy: ayo, tweakin', zooted, hoe/ho, want smoke, beef,
+  that's fire, drip, got smoked/clapped, get this bread, fuck the pigs.
 - Telefon: posuvník „Délka“ i ve Standardním režimu (vlastní hodnota) – jak dlouho zůstane český titulek
   po zmizení anglického (50–200 %). Příběhový má dál svou délku.
 - Překlad: slovník slangu + pojmy ze hry (smash 'n' grab, stick-up, marked bills, wheelman, feds, chopper);

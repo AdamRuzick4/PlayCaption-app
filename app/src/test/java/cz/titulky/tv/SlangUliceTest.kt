@@ -52,4 +52,29 @@ class SlangUliceTest {
             ChraneniJmen.obnov(t.replace("Pay with", "Zaplať přes").replace("and call", "a zavolej")
                 .replace("from the", "z").removeSuffix("."), jmena) + ".")
     }
+
+    @Test fun pussyPodleSouvislosti() {
+        assertEquals("Don't be a coward.", u("Don't be a pussy."))
+        assertEquals("It smells like ${ChraneniJmen.ZNACKA_PUSSY}.", u("It smells like pussy."))
+        assertEquals("Meet me at the ${ChraneniJmen.ZNACKA_PUSSY_PALACE}.", u("Meet me at the Pussy Palace."))
+        val (t, jmena) = ChraneniJmen.chran(u("It smells like pussy."))
+        assertEquals("Voní to jako piča.", ChraneniJmen.obnov(t.replace("It smells like", "Voní to jako"), jmena))
+        assertEquals("Voní to jako piča.", ChraneniJmen.dosad("Voní to jako PussyCZ."))
+    }
+
+    @Test fun jmenaSeSpojovnikemSeNemeni() {
+        assertEquals("Bae-Luxe is here, babe.", u("Bae-Luxe is here, bae."))
+    }
+
+    @Test fun dalsiSlangZeHry() {
+        assertEquals("You're acting crazy, bro.", u("You're tweakin', bro."))
+        assertEquals("Hey, you want a fight?", u("Ayo, you want smoke?"))
+        assertEquals("That's amazing.", u("That's fire."))
+        assertEquals("He got killed last night.", u("He got smoked last night."))
+        assertEquals("Let's get the money.", u("Let's get this bread."))
+        assertEquals("That guy is looking suspicious.", u("That guy is looking sus."))
+        assertEquals("Extiende sus alas.", u("Extiende sus alas."))
+        assertEquals("The big dog barked.", u("The big dog barked."))
+        assertEquals("Yo, boss!", u("Yo, big dog!"))
+    }
 }
