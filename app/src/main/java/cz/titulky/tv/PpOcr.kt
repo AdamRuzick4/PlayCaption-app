@@ -27,7 +27,10 @@ internal class PpOcr private constructor(
 
     /** Přečte řádek (výřez z [vyrez]); prázdný text = nic jistého. */
     @Synchronized
-    fun precti(radek: Bitmap): String = runCatching {
+    fun precti(radek: Bitmap): String = prectiSJistotou(radek).first
+
+    /** Text řádku a průměrná jistota přečtených znaků (0–1). */
+    fun prectiSJistotou(radek: Bitmap): Pair<String, Float> = runCatching {
         val w = radek.width
         val h = radek.height
         val px = IntArray(w * h)
@@ -45,10 +48,10 @@ internal class PpOcr private constructor(
             session.run(mapOf(vstup to t)).use { vysledek ->
                 @Suppress("UNCHECKED_CAST")
                 val pravd = (vysledek[0].value as Array<Array<FloatArray>>)[0]
-                dekoduj(pravd, znaky)
+                dekoduj(pravd, znaky) to jistota(pravd)
             }
         }
-    }.getOrDefault("")
+    }.getOrDefault("" to 0f)
 
     @Synchronized
     override fun close() { runCatching { session.close() } }
@@ -115,6 +118,30 @@ internal class PpOcr private constructor(
             val kus = Bitmap.createBitmap(obraz, l, t, r - l, b - t)
             Bitmap.createScaledBitmap(kus, sirka, VYSKA, true).also { if (it !== kus) kus.recycle() }
         }.getOrNull()
+
+        /** Průměr nejvyšší pravděpodobnosti v krocích, kde model vydal znak (prázdno se nepočítá). */
+        fun jistota(pravd: Array<FloatArray>): Float {
+            var soucet = 0f; var pocet = 0
+            for (krok in pravd) {
+                var nej = 0
+                for (i in 1 until krok.size) if (krok[i] > krok[nej]) nej = i
+                if (nej == 0) continue
+                // model by měl vracet pravděpodobnosti (softmax); kdyby vracel surová skóre, přepočítat
+                val p = if (krok[nej] in 0f..1.0001f && krok.all { it >= 0f }) krok[nej]
+                    else 1f / krok.sumOf { kotlin.math.exp((it - krok[nej]).toDouble()) }.toFloat()
+                soucet += p; pocet++
+            }
+            return if (pocet == 0) 0f else soucet / pocet
+        }
+
+        /**
+         * Kdy radši nechat text od ML Kitu: PP-OCR si není jistý, nebo přečetl výrazně kratší text
+         * (useknutý řádek). Hodnoty jsou opatrné – PP-OCR se použije, jen když je výsledek důvěryhodný.
+         */
+        fun radejiMlKit(pp: String, jistota: Float, ml: String): Boolean =
+            pp.isBlank() || jistota < MIN_JISTOTA || (ml.length >= 8 && pp.length < ml.length * 0.6)
+
+        const val MIN_JISTOTA = 0.80f
 
         /**
          * Pojistka: PP-OCR začne řádek znakem, který na začátku titulku nedává smysl („_“, „|“),

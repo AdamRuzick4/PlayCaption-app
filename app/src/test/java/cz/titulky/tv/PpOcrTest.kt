@@ -1,6 +1,8 @@
 package cz.titulky.tv
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PpOcrTest {
@@ -18,6 +20,17 @@ class PpOcrTest {
         assertEquals("Lucia: Get in.", PpOcr.spojSMlKit("_ucia: Get in.", "Lucia: Get in"))
         assertEquals("(laughs)", PpOcr.spojSMlKit("(laughs)", "(laughs)"))
         assertEquals("Jason: Go.", PpOcr.spojSMlKit("Jason: Go.", "_ason: Go"))
+    }
+
+    @Test fun jistotaJenZVydanychZnaku() {
+        val kroky = arrayOf(FloatArray(5).also { it[1] = 0.9f }, FloatArray(5).also { it[0] = 1f }, FloatArray(5).also { it[2] = 0.7f })
+        assertEquals(0.8f, PpOcr.jistota(kroky), 0.001f)
+    }
+
+    @Test fun nejistyNeboUseknutyRadekNechaMlKit() {
+        assertTrue(PpOcr.radejiMlKit("Get in the car", 0.5f, "Get in the car"))
+        assertTrue(PpOcr.radejiMlKit("Get in", 0.95f, "Get in the car now"))
+        assertFalse(PpOcr.radejiMlKit("Get in the car.", 0.95f, "Get in the car"))
     }
 
     @Test fun viceMezerJedna() {

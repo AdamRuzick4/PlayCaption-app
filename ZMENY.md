@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- ⚡ Výkon (PP-OCRv6): když si čtečka u řádku není jistá (pod 80 %) nebo přečte výrazně kratší text, použije se text od ML Kitu. V Diagnostice je vidět „(ML Kit N×)“.
+
 - Diagnostika (Záznam) na telefonu byla prázdná: nápověda ve spodní liště měla nulovou šířku, lámala se po písmenech a vytlačila záznam. Opraveno; přibylo tlačítko Kopírovat (celý záznam do schránky).
 
 - Názvy míst a podniků z GTA 6, které Google překládal jako běžná slova, zůstanou: Final Chapter, Washington Beach, Hamlet, Waning Sands, Pelican Valley, Peacock Bay, Kitty Litter, Thrillbilly Mud, Decor District, Buckskin Swamp, Emerald Springs, Leaf Links, Rusty Anchor.

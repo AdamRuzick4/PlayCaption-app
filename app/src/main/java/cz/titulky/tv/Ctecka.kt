@@ -142,11 +142,16 @@ class Ctecka {
                 ppVlakno.execute {
                     val t0 = android.os.SystemClock.elapsedRealtime()
                     var prectenych = 0
+                    var mlKit = 0
                     val kusy = kusyMl.mapIndexed { n, k ->
-                        val text = vyrezy[n]?.let { v -> pp.precti(v).also { v.recycle() } }?.trim()
-                        if (text.isNullOrBlank()) k else { prectenych++; k.copy(text = PpOcr.spojSMlKit(text, k.text)) }
+                        val (text, jistota) = vyrezy[n]?.let { v -> pp.prectiSJistotou(v).also { v.recycle() } } ?: ("" to 0f)
+                        val t = text.trim()
+                        // nejistý nebo useknutý řádek → text od ML Kitu (radši správně než „kraviny“)
+                        if (PpOcr.radejiMlKit(t, jistota, k.text)) { if (t.isNotBlank()) mlKit++; k }
+                        else { prectenych++; k.copy(text = PpOcr.spojSMlKit(t, k.text)) }
                     }
-                    val info = " | čtečka ${pp.nazev}: ${android.os.SystemClock.elapsedRealtime() - t0} ms, $prectenych/${kusy.size} ř."
+                    val info = " | čtečka ${pp.nazev}: ${android.os.SystemClock.elapsedRealtime() - t0} ms, $prectenych/${kusy.size} ř." +
+                        (if (mlKit > 0) " (ML Kit $mlKit×)" else "")
                     PpOcrVolba.posledni = info
                     hlavniVlakno.post { zpracujTitulek(kusy, obraz, hotovo, pasmaNapovedy, info) }
                 }
