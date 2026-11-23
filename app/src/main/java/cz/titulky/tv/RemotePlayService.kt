@@ -1377,7 +1377,8 @@ class RemotePlayService : Service() {
      * (aspoň 1,8 s + 60 ms na každé písmeno od chvíle, kdy se ukázal).
      */
     private fun schovejCesky() {
-        val minDoba = 1800L + 60L * ukazanaDelka
+        // ⚙ hlavní obrazovka → Délka (Standardní): 100 % = dosavadní čas
+        val minDoba = (1800L + 60L * ukazanaDelka) * nast.casStandardProcenta / 100
         val zbyva = ukazanoKdy + minDoba - System.currentTimeMillis()
         ui.removeCallbacks(schovatCesky)
         ukazanoKdy = 0L

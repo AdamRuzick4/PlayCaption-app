@@ -22,6 +22,12 @@ class Nastaveni(context: Context) {
             .coerceIn(CasovaniPribehu.MIN_PROCENT, CasovaniPribehu.MAX_PROCENT)
         set(v) = prefs.edit().putInt("casPribehuProcenta", v.coerceIn(CasovaniPribehu.MIN_PROCENT, CasovaniPribehu.MAX_PROCENT)).apply()
 
+    /** Standardní režim: jak dlouho zůstane český titulek po zmizení anglického (100 % = dosavadní čas). */
+    var casStandardProcenta: Int
+        get() = prefs.getInt("casStandardProcenta", CasovaniPribehu.VYCHOZI_PROCENTA)
+            .coerceIn(CasovaniPribehu.MIN_PROCENT, CasovaniPribehu.MAX_PROCENT)
+        set(v) = prefs.edit().putInt("casStandardProcenta", v.coerceIn(CasovaniPribehu.MIN_PROCENT, CasovaniPribehu.MAX_PROCENT)).apply()
+
     /** Box s překladem přes původní titulek (jinak nad ním). */
     var prekryvat: Boolean
         get() = prefs.getBoolean("prekryvat", true)

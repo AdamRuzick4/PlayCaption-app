@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Telefon: posuvník „Délka“ i ve Standardním režimu (vlastní hodnota) – jak dlouho zůstane český titulek
+  po zmizení anglického (50–200 %). Příběhový má dál svou délku.
 - Překlad: slovník slangu + pojmy ze hry (smash 'n' grab, stick-up, marked bills, wheelman, feds, chopper);
   chráněné názvy aplikací a míst GTA 6 (BuckMe, RydeMe, WAiNK, Snapmatic, Scooter Bros, Jack of Hearts, VCIA…).
 - Uvítání: místo odkazu na Facebook skupinu text, že stránka PlayCaption pro novinky a hlášení problémů se teprve připravuje.

@@ -1341,7 +1341,9 @@ class TelefonActivity : Activity() {
                 gravity = Gravity.CENTER_VERTICAL
             }
             val casPopis = TextView(this@TelefonActivity).apply { textSize = 12f; setTextColor(Color.parseColor("#9A9AA6")) }
-            fun obnovRezim() { casObal.visibility = if (nast.pribehovy) View.VISIBLE else View.GONE }
+            // „Délka“ je u obou režimů, každý má vlastní hodnotu (posuvník se přepne s režimem)
+            var obnovPosuvnikCasu: () -> Unit = {}
+            fun obnovRezim() { obnovPosuvnikCasu() }
             // režim: Standardní / Příběhový
             val (blokRezim, _) = prepinacBlok("Režim", "Standardní", "Příběhový", "Režim titulků",
                 { nast.pribehovy }, { nast.pribehovy = it; obnovRezim() })
@@ -1363,16 +1365,25 @@ class TelefonActivity : Activity() {
                 addView(blokRezim, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { rightMargin = dp(8) })
                 addView(tlacitkoNastaveni, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             })
-            fun obnovCas() { casPopis.text = "Délka ${nast.casPribehuProcenta} %" }
+            fun casProcenta() = if (nast.pribehovy) nast.casPribehuProcenta else nast.casStandardProcenta
+            fun obnovCas() { casPopis.text = "Délka ${casProcenta()} %" }
             obnovCas()
             casObal.addView(casPopis)
-            casObal.addView(android.widget.SeekBar(this@TelefonActivity).apply {
+            val posuvnikCasu = android.widget.SeekBar(this@TelefonActivity)
+            obnovPosuvnikCasu = {
+                posuvnikCasu.progress = (casProcenta() - CasovaniPribehu.MIN_PROCENT) / 5
+                obnovCas()
+            }
+            casObal.addView(posuvnikCasu.apply {
                 max = (CasovaniPribehu.MAX_PROCENT - CasovaniPribehu.MIN_PROCENT) / 5
-                progress = (nast.casPribehuProcenta - CasovaniPribehu.MIN_PROCENT) / 5
-                contentDescription = "Délka zobrazení příběhových titulků v procentech (100 % = výchozí čas)"
+                progress = (casProcenta() - CasovaniPribehu.MIN_PROCENT) / 5
+                contentDescription = "Délka zobrazení titulků v procentech (100 % = výchozí čas)"
                 setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
                     override fun onProgressChanged(sb: android.widget.SeekBar, p: Int, odUzivatele: Boolean) {
-                        if (odUzivatele) { nast.casPribehuProcenta = CasovaniPribehu.MIN_PROCENT + p * 5; obnovCas() }
+                        if (!odUzivatele) return
+                        val v = CasovaniPribehu.MIN_PROCENT + p * 5
+                        if (nast.pribehovy) nast.casPribehuProcenta = v else nast.casStandardProcenta = v
+                        obnovCas()
                     }
                     override fun onStartTrackingTouch(sb: android.widget.SeekBar) {}
                     override fun onStopTrackingTouch(sb: android.widget.SeekBar) {}
