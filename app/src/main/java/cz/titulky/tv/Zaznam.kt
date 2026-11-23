@@ -156,23 +156,39 @@ object Zaznam {
         koren.addView(hlava)
         koren.addView(posuv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = px(14) })
 
-        val pata = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        pata.addView(TextView(a).apply {
+        val napoveda = TextView(a).apply {
             this.text = if (telefon) t("diagOvladaniTel") else t("diagOvladani")
             textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(zluta)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
         val tlacitka = mutableListOf<View>()
         tlacitka += tlacitko(t("diagZacatek")) { posuv.smoothScrollTo(0, 0); posuv.requestFocus() }
         tlacitka += tlacitko(t("diagKonec")) { posuv.post { posuv.fullScroll(View.FOCUS_DOWN) } }
+        // celý záznam do schránky – jde pak vložit do zprávy (release verze nejde stáhnout přes adb)
+        tlacitka += tlacitko(if (jazyk == "sk") "Kopírovať" else "Kopírovat") {
+            runCatching {
+                val schranka = a.getSystemService(Activity.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                schranka.setPrimaryClip(android.content.ClipData.newPlainText("PlayCaption záznam", obsah))
+                android.widget.Toast.makeText(a, if (jazyk == "sk") "Záznam skopírovaný" else "Záznam zkopírován", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         if (sVyvojem) tlacitka += tlacitko("Vývoj") { dlg.dismiss(); a.startActivity(Intent(a, VyvojActivity::class.java)) }
         tlacitka += tlacitko(t("diagZavrit")) { dlg.dismiss() }
-        tlacitka.forEach { b ->
-            pata.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = px(10) })
+        val radaTlacitek = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL or Gravity.END }
+        tlacitka.forEachIndexed { i, b ->
+            radaTlacitek.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (i > 0) leftMargin = px(if (telefon) 6 else 10) })
         }
-        if (telefon) {
-            // telefon: nápověda nad tlačítky, ať se vejde
-            pata.orientation = LinearLayout.VERTICAL
-            pata.gravity = Gravity.END
+        val pata: View = if (telefon) {
+            // telefon: nápověda nad tlačítky (celá šířka – dřív měla šířku 0, lámala se po písmenech a vytlačila záznam)
+            LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(napoveda, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(radaTlacitek) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
+            }
+        } else LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(napoveda, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(radaTlacitek)
         }
         koren.addView(pata, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(12) })
 
