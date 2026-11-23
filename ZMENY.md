@@ -6,7 +6,7 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
-- Rychlý náhled překladu je nově ve výchozím stavu vypnutý (titulky nepřeskakují z doslovného na hotový překlad); kdo má slabší Wi-Fi, zapne si ho v ⚙ Nastavení → Překlad. Kdo si ho už zapnul, tomu zůstane zapnutý.
+- Rychlý náhled překladu je nově ve výchozím stavu vypnutý (titulky nepřeskakují z doslovného na hotový překlad); kdo má slabší připojení, zapne si ho v ⚙ Nastavení → Překlad. Kdo si ho už zapnul, tomu zůstane zapnutý.
 
 - Tykání: kromě seznamu slov i podle koncovek sloves (vydejte → vydej, važte → važ, hledejte → hledej, zamyslete → zamysli, jedete → jedeš, hledáte → hledáš); jména jako Kate zůstanou.
 
