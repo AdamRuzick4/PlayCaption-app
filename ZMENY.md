@@ -6,8 +6,6 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
-- ⚡ Typ čtečky: třetí volba PP-OCRv6 Medium (zkušební, ~77 MB, 4 vlákna). Model se do assets/ocr přidává ručně jako Tiny a Small.
-
 - Diagnostika: nahoře oddíl „poslední titulky (přečteno → česky)“ – posledních 30 přeložených titulků, co čtečka přečetla a co se ukázalo.
 
 - Smetí před jménem mluvčího (ikona přečtená jako „69“, „©“, „-“) se zahodí: „69 Jason: …“ → „Jason: …“. Jen před známou postavou a jen když je oddělené mezerou.

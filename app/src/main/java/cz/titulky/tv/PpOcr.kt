@@ -62,12 +62,10 @@ internal class PpOcr private constructor(
         const val SLOZKA = "ocr"
 
         /** Soubory modelů v assets/ocr (typ čtečky → soubor). */
-        val SOUBORY = mapOf("tiny" to "PP-OCRv6_rec_tiny.onnx", "small" to "PP-OCRv6_rec_small.onnx", "medium" to "PP-OCRv6_rec_medium.onnx")
-        val NAZVY = mapOf("tiny" to "PP-OCRv6 Tiny", "small" to "PP-OCRv6 Small", "medium" to "PP-OCRv6 Medium")
+        val SOUBORY = mapOf("tiny" to "PP-OCRv6_rec_tiny.onnx", "small" to "PP-OCRv6_rec_small.onnx")
+        val NAZVY = mapOf("tiny" to "PP-OCRv6 Tiny", "small" to "PP-OCRv6 Small")
         /** Slovník znaků, když ho model nemá v sobě (Tiny má menší vlastní slovník). */
-        val SLOVNIKY = mapOf("tiny" to "ppocrv6_tiny_dict.txt", "small" to "ppocrv6_dict.txt", "medium" to "ppocrv6_dict.txt")
-        /** Typy čtečky v režimu Výkon (od nejmenšího). */
-        val TYPY = listOf("tiny", "small", "medium")
+        val SLOVNIKY = mapOf("tiny" to "ppocrv6_tiny_dict.txt", "small" to "ppocrv6_dict.txt")
 
         /** Je model v aplikaci? (bez načítání) */
         fun dostupny(c: Context, typ: String): Boolean {
@@ -82,8 +80,7 @@ internal class PpOcr private constructor(
                 val bajty = c.assets.open("$SLOZKA/$soubor").use { it.readBytes() }
                 val env = OrtEnvironment.getEnvironment()
                 val volby = OrtSession.SessionOptions().apply {
-                    // Medium je ~4× větší – víc vláken, ať nezdržuje (telefony pro Výkon mají 8 jader)
-                    setIntraOpNumThreads(if (typ == "medium") 4 else 2)
+                    setIntraOpNumThreads(2)
                     setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
                 }
                 val session = env.createSession(bajty, volby)
@@ -182,7 +179,7 @@ internal class PpOcr private constructor(
  */
 internal object PpOcrVolba {
     const val KLIC = "typCtecky"
-    /** Výkon čte vždy PP-OCRv6: "tiny" / "small" (výchozí) / "medium". Mimo Výkon "mlkit". */
+    /** Výkon čte vždy PP-OCRv6: "tiny" / "small" (výchozí). Mimo Výkon "mlkit". */
     const val VYCHOZI = "small"
     @Volatile var typ = "mlkit"
         private set
@@ -198,7 +195,7 @@ internal object PpOcrVolba {
     fun obnov(c: Context) {
         val p = c.getSharedPreferences("obraz", Context.MODE_PRIVATE)
         val vykonne = p.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene") == "vykonne"
-        val zvoleny = p.getString(KLIC, VYCHOZI).takeIf { it in PpOcr.TYPY } ?: VYCHOZI
+        val zvoleny = p.getString(KLIC, VYCHOZI).takeIf { it == "tiny" || it == "small" } ?: VYCHOZI
         nastav(c, if (vykonne) zvoleny else "mlkit")
     }
 
