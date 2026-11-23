@@ -35,6 +35,14 @@ object ChraneniJmen {
         // GTA 6 – další místa a podniky, které Google překládal jako běžná slova („Final Chapter“ → „závěrečná kapitola“)
         "Final Chapter", "Washington Beach", "Hamlet", "Waning Sands", "Pelican Valley", "Peacock Bay", "Kitty Litter",
         "Thrillbilly Mud", "Decor District", "Buckskin Swamp", "Emerald Springs", "Leaf Links", "Rusty Anchor",
+        // GTA 6 – čtvrti, ostrovy a zátoky Leonidy (přehledy map beebom.com, gtaintel.com); hlavně ty z běžných slov
+        "Tortoise Lake", "Venetian Islands", "Little Haiti", "Vice Point", "South Beach", "North Vice Ave",
+        "Riquezas Keys", "Permit Keys", "Maroon Key", "Abismo Key", "Shoeless Keys", "Corsair Key", "Outer Keys",
+        "Goose Key", "Bobcat Key", "Bobcat Bight", "Catalan Key", "Gloriana Key", "Crude Islands", "Wild Hog Point",
+        "Starfish Island", "Waxman Island", "Manifest Canyon", "Gullet Marsh", "Wetman Bay", "Frogswater", "Southwind",
+        "Belpoint", "Farm Fix", "Capri Sound", "Borrachero Sound", "Gambit Bay", "Peregrine Bay", "Partridge Bay",
+        "Featherstone Islands", "Zephyr Islands", "Frampton Islands", "Draper Island", "Hyde Island", "Dalton Island",
+        "Rialto Islands", "Tequesta Retreat", "Stockyard", "Crosstown", "Southside", "Bayside", "Rockridge",
         // značky ze slovníku slangu (vrátí se jako české slovo)
         ZNACKA_PUSSY_PALACE, ZNACKA_PUSSY,
         // GTA 6 – gangy a skupiny

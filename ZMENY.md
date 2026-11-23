@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Další čtvrti, ostrovy a zátoky GTA 6 chráněné před překladem (Tortoise Lake, Venetian Islands, Little Haiti, Vice Point, Outer Keys, Goose Key, Starfish Island, Wild Hog Point, Stockyard, Crosstown, Southside, Bayside, Rockridge a další – celkem 46).
+
 - Překlad podle mise s Boobiem a Dre'Quanem: good bread → slušné peníze, all up in there, innit, 'ey, mandem, spin a record, get you lit, turn the fuck up, fuck being shy, out this bitch, do you dirty, where we headed, throwing up money, fresh off the boat, ain't player, real project, homeboys, bad bitch → žhavá kočka; nigga → brácho; „fena“ → „mrcha“; „v Vice City“ → „ve Vice City“; jméno mluvčího s jedním chybným písmenem („Booble“, „DreQuan“) → známá postava.
 
 - Překlad podle hraní (test15): „go fuck with somebody who cares“ → „běž otravovat někoho, koho to zajímá“, „Lookin' good“ → „vypadáš dobře“, „don't give a shit“ → „je mi to u prdele“, „a real peach“ → „zlatíčko“, „can of duster“ → „plechovka stlačeného vzduchu“, „scraggly ass roach“ → „vychrtlej zasranej šváb“, „chlape“ → „kámo“; po „!“ a „?“ další věta s velkým písmenem.
