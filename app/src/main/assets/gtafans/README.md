@@ -28,6 +28,7 @@ Základní slang je i v kódu (`SlangUlice.kt`) – výrazy se nesmí opakovat v
 - `cs` – český význam (dokumentace a testy)
 - `velka: true` – rozlišovat velikost písmen (zkratky jako OG, IDK)
 - slovo s běžným významem dávej jen do typického spojení (regex), ať nekazí normální věty
+- pravidla se použijí v pořadí souboru: delší a konkrétnější výraz musí být PŘED kratším („bitch ass“ před „bitch“)
 
 Repliky: `{"id": "replika.hell_yeah", "en": "hell yeah", "cs": "Kurva jo"}` – interpunkce z originálu se doplní sama.
 

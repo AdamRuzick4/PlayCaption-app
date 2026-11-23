@@ -54,7 +54,7 @@ internal object GtaCestina {
         fun predfiltr(en: String, regex: Boolean): String? =
             if (!regex) en.lowercase() else
                 // nejdelší kus bez regexových znaků (např. „salty“ z „(so|you) salty“)
-                Regex("[\\p{L}' -]{3,}").findAll(en.replace(Regex("\\([^)]*\\)"), " "))
+                Regex("[\\p{L}' -]{3,}").findAll(en.replace(Regex("\\([^)]*\\)"), "|"))
                     .map { it.value.trim().lowercase() }.filter { it.length >= 3 }.maxByOrNull { it.length }
 
         val slang = seznam("slang").mapNotNull { m ->
@@ -62,7 +62,7 @@ internal object GtaCestina {
             val rx = m.b("regex")
             val vzor = (if (m.b("velka")) "" else "(?iu)") + PRED + (if (rx) en else Regex.escape(en)) + ZA
             Pravidlo(m.s("id") ?: en, Regex(vzor), m.s("norm") ?: return@mapNotNull null, predfiltr(en, rx))
-        }.sortedByDescending { it.predfiltr?.length ?: 0 }   // delší fráze dřív
+        }   // pořadí jako v JSON: konkrétnější výrazy jsou tam vždy před obecnějšími
         val ton = seznam("ton").mapNotNull { m ->
             val v = m.s("vzor") ?: return@mapNotNull null
             Pravidlo(m.s("id") ?: v, Regex((if (m.b("velka")) "" else "(?iu)") + v), m.s("norm") ?: return@mapNotNull null, predfiltr(v, true))
