@@ -1540,6 +1540,15 @@
    "velka": false
   },
   {
+   "id": "akce.we_i_we_gotta_i_gotta_gotta_time_to_we_g",
+   "en": "(we|i|we gotta|i gotta|gotta|time to|we gonna|i'm gonna|we finna|i'm finna) bounce",
+   "norm": "$1 leave",
+   "cs": "vypadnout",
+   "kat": "akce",
+   "regex": true,
+   "velka": false
+  },
+  {
    "id": "akce.flexed_on",
    "en": "flexed on",
    "norm": "showed off to",

@@ -17,6 +17,8 @@ class RodATykaniTest {
     @Test fun jasonMluviMuzsky() {
         assertEquals("Byl jsem unavený a rád bych šel domů.", u("Jason", "Byla jsem unavená a ráda bych šla domů."))
         assertEquals("Jsem tvá noční můra.", u("Jason", "Jsem tvá noční můra."))
+        assertEquals("Byl jsem tam sám.", u("Jason", "Byla jsem tam sama."))
+        assertEquals("Byla jsem tam sama a jsem si tím jistá.", u("Lucia", "Byl jsem tam sám a jsem si tím jistý."))
     }
 
     @Test fun podstatnaJmenaNaLSeNemeni() {

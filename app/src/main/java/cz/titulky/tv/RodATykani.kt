@@ -34,7 +34,7 @@ internal object RodATykani {
         "signál", "kapitál", "festival", "idol", "alkohol", "metal", "ďábel", "učitel", "přítel", "nepřítel",
         "ředitel", "obyvatel", "spasitel", "šampion", "orel", "kozel", "sokol", "stůl", "dál", "dl", "il"
     )
-    private val MEZI = "(?:\\s+(?:se|si|to|ti|tě|mu|jí|ho|je|jim|tam|tu|tady|už|ještě|taky|také|nikdy|vždycky|jen|fakt|asi|prostě|zrovna|dneska|včera|ti|vám|tebe|tobě|mi|vás|nic|toho|tomu))*"
+    private val MEZI = "(?:\\s+(?:se|si|to|ti|tě|mu|jí|ho|je|jim|tam|tu|tady|už|ještě|taky|také|nikdy|vždycky|jen|fakt|asi|prostě|zrovna|dneska|včera|ti|vám|tebe|tobě|mi|vás|nic|toho|tomu|tím|tak|moc|hrozně|úplně|fakt|tam|teď))*"
 
     private fun naZenu(text: String): String {
         var t = text
@@ -48,12 +48,12 @@ internal object RodATykani {
             if (sloveso.lowercase() in NE_SLOVESA) m.value else "${m.groupValues[1]}${m.groupValues[2]} ${zensky(sloveso)}"
         }
         // „jsem rád / sám“, „rád bych“ → „ráda / sama“
-        t = Regex("(?iu)$B(jsem|budu|bych|byla jsem)(\\s+(?:si\\s+)?)(rád|sám)$B").replace(t) { m ->
+        t = Regex("(?iu)$B(jsem|budu|bych)($MEZI\\s+)(rád|sám)$B").replace(t) { m ->
             m.groupValues[1] + m.groupValues[2] + zenskeRad(m.groupValues[3])
         }
         t = Regex("(?iu)$B(rád|sám)(\\s+(?:jsem|bych|budu))$B").replace(t) { m -> zenskeRad(m.groupValues[1]) + m.groupValues[2] }
         // „jsem připravený / si jistý“ → „připravená / jistá“
-        t = Regex("(?iu)$B(jsem|byla jsem|budu)(\\s+(?:si\\s+|tak\\s+|moc\\s+|hrozně\\s+|úplně\\s+|fakt\\s+)?)(\\p{L}{3,})ý$B")
+        t = Regex("(?iu)$B(jsem|budu)($MEZI\\s+)(\\p{L}{3,})ý$B")
             .replace(t) { m -> m.groupValues[1] + m.groupValues[2] + m.groupValues[3] + "á" }
         return t
     }
@@ -77,12 +77,12 @@ internal object RodATykani {
         t = Regex("(?iu)$B(jsem|bych)($MEZI)\\s+(\\p{L}+la)$B").replace(t) { m ->
             "${m.groupValues[1]}${m.groupValues[2]} ${muzsky(m.groupValues[3])}"
         }
-        t = Regex("(?iu)$B(jsem|budu|bych)(\\s+(?:si\\s+)?)(ráda|sama)$B").replace(t) { m ->
+        t = Regex("(?iu)$B(jsem|budu|bych)($MEZI\\s+)(ráda|sama)$B").replace(t) { m ->
             m.groupValues[1] + m.groupValues[2] + muzskeRad(m.groupValues[3])
         }
         t = Regex("(?iu)$B(ráda|sama)(\\s+(?:jsem|bych|budu))$B").replace(t) { m -> muzskeRad(m.groupValues[1]) + m.groupValues[2] }
         // „jsem připravená“ → „připravený“ (jen typické koncovky příčestí a přídavných jmen)
-        t = Regex("(?iu)$B(jsem|budu)(\\s+(?:si\\s+|tak\\s+|moc\\s+|hrozně\\s+|úplně\\s+|fakt\\s+)?)(\\p{L}{3,}(?:en|an|n|t|v|l))á$B")
+        t = Regex("(?iu)$B(jsem|budu)($MEZI\\s+)(\\p{L}{3,}(?:en|an|n|t|v|l))á$B")
             .replace(t) { m ->
                 if ((m.groupValues[3] + "á").lowercase() in NE_PRIDAVNA) m.value
                 else m.groupValues[1] + m.groupValues[2] + m.groupValues[3] + "ý"
