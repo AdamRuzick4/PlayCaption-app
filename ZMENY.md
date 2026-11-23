@@ -26,6 +26,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 - LG v nabídce zobrazuje stav příjmu i při odmítnutí prodloužení překryvu. Případná chyba přijímače zůstane čitelná také nad obrazem.
 
+- LG průvodce při návratu z dalších možností instalace zachová rozepsanou IP. Chybnou adresu označí přímo v poli, takže při opravě není potřeba znovu opisovat Passphrase.
+
 ## 0.22 (versionCode 35)
 
 Co je nového pro hráče:
