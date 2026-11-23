@@ -73,6 +73,7 @@ class TelefonActivity : Activity() {
         SlangUlice.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(SlangUlice.KLIC, true)
         TelefonPozadi.priZamceni = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         VzhledTitulku.nacti(this)
+        PpOcrVolba.obnov(this)
         // televize musí znát polohu rámečku voleb (český seznam ukazuje vedle něj)
         Propojeni.Vysilac.trvaleOblast = Volby.zapnuto && Volby.ukazatNaTv
         Propojeni.Vysilac.upravujiOblast(Volby.oblast, ukazat = false)
@@ -848,12 +849,20 @@ class TelefonActivity : Activity() {
         val hodnotaCteni = TextView(this).apply {
             textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#3CFF6E"))
         }
-        fun obnovHodnotu() {
-            hodnotaCteni.text = if (prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene") == "uspora")
-                "Úsporné ›" else "Vyvážené ›"
+        val rezimCteni = prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene")
+        hodnotaCteni.text = when (rezimCteni) { "uspora" -> "Úsporné ›"; "vykonne" -> "⚡ Výkonné ›"; else -> "Vyvážené ›" }
+        // po změně Nastavení znovu otevřít (Výkonné přidá/ubere řádek Typ čtečky)
+        fun znovu() { dlg.dismiss(); ukazNastaveni() }
+        radek("Čtení titulků", "Jak pečlivě aplikace čte titulky", hodnotaCteni) { vyberCteni { znovu() } }
+        if (rezimCteni == "vykonne") {
+            val typ = prefsObraz.getString(PpOcrVolba.KLIC, "mlkit") ?: "mlkit"
+            val hodnotaTypu = TextView(this).apply {
+                textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#FFD23F"))
+                text = when (typ) { "tiny" -> "Tiny ›"; "small" -> "Small ›"; else -> "ML Kit ›" }
+            }
+            radek("⚡ Typ čtečky", PpOcrVolba.stav.ifBlank { "Od nejnižší po nejvyšší: ML Kit → Tiny → Small" },
+                hodnotaTypu) { vyberCtecky { znovu() } }
         }
-        obnovHodnotu()
-        radek("Čtení titulků", "Jak pečlivě aplikace čte titulky", hodnotaCteni) { vyberCteni { obnovHodnotu() } }
         radek("Vyšší snímání obrazu (1080p)", "Ostřejší malé písmo. Platí od dalšího připojení k PS5.",
             prepinac(prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false)) { ano ->
                 prefsObraz.edit().putBoolean(RemotePlayService.KLIC_1080P, ano).apply()
@@ -972,8 +981,13 @@ class TelefonActivity : Activity() {
         dlg.show()
     }
 
-    /** Výběr režimu čtení: Úsporné / Vyvážené (DOPORUČENO) / Výkonné (připravujeme). */
-    private fun vyberCteni(hotovo: () -> Unit) {
+    /** Položka výběru v dialogu (klíč null = zatím nejde vybrat). */
+    private class VolbaDialogu(val klic: String?, val nazev: String, val popis: String,
+                               val stitek: String? = null, val stitekBarva: Int = 0)
+
+    /** Dialog s výběrem jedné možnosti (Čtení titulků, Typ čtečky). */
+    private fun dialogVyberu(nadpis: String, aktualni: String?, volby: List<VolbaDialogu>, poznamka: String,
+                             vybrano: (String) -> Unit) {
         val dlg = android.app.Dialog(this)
         val zelena = Color.parseColor("#3CFF6E")
         val oranzova = Color.parseColor("#FF9F1C")
@@ -983,57 +997,133 @@ class TelefonActivity : Activity() {
             background = GradientDrawable().apply { setColor(Color.parseColor("#17171D")); cornerRadius = dp(18).toFloat() }
         }
         obal.addView(TextView(this).apply {
-            text = "Čtení titulků"; textSize = 21f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
+            text = nadpis; textSize = 21f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
             setPadding(dp(2), 0, 0, dp(6))
         })
-        val aktualni = prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene")
-        fun volba(klic: String?, nazev: String, popis: String, stitek: String?, stitekBarva: Int) {
-            val vybrano = klic == aktualni
-            val dostupne = klic != null
+        for (v in volby) {
+            val jeVybrano = v.klic == aktualni
+            val dostupne = v.klic != null
             obal.addView(LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(12), dp(14), dp(12))
                 alpha = if (dostupne) 1f else 0.4f
                 background = GradientDrawable().apply {
                     setColor(Color.parseColor("#1F1F26")); cornerRadius = dp(14).toFloat()
-                    if (vybrano) setStroke(dp(2), zelena)
+                    if (jeVybrano) setStroke(dp(2), zelena)
                 }
                 addView(LinearLayout(this@TelefonActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
                     addView(TextView(this@TelefonActivity).apply {
-                        text = (if (vybrano) "● " else "○ ") + nazev
+                        text = (if (jeVybrano) "● " else "○ ") + v.nazev
                         textSize = 17f; typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(if (vybrano) zelena else Color.WHITE)
+                        setTextColor(if (jeVybrano) zelena else Color.WHITE)
                     })
-                    if (stitek != null) addView(TextView(this@TelefonActivity).apply {
-                        text = stitek; textSize = 11f; typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(if (stitekBarva == oranzova) Color.BLACK else Color.parseColor("#DDDDDD"))
-                        background = GradientDrawable().apply { setColor(stitekBarva); cornerRadius = 999f }
+                    if (v.stitek != null) addView(TextView(this@TelefonActivity).apply {
+                        text = v.stitek; textSize = 11f; typeface = Typeface.DEFAULT_BOLD
+                        setTextColor(if (v.stitekBarva == oranzova || v.stitekBarva == zelena) Color.BLACK else Color.parseColor("#DDDDDD"))
+                        background = GradientDrawable().apply { setColor(v.stitekBarva); cornerRadius = 999f }
                         setPadding(dp(8), dp(2), dp(8), dp(2))
                     }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                         .apply { leftMargin = dp(8) })
                 })
                 addView(TextView(this@TelefonActivity).apply {
-                    text = popis; textSize = 13.5f; setTextColor(Color.parseColor("#B6B6C2")); setPadding(0, dp(4), 0, 0)
+                    text = v.popis; textSize = 13.5f; setTextColor(Color.parseColor("#B6B6C2")); setPadding(0, dp(4), 0, 0)
                 })
                 if (dostupne) setOnClickListener {
-                    prefsObraz.edit().putString(RemotePlayService.KLIC_REZIM_CTENI, klic).apply()
-                    hotovo(); dlg.dismiss()
+                    dlg.dismiss()
+                    vybrano(v.klic!!)
                 }
             }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = dp(10) })
         }
-        volba("uspora", "Úsporné", "Nejmenší zátěž, pro starší telefony a tablety.", null, 0)
-        volba("vyvazene", "Vyvážené", "Přesnější čtení u těžkých scén (světlé pozadí).", "DOPORUČENO", oranzova)
-        volba(null, "Výkonné", "Nejlepší čtení malého písma. Náročné na výkon.", "připravujeme", Color.parseColor("#3A3A44"))
         obal.addView(TextView(this).apply {
-            text = "Změna platí hned"; textSize = 12f; setTextColor(Color.parseColor("#9A9AA6"))
+            text = poznamka; textSize = 12f; setTextColor(Color.parseColor("#9A9AA6"))
             gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0)
         })
         dlg.setContentView(obal)
         dlg.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         dlg.show()
+    }
+
+    /** Výběr režimu čtení: Úsporné / Vyvážené (DOPORUČENO) / Výkonné (odemkne Typ čtečky). */
+    private fun vyberCteni(hotovo: () -> Unit) {
+        val aktualni = prefsObraz.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene")
+        dialogVyberu("Čtení titulků", aktualni, listOf(
+            VolbaDialogu("uspora", "Úsporné", "Nejmenší zátěž, pro starší telefony a tablety."),
+            VolbaDialogu("vyvazene", "Vyvážené", "Přesnější čtení u těžkých scén (světlé pozadí).",
+                "DOPORUČENO", Color.parseColor("#FF9F1C")),
+            VolbaDialogu("vykonne", "Výkonné", "Odemkne výběr čtečky (PP-OCRv6). Náročné na výkon.",
+                "⚡ TEST", Color.parseColor("#3CFF6E"))
+        ), "Změna platí hned") { klic ->
+            prefsObraz.edit().putString(RemotePlayService.KLIC_REZIM_CTENI, klic).apply()
+            PpOcrVolba.obnov(this)
+            hotovo()
+            if (klic == "vykonne" && aktualni != "vykonne") ukazRezimVykonu()
+        }
+    }
+
+    /** Typ čtečky ve Výkonném režimu: ML Kit → PP-OCRv6 Tiny → PP-OCRv6 Small (od nejnižší po nejvyšší). */
+    private fun vyberCtecky(hotovo: () -> Unit) {
+        val aktualni = prefsObraz.getString(PpOcrVolba.KLIC, "mlkit")
+        fun model(typ: String, nazev: String, popis: String) =
+            if (PpOcr.dostupny(this, typ)) VolbaDialogu(typ, nazev, popis)
+            else VolbaDialogu(null, nazev, "$popis Model chybí v aplikaci (assets/ocr).", "chybí", Color.parseColor("#3A3A44"))
+        dialogVyberu("Typ čtečky", aktualni, listOf(
+            VolbaDialogu("mlkit", "1 · ML Kit", "Základní čtečka Googlu, nejrychlejší."),
+            model("tiny", "2 · PP-OCRv6 Tiny", "Malý model, rychlý."),
+            model("small", "3 · PP-OCRv6 Small", "Nejpřesnější, víc výkonu.")
+        ), "Přepnout jde i během hry – platí od dalšího titulku") { klic ->
+            prefsObraz.edit().putString(PpOcrVolba.KLIC, klic).apply()
+            PpOcrVolba.obnov(this)
+            hotovo()
+        }
+    }
+
+    /** Výkonné zapnuto: blesk, „Režim výkonu aktivní“ a upozornění na spotřebu. */
+    private fun ukazRezimVykonu() {
+        val dlg = android.app.Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
+        val zluta = Color.parseColor("#FFD23F")
+        val koren = FrameLayout(this).apply { setBackgroundColor(Color.parseColor("#D9000000")) }
+        val obsah = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER }
+        val blesk = TextView(this).apply {
+            text = "⚡"; textSize = 110f; gravity = Gravity.CENTER; setTextColor(zluta)
+            setShadowLayer(48f, 0f, 0f, zluta)
+            alpha = 0f; translationY = -dp(160).toFloat(); scaleX = 0.6f; scaleY = 0.6f
+        }
+        val nadpis = TextView(this).apply {
+            text = "Režim výkonu aktivní"; textSize = 26f; typeface = Typeface.DEFAULT_BOLD
+            setTextColor(Color.WHITE); gravity = Gravity.CENTER; alpha = 0f; translationY = dp(14).toFloat()
+            setPadding(dp(16), dp(20), dp(16), 0)
+        }
+        val pod = TextView(this).apply {
+            text = "Zvýšená spotřeba energie\nPřipoj nabíječku 🔌"; textSize = 15f
+            setTextColor(Color.parseColor("#C9C9D4")); gravity = Gravity.CENTER; alpha = 0f
+            setPadding(dp(16), dp(10), dp(16), 0)
+        }
+        obsah.addView(blesk); obsah.addView(nadpis); obsah.addView(pod)
+        val zablesk = View(this).apply { setBackgroundColor(Color.parseColor("#FFF3B0")); alpha = 0f }
+        koren.addView(obsah, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        koren.addView(zablesk, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        koren.setOnClickListener { runCatching { dlg.dismiss() } }
+        dlg.setContentView(koren)
+        dlg.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
+        dlg.show()
+        // úder blesku → záblesk → nápis → podnápis → po 3,4 s zmizí
+        blesk.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f).setStartDelay(150).setDuration(260)
+            .setInterpolator(android.view.animation.DecelerateInterpolator())
+            .withEndAction {
+                zablesk.alpha = 0.85f
+                zablesk.animate().alpha(0f).setDuration(260).start()
+                blesk.animate().scaleX(1.12f).scaleY(1.12f).setDuration(140).withEndAction {
+                    blesk.animate().scaleX(1f).scaleY(1f).setDuration(160).start()
+                }.start()
+                nadpis.animate().alpha(1f).translationY(0f).setStartDelay(250).setDuration(350).start()
+                pod.animate().alpha(1f).setStartDelay(650).setDuration(350).start()
+            }.start()
+        ui.postDelayed({
+            if (dlg.isShowing) koren.animate().alpha(0f).setDuration(400).withEndAction { runCatching { dlg.dismiss() } }.start()
+        }, 3400)
     }
 
     private fun obnovUpravy() {

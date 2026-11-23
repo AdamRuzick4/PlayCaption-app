@@ -6,6 +6,10 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Telefon (test): ⚙ Nastavení → Čtení titulků → Výkonné (blesková animace „Režim výkonu aktivní“) odemkne
+  „⚡ Typ čtečky“: ML Kit / PP-OCRv6 Tiny / PP-OCRv6 Small. ML Kit dál najde řádky, PP-OCRv6 je přečte;
+  přepnout jde během hry. Diagnostika ukazuje čas čtení („čtečka … ms“). Modely (assets/ocr) nejsou v gitu,
+  bez nich čte ML Kit jako dřív. Nová závislost ONNX Runtime (MIT) – před vydáním doplnit licence.
 - Telefon: ⚙ Nastavení → Vzhled titulků na televizi: velikost textu (jen písmo, šířka rámečku zůstává
   podle hlavní obrazovky), pozadí 1 bez / 2 střední / 3 plné (jako dřív) a „Přizpůsobit pozadí textu“
   (delší text se neusekne, pozadí se zvětší). Velikost textu jde v titulku, takže funguje se všemi televizemi;

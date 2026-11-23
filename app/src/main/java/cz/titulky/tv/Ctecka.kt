@@ -126,15 +126,45 @@ class Ctecka {
             }
         recognizer.process(InputImage.fromBitmap(vstup, 0))
             .addOnSuccessListener { vysledek ->
-                nesmysl = false
-                val kusy = vysledek.textBlocks.flatMapIndexed { blok, b ->
+                val kusyMl = vysledek.textBlocks.flatMapIndexed { blok, b ->
                     b.lines.mapNotNull { l -> l.boundingBox?.let {
                         OcrKus(l.text.trim(), it.left, it.top, it.right, it.bottom, blok)
                     } }
                 }
+                // ⚙ Nastavení → Výkonné → Typ čtečky: ML Kit najde řádky, PP-OCRv6 je přečte znovu
+                val pp = PpOcrVolba.aktivni
+                if (pp == null || kusyMl.isEmpty()) {
+                    zpracujTitulek(kusyMl, obraz, hotovo, pasmaNapovedy, "")
+                    return@addOnSuccessListener
+                }
+                // výřezy hned (snímek se může přepsat dalším), čtení na vlastním vlákně
+                val vyrezy = kusyMl.map { k -> PpOcr.vyrez(obraz, k.left, k.top, k.right, k.bottom) }
+                ppVlakno.execute {
+                    val t0 = android.os.SystemClock.elapsedRealtime()
+                    var prectenych = 0
+                    val kusy = kusyMl.mapIndexed { n, k ->
+                        val text = vyrezy[n]?.let { v -> pp.precti(v).also { v.recycle() } }?.trim()
+                        if (text.isNullOrBlank()) k else { prectenych++; k.copy(text = text) }
+                    }
+                    val info = " | čtečka ${pp.nazev}: ${android.os.SystemClock.elapsedRealtime() - t0} ms, $prectenych/${kusy.size} ř."
+                    PpOcrVolba.posledni = info
+                    hlavniVlakno.post { zpracujTitulek(kusy, obraz, hotovo, pasmaNapovedy, info) }
+                }
+            }
+            .addOnFailureListener { chyba(it.message ?: "Neznámá chyba") }
+    }
+
+    private val hlavniVlakno = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Vlákno pro PP-OCRv6 (aby čtení nebrzdilo ML Kit ani hlavní vlákno). */
+    private val ppVlakno by lazy { java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ctecka-pp") } }
+
+    /** Zbytek čtení titulku (výběr řádků, nápověda, jazyk) – stejný pro ML Kit i PP-OCRv6. */
+    private fun zpracujTitulek(kusy: List<OcrKus>, obraz: Bitmap, hotovo: (Titulek) -> Unit,
+                               pasmaNapovedy: List<IntRange>, ppInfo: String) {
+                nesmysl = false
                 var hotoveRadky = VyberTitulku.radky(kusy, obraz.width, ::doplnJmeno)
                 val seskupenych = hotoveRadky.size
-                fun pocty(vybranych: Int) = "OCR řádky (surové/seskupené/po filtrech/vybrané): ${kusy.size}/$seskupenych/${hotoveRadky.size}/$vybranych"
+                fun pocty(vybranych: Int) = "OCR řádky (surové/seskupené/po filtrech/vybrané): ${kusy.size}/$seskupenych/${hotoveRadky.size}/$vybranych$ppInfo"
 
                 // spodní nápověda / úkol mise: nejspodnější řádek, který je nápověda k ovládání,
                 // nebo nekončí tečkou a je oddělený mezerou od řádků nad ním
@@ -166,7 +196,7 @@ class Ctecka {
                 val napovedaBox = napovedaRadek?.let { Rect(it.left, it.top, it.right, it.bottom) }
 
                 if (hotoveRadky.isEmpty()) {
-                    if (napovedaText == null) { diagnostika = pocty(0); hotovo(Titulek.NIC); return@addOnSuccessListener }
+                    if (napovedaText == null) { diagnostika = pocty(0); hotovo(Titulek.NIC); return }
                     jazyk.identifyLanguage(napovedaText)
                         .addOnSuccessListener { kod ->
                             diagnostika = "${pocty(0)} | nápověda jazyk=$kod | $napovedaText"
@@ -174,7 +204,7 @@ class Ctecka {
                             hotovo(if (kod == "en" || (kod != "cs" && kod != "sk" && kod != cilovyJazyk && bezDiakritiky && anglickeSlovo(napovedaText))) Titulek(emptyList(), null, 0, emptyList(), vycisti(napovedaText), napovedaBox) else Titulek.NIC)
                         }
                         .addOnFailureListener { hotovo(Titulek.NIC) }
-                    return@addOnSuccessListener
+                    return
                 }
 
                 // úkol mise pod dialogem ("Catch up to Micah") nekončí tečkou, dialog nad ním ano
@@ -201,7 +231,7 @@ class Ctecka {
                 // sloupec krátkých řádků (1–2 slova) = menu, ne titulek
                 if (vybrane.size >= 3 && vybrane.count { VyberTitulku.pocetSlov(it.text) <= 2 } >= vybrane.size - 1) {
                     diagnostika = "${pocty(vybrane.size)} | menu (sloupec krátkých řádků) | " + vybrane.joinToString(" / ") { it.text }
-                    hotovo(Titulek.NIC); return@addOnSuccessListener
+                    hotovo(Titulek.NIC); return
                 }
                 val box = Rect(
                     vybrane.minOf { it.left }, vybrane.minOf { it.top },
@@ -215,7 +245,7 @@ class Ctecka {
                 if (jeNesmysl(bezJmen)) {
                     nesmysl = true
                     diagnostika = "${pocty(vybrane.size)} | [rozmazané – čtu znovu: " + repliky.joinToString(" / ") + "]"
-                    hotovo(Titulek.NIC); return@addOnSuccessListener
+                    hotovo(Titulek.NIC); return
                 }
                 jazyk.identifyLanguage(bezJmen)
                     .addOnSuccessListener { kod ->
@@ -229,8 +259,6 @@ class Ctecka {
                         else hotovo(Titulek.NIC) // čeština, jiný jazyk nebo nejistota → nepřekládat
                     }
                     .addOnFailureListener { hotovo(Titulek.NIC) }
-            }
-            .addOnFailureListener { chyba(it.message ?: "Neznámá chyba") }
     }
 
     /** Jména postav, která už jsme viděli s dvojtečkou ("Doktor Paradox:") – pamatují se do restartu. */
