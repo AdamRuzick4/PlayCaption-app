@@ -6,6 +6,9 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Telefon: výběry v ⚙ Nastavení (Čtení titulků, Typ čtečky, Pozadí titulků) se otevírají zvlášť, ťuk jen označí,
+  „Uložit nastavení“ použije a vrátí do Nastavení. Pozadí titulků má ilustrační náhled. „Kam překlad voleb“
+  (automaticky / ručně, červený rámeček) je zpět jen na hlavní obrazovce.
 - Telefon (test): ⚙ Nastavení → Čtení titulků → Výkonné (blesková animace „Režim výkonu aktivní“) odemkne
   „⚡ Typ čtečky“: ML Kit / PP-OCRv6 Tiny / PP-OCRv6 Small. ML Kit dál najde řádky, PP-OCRv6 je přečte;
   přepnout jde během hry. Diagnostika ukazuje čas čtení („čtečka … ms“). Modely (assets/ocr) nejsou v gitu,

@@ -733,10 +733,29 @@ class TelefonActivity : Activity() {
             Propojeni.Vysilac.nastavPismoVoleb(Volby.pismoProcent / 100f)
         })
 
-        // ---- kam překlad voleb (ručně): červený rámeček v mini televizi + jeho šířka.
-        // Přepínač Automaticky / Ručně je v ⚙ Nastavení.
+        // ---- kam překlad voleb: automaticky (vedle žlutého) / ručně (červený rámeček) + jeho šířka
+        if (Volby.zapnuto) {
+            obal.addView(TextView(this).apply {
+                text = if (Volby.vystupRucne) t("vystupRucne") else t("vystupAuto")
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(if (Volby.vystupRucne) Color.BLACK else Volby.CERVENA)
+                background = GradientDrawable().apply {
+                    cornerRadius = 999f
+                    if (Volby.vystupRucne) setColor(Volby.CERVENA) else { setColor(Color.TRANSPARENT); setStroke(dp(2), Volby.CERVENA) }
+                }
+                setPadding(dp(16), dp(10), dp(16), dp(10))
+                setOnClickListener {
+                    Volby.vystupRucne = !Volby.vystupRucne
+                    if (Volby.vystupRucne) { ulozAPosliVystup(); ui.removeCallbacks(konecUprav); ui.postDelayed(konecUprav, 3000) }
+                    else { Volby.uloz(this@TelefonActivity); Propojeni.Vysilac.nastavVystupVoleb(null, ukazat = false) }
+                    obnovUpravy()
+                }
+            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(14) })
+            sedaNapoveda(if (Volby.vystupRucne) t("vystupNap") else t("vystupNapAuto"))
+        }
         if (Volby.zapnuto && Volby.vystupRucne) {
-            sedaNapoveda(t("vystupNap"))
             if (!Volby.zamceno) {
                 posuvnik(t("vystupSirka"), 15, 90, { ((Volby.vystup[2] - Volby.vystup[0]) * 100).toInt() }, { sirka ->
                     val c = Volby.vystup.copyOf()
@@ -900,43 +919,14 @@ class TelefonActivity : Activity() {
                 }
             })
         })
-        // pozadí titulků: 1 bez pozadí / 2 střední / 3 plné (jako dřív)
-        radek("Pozadí titulků", "1 = bez pozadí, 2 = poloprůhledné, 3 = plné černé (jako dřív)", null)
-        val tlacitkaPozadi = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            setPadding(dp(18), 0, dp(18), dp(10))
+        // pozadí titulků: výběr s náhledem (1 bez pozadí / 2 střední / 3 plné jako dřív)
+        val hodnotaPozadi = TextView(this).apply {
+            textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.parseColor("#3CFF6E"))
+            text = when (VzhledTitulku.pozadi) { 1 -> "Bez pozadí ›"; 2 -> "Střední ›"; else -> "Plné ›" }
         }
-        val volbyPozadi = listOf(1 to "1 · Bez", 2 to "2 · Střední", 3 to "3 · Plné")
-        fun obnovPozadi() {
-            for (i in 0 until tlacitkaPozadi.childCount) {
-                val b = tlacitkaPozadi.getChildAt(i) as TextView
-                val vybrano = volbyPozadi[i].first == VzhledTitulku.pozadi
-                b.setTextColor(if (vybrano) Color.BLACK else Color.WHITE)
-                b.background = GradientDrawable().apply {
-                    cornerRadius = dp(10).toFloat()
-                    if (vybrano) setColor(Color.parseColor("#3CFF6E"))
-                    else { setColor(Color.parseColor("#1F1F26")); setStroke(dp(1), Color.parseColor("#4A4A55")) }
-                }
-            }
+        radek("Pozadí titulků", "Jak vypadá podklad pod českými titulky na televizi", hodnotaPozadi) {
+            vyberPozadi { znovu() }
         }
-        volbyPozadi.forEachIndexed { i, (cislo, nazev) ->
-            tlacitkaPozadi.addView(TextView(this).apply {
-                text = nazev; textSize = 14f; typeface = Typeface.DEFAULT_BOLD
-                gravity = Gravity.CENTER
-                setPadding(0, dp(10), 0, dp(10))
-                contentDescription = "Pozadí titulků $nazev"
-                setOnClickListener {
-                    VzhledTitulku.pozadi = cislo
-                    VzhledTitulku.uloz(this@TelefonActivity)
-                    Propojeni.Vysilac.nastavVzhled()
-                    obnovPozadi()
-                }
-            }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
-                if (i > 0) leftMargin = dp(8)
-            })
-        }
-        obnovPozadi()
-        obsah.addView(tlacitkaPozadi)
         radek("Přizpůsobit pozadí textu", "Když se delší text nevejde, pozadí se zvětší a ukáže ho celý.",
             prepinac(VzhledTitulku.prizpusobit) { ano ->
                 VzhledTitulku.prizpusobit = ano
@@ -957,22 +947,6 @@ class TelefonActivity : Activity() {
                     android.widget.Toast.LENGTH_LONG).show()
             })
 
-        // ---- Volby a text (žlutý rámeček)
-        sekce("Volby odpovědí")
-        if (!Volby.zapnuto) {
-            radek("Volby odpovědí jsou vypnuté", "Zapni je na hlavní obrazovce (žluté tlačítko), pak se tu dají nastavit.", null)
-        } else {
-            lateinit var popisVystupu: TextView
-            popisVystupu = radek("Kam překlad voleb ručně",
-                if (Volby.vystupRucne) t("vystupNap") else t("vystupNapAuto"),
-                prepinac(Volby.vystupRucne) { ano ->
-                    Volby.vystupRucne = ano
-                    popisVystupu.text = if (ano) t("vystupNap") else t("vystupNapAuto")
-                    if (ano) ulozAPosliVystup()
-                    else { Volby.uloz(this@TelefonActivity); Propojeni.Vysilac.nastavVystupVoleb(null, ukazat = false) }
-                })
-        }
-
         dlg.setContentView(android.widget.ScrollView(this).apply {
             setBackgroundColor(Color.parseColor("#111114"))
             addView(obsah)
@@ -985,12 +959,17 @@ class TelefonActivity : Activity() {
     private class VolbaDialogu(val klic: String?, val nazev: String, val popis: String,
                                val stitek: String? = null, val stitekBarva: Int = 0)
 
-    /** Dialog s výběrem jedné možnosti (Čtení titulků, Typ čtečky). */
+    /**
+     * Výběr jedné možnosti (Čtení titulků, Typ čtečky, Pozadí titulků): ťuk jen označí,
+     * [nahled] ukáže pod volbami, jak to bude vypadat, a „Uložit nastavení“ volbu použije
+     * a vrátí do ⚙ Nastavení.
+     */
     private fun dialogVyberu(nadpis: String, aktualni: String?, volby: List<VolbaDialogu>, poznamka: String,
-                             vybrano: (String) -> Unit) {
+                             nahled: ((String, FrameLayout) -> Unit)? = null, ulozit: (String) -> Unit) {
         val dlg = android.app.Dialog(this)
         val zelena = Color.parseColor("#3CFF6E")
         val oranzova = Color.parseColor("#FF9F1C")
+        var vybrany = aktualni
         val obal = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(16), dp(16), dp(16), dp(12))
@@ -1000,25 +979,30 @@ class TelefonActivity : Activity() {
             text = nadpis; textSize = 21f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE)
             setPadding(dp(2), 0, 0, dp(6))
         })
+        val polozky = mutableListOf<Triple<VolbaDialogu, LinearLayout, TextView>>()
+        val nahledPlocha = FrameLayout(this)
+        fun prekresli() {
+            for ((v, karta, nazev) in polozky) {
+                val oznacena = v.klic == vybrany
+                (karta.background as GradientDrawable).setStroke(dp(2), if (oznacena) zelena else Color.TRANSPARENT)
+                nazev.text = (if (oznacena) "● " else "○ ") + v.nazev
+                nazev.setTextColor(if (oznacena) zelena else Color.WHITE)
+            }
+            nahledPlocha.removeAllViews()
+            vybrany?.let { k -> nahled?.invoke(k, nahledPlocha) }
+        }
         for (v in volby) {
-            val jeVybrano = v.klic == aktualni
             val dostupne = v.klic != null
-            obal.addView(LinearLayout(this).apply {
+            val nazev = TextView(this).apply { textSize = 17f; typeface = Typeface.DEFAULT_BOLD }
+            val karta = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(14), dp(12), dp(14), dp(12))
                 alpha = if (dostupne) 1f else 0.4f
-                background = GradientDrawable().apply {
-                    setColor(Color.parseColor("#1F1F26")); cornerRadius = dp(14).toFloat()
-                    if (jeVybrano) setStroke(dp(2), zelena)
-                }
+                background = GradientDrawable().apply { setColor(Color.parseColor("#1F1F26")); cornerRadius = dp(14).toFloat() }
                 addView(LinearLayout(this@TelefonActivity).apply {
                     orientation = LinearLayout.HORIZONTAL
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(TextView(this@TelefonActivity).apply {
-                        text = (if (jeVybrano) "● " else "○ ") + v.nazev
-                        textSize = 17f; typeface = Typeface.DEFAULT_BOLD
-                        setTextColor(if (jeVybrano) zelena else Color.WHITE)
-                    })
+                    addView(nazev)
                     if (v.stitek != null) addView(TextView(this@TelefonActivity).apply {
                         text = v.stitek; textSize = 11f; typeface = Typeface.DEFAULT_BOLD
                         setTextColor(if (v.stitekBarva == oranzova || v.stitekBarva == zelena) Color.BLACK else Color.parseColor("#DDDDDD"))
@@ -1030,20 +1014,62 @@ class TelefonActivity : Activity() {
                 addView(TextView(this@TelefonActivity).apply {
                     text = v.popis; textSize = 13.5f; setTextColor(Color.parseColor("#B6B6C2")); setPadding(0, dp(4), 0, 0)
                 })
-                if (dostupne) setOnClickListener {
-                    dlg.dismiss()
-                    vybrano(v.klic!!)
-                }
-            }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                if (dostupne) setOnClickListener { vybrany = v.klic; prekresli() }
+            }
+            polozky += Triple(v, karta, nazev)
+            obal.addView(karta, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
                 .apply { topMargin = dp(10) })
         }
+        if (nahled != null) obal.addView(nahledPlocha, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(120))
+            .apply { topMargin = dp(12) })
+        obal.addView(TextView(this).apply {
+            text = "Uložit nastavení"; textSize = 16f; typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER; setTextColor(Color.BLACK)
+            background = GradientDrawable().apply { setColor(zelena); cornerRadius = dp(12).toFloat() }
+            setPadding(0, dp(12), 0, dp(12))
+            setOnClickListener {
+                dlg.dismiss()
+                vybrany?.let { if (it != aktualni) ulozit(it) }
+            }
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(14) })
         obal.addView(TextView(this).apply {
             text = poznamka; textSize = 12f; setTextColor(Color.parseColor("#9A9AA6"))
-            gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0)
+            gravity = Gravity.CENTER; setPadding(0, dp(8), 0, 0)
         })
-        dlg.setContentView(obal)
+        prekresli()
+        dlg.setContentView(android.widget.ScrollView(this).apply { addView(obal) })
         dlg.window?.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(Color.TRANSPARENT))
         dlg.show()
+    }
+
+    /** Pozadí titulků na televizi s malým náhledem (herní obraz + ukázkový titulek). */
+    private fun vyberPozadi(hotovo: () -> Unit) {
+        dialogVyberu("Pozadí titulků", VzhledTitulku.pozadi.toString(), listOf(
+            VolbaDialogu("1", "Bez pozadí", "Jen písmo se stínem, hra je vidět celá."),
+            VolbaDialogu("2", "Střední", "Poloprůhledný podklad – čitelné i na světlé scéně."),
+            VolbaDialogu("3", "Plné", "Černý podklad jako dosud, nejlépe čitelné.")
+        ), "Náhled je jen ilustrační", nahled = { klic, plocha ->
+            plocha.background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(
+                Color.parseColor("#7FB6E6"), Color.parseColor("#CFE3F0"), Color.parseColor("#E9D7B0"), Color.parseColor("#C9A874")
+            )).apply { cornerRadius = dp(10).toFloat() }
+            plocha.addView(TextView(this).apply {
+                text = "Jasone, tohle není dobrý nápad."
+                textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                setPadding(dp(12), dp(6), dp(12), dp(6))
+                when (klic) {
+                    "1" -> setShadowLayer(8f, 2f, 2f, Color.BLACK)
+                    "2" -> { setBackgroundColor(0x99000000.toInt()); setShadowLayer(6f, 0f, 0f, Color.BLACK) }
+                    else -> setBackgroundColor(Color.BLACK)
+                }
+            }, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply { bottomMargin = dp(12) })
+        }) { klic ->
+            VzhledTitulku.pozadi = klic.toInt()
+            VzhledTitulku.uloz(this)
+            Propojeni.Vysilac.nastavVzhled()
+            hotovo()
+        }
     }
 
     /** Výběr režimu čtení: Úsporné / Vyvážené (DOPORUČENO) / Výkonné (odemkne Typ čtečky). */
@@ -1055,7 +1081,7 @@ class TelefonActivity : Activity() {
                 "DOPORUČENO", Color.parseColor("#FF9F1C")),
             VolbaDialogu("vykonne", "Výkonné", "Odemkne výběr čtečky (PP-OCRv6). Náročné na výkon.",
                 "⚡ TEST", Color.parseColor("#3CFF6E"))
-        ), "Změna platí hned") { klic ->
+        ), "Platí hned po uložení") { klic ->
             prefsObraz.edit().putString(RemotePlayService.KLIC_REZIM_CTENI, klic).apply()
             PpOcrVolba.obnov(this)
             hotovo()
