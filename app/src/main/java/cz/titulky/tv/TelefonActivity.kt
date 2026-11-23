@@ -923,20 +923,37 @@ class TelefonActivity : Activity() {
         // po změně Nastavení znovu otevřít (Výkon přidá/ubere řádek Typ čtečky)
         fun znovu() { dlg.dismiss(); ukazNastaveni() }
         val popisCteni = radek("Čtení titulků", "Nastavení typu čtečky", tlacitkoCteni) { vyberCteni { znovu() } }
-        // dioda pod popisem: zelená = Výkon jde zapnout, červená = Výkon běží
-        run {
-            val barva = if (vykon) cervenaZ else zelenaZ
-            val sb = android.text.SpannableStringBuilder("Nastavení typu čtečky\n")
+        // dioda pod popisem: zelená = Výkon jde zapnout / čtečka běží, oranžová = načítá, červená = nejede
+        val oranzovaZ = Color.parseColor("#FFB020")
+        fun barevne(zaklad: String, dioda: String, barva: Int): CharSequence {
+            val sb = android.text.SpannableStringBuilder(zaklad)
             val od = sb.length
-            sb.append(if (vykon) "●  ⚡ Režim výkonu aktivní" else "●  ⚡ Režim výkonu dostupný")
+            sb.append(dioda)
             sb.setSpan(android.text.style.ForegroundColorSpan(barva), od, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             sb.setSpan(android.text.style.StyleSpan(Typeface.BOLD), od, sb.length, android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            popisCteni.text = sb
+            return sb
         }
+        if (!vykon) popisCteni.text = barevne("Nastavení typu čtečky\n", "●  ⚡ Režim výkonu dostupný", zelenaZ)
         if (vykon) {
             val typ = prefsObraz.getString(PpOcrVolba.KLIC, PpOcrVolba.VYCHOZI) ?: PpOcrVolba.VYCHOZI
-            radek("⚡ Typ čtečky", PpOcrVolba.stav.ifBlank { "PP-OCRv6: Tiny (rychlejší) → Small (přesnější)" },
+            val popisTypu = radek("⚡ Typ čtečky", "PP-OCRv6: Tiny (rychlejší) → Small (přesnější)",
                 pilulka(if (typ == "tiny") "Tiny ▾" else "Small ▾", cervenaZ, Color.WHITE, null)) { vyberCtecky { znovu() } }
+            // živý stav čtečky (načítání trvá chvíli): obnovuje se, dokud je Nastavení otevřené
+            val stavCtecky = object : Runnable {
+                override fun run() {
+                    if (!dlg.isShowing) return
+                    val stav = PpOcrVolba.stav
+                    val (barva, dioda) = when {
+                        PpOcrVolba.aktivni != null -> zelenaZ to "●  ⚡ Režim výkonu aktivní – čtečka běží"
+                        stav.contains("načítám") || stav.isBlank() -> oranzovaZ to "◌  ⚡ Načítám čtečku…"
+                        else -> cervenaZ to "●  Čtečka nejede – čte ML Kit"
+                    }
+                    popisCteni.text = barevne("Nastavení typu čtečky\n", dioda, barva)
+                    popisTypu.text = barevne("", stav.ifBlank { "čtečka: načítám…" }, barva)
+                    ui.postDelayed(this, 500)
+                }
+            }
+            stavCtecky.run()
         }
         radek("Vyšší snímání obrazu (1080p)", "Ostřejší malé písmo. Platí od dalšího připojení k PS5.",
             prepinac(prefsObraz.getBoolean(RemotePlayService.KLIC_1080P, false)) { ano ->
