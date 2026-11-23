@@ -75,13 +75,16 @@ object Propojeni {
         context: Context,
         private val priTitulku: (String, Long, String, FloatArray?, IntArray?) -> Unit,
         /** (české volby, která je vybraná (-1 = nevíme), oblast voleb, rámeček: 0 = ne, 1 = chvíli, 2 = trvale) */
-        private val priVolbach: ((List<String>, Int, FloatArray, Int) -> Unit)? = null,
+        /** volby, vybraná, oblast voleb, rámeček (0/1/2), kam překlad (null = automaticky vedle voleb) */
+        private val priVolbach: ((List<String>, Int, FloatArray, Int, FloatArray?, Float) -> Unit)? = null,
         /** (oblast titulků, ukázat modrý rámeček) */
         private val priOblasti: ((FloatArray, Boolean) -> Unit)? = null,
         /** Kód pro převzetí spárování telefonem – ukázat na televizi ("" = schovat). */
         private val priKoduSparovani: ((String) -> Unit)? = null,
         /** ACK až po zpracování překryvem, ne pouhým přijetím datagramu. */
-        private val priPribehu: ((PribehProtokol.Titulek, (String) -> Unit) -> Unit)? = null
+        private val priPribehu: ((PribehProtokol.Titulek, (String) -> Unit) -> Unit)? = null,
+        /** Změnil se vzhled titulků (pozadí / přizpůsobení) – uložený ve [VzhledTitulku]. */
+        private val priVzhledu: (() -> Unit)? = null
     ) {
         @Volatile private var bezi = true
         private val c = context.applicationContext
@@ -203,6 +206,11 @@ object Propojeni {
                             runCatching { sparovani(s, p, casti) }
                             continue
                         }
+                        if (casti.size >= 3 && casti[0] == VzhledTitulku.ZPRAVA) {
+                            posledniZprava = System.currentTimeMillis()
+                            if (VzhledTitulku.prijmi(casti)) priVzhledu?.invoke()
+                            continue
+                        }
                         if (casti.size >= 6 && casti[0] == OBLAST) {
                             posledniZprava = System.currentTimeMillis()
                             runCatching {
@@ -220,7 +228,14 @@ object Propojeni {
                                 val oblast = floatArrayOf(casti[3].toFloat(), casti[4].toFloat(), casti[5].toFloat(), casti[6].toFloat())
                                 val text = odEscapuj(casti[8])
                                 val seznam = if (text.isBlank()) emptyList() else text.split("\n")
-                                priVolbach?.invoke(seznam, casti[7].toIntOrNull() ?: -1, oblast, casti[2].toIntOrNull() ?: 0)
+                                // volitelné pole za textem (starší telefon ho neposílá): kam ukázat překlad
+                                val vystup = if (casti.size >= 14 && casti[9].trim() == "1") runCatching {
+                                    floatArrayOf(casti[10].toFloat(), casti[11].toFloat(), casti[12].toFloat(), casti[13].toFloat())
+                                        .takeIf { v -> v.all { it in 0f..1f } && v[2] > v[0] && v[3] > v[1] }
+                                }.getOrNull() else null
+                                // pole 14: velikost písma voleb (1 = dřívější); starší telefon ho neposílá
+                                val pismo = casti.getOrNull(14)?.trim()?.toFloatOrNull()?.takeIf { it in 0.3f..2f } ?: 1f
+                                priVolbach?.invoke(seznam, casti[7].toIntOrNull() ?: -1, oblast, casti[2].toIntOrNull() ?: 0, vystup, pismo)
                             }
                             continue
                         }
@@ -358,7 +373,16 @@ object Propojeni {
         private val prenos = StavPrenosu()
         internal val stavPrenosu get() = prenos.stav
         @Volatile var pribehRidi = false
-        fun rozvrhPribehu() = synchronized(zamek) { rozvrh?.copyOf() ?: floatArrayOf(0.5f, 0.91f, 0.8f, 1f) }
+        fun rozvrhPribehu() = synchronized(zamek) {
+            (rozvrh?.copyOf() ?: floatArrayOf(0.5f, 0.91f, 0.8f, 1f)).also { it[3] = VzhledTitulku.pismoProTv(it[3]) }
+        }
+
+        /** ⚙ Nastavení → Vzhled titulků změněn: velikost textu jde v titulku, pozadí zprávou PCZ1. */
+        fun nastavVzhled() {
+            synchronized(zamek) { cislo++ }
+            posliTed()
+            posliData { VzhledTitulku.zprava().toByteArray(Charsets.UTF_8) }
+        }
         fun aktivniVolby() = synchronized(zamek) { vybrana != -2 && volbyText.isNotBlank() }
         @Volatile var cilIp: String? = null
             private set
@@ -381,6 +405,15 @@ object Propojeni {
         @Volatile private var vybrana = -1
         @Volatile private var oblastVoleb = floatArrayOf(0.55f, 0.45f, 0.95f, 0.8f)
         @Volatile private var volbyUpravaDo = 0L
+        /** Červený rámeček „kam překlad“ (null = automaticky vedle voleb). */
+        @Volatile private var vystupVoleb: FloatArray? = null
+        /** Velikost písma překladu voleb na TV (1 = dřívější velikost). */
+        @Volatile private var pismoVoleb = Volby.VYCHOZI_PISMO / 100f
+
+        fun nastavPismoVoleb(nasobek: Float) {
+            synchronized(zamek) { pismoVoleb = nasobek; cisloVoleb++ }
+            posliData { zpravaVoleb() }
+        }
         /** Rámeček voleb ukazovat na televizi pořád (tlačítko v telefonu), ne jen při posouvání. */
         @Volatile var trvaleOblast = false
         @Volatile private var ukazkaText = ""
@@ -432,10 +465,23 @@ object Propojeni {
             posliData { zpravaVoleb() }
         }
 
+        /** Kam ukázat překlad voleb na televizi (null = automaticky); [ukazat] = červený rámeček na TV při posouvání. */
+        fun nastavVystupVoleb(o: FloatArray?, ukazat: Boolean = true) {
+            synchronized(zamek) {
+                vystupVoleb = o?.copyOf()
+                volbyUpravaDo = if (ukazat) System.currentTimeMillis() + 8_000 else 0L
+                cisloVoleb++
+            }
+            posliData { zpravaVoleb() }
+        }
+
         private fun zpravaVoleb(): ByteArray = synchronized(zamek) {
             val o = oblastVoleb
             val ramecek = if (trvaleOblast) 2 else if (System.currentTimeMillis() < volbyUpravaDo) 1 else 0
-            "$VOLBY\t$cisloVoleb\t$ramecek\t${o[0]}\t${o[1]}\t${o[2]}\t${o[3]}\t$vybrana\t${escapuj(volbyText)}".toByteArray(Charsets.UTF_8)
+            // pole 9–13 za textem: kam překlad (1 + rámeček / 0 = automaticky); starší přijímače je ignorují
+            val v = vystupVoleb
+            val vystup = if (v != null) "1\t${v[0]}\t${v[1]}\t${v[2]}\t${v[3]}" else "0\t0\t0\t0\t0"
+            "$VOLBY\t$cisloVoleb\t$ramecek\t${o[0]}\t${o[1]}\t${o[2]}\t${o[3]}\t$vybrana\t${escapuj(volbyText)}\t$vystup\t$pismoVoleb".toByteArray(Charsets.UTF_8)
         }
 
         /** Do kdy právě upravujeme polohu (televize do té doby ukazuje zelený rámeček). */
@@ -500,7 +546,8 @@ object Propojeni {
         private fun zprava(): ByteArray = synchronized(zamek) {
             val r = rozvrh
             val uprava = if (System.currentTimeMillis() < upravaDo) 1 else 0
-            val konec = if (r != null && r.size == 4) "\t${r[0]}\t${r[1]}\t${r[2]}\t${r[3]}\t$uprava" else ""
+            // písmo = „Písmo“ zeleného boxu × velikost textu z ⚙ Nastavení (šířka boxu se nemění)
+            val konec = if (r != null && r.size == 4) "\t${r[0]}\t${r[1]}\t${r[2]}\t${VzhledTitulku.pismoProTv(r[3])}\t$uprava" else ""
             // barvy jmen až úplně na konec se značkou "B:" – starší televize je přeskočí
             val b = barvy
             val sBarvami = if (b != null && b.any { it != 0 }) "\tB:" + b.joinToString(",") else ""
@@ -543,6 +590,9 @@ object Propojeni {
                                         val data = zprava()
                                         s.send(DatagramPacket(data, data.size, kam, PORT_TITULKY))
                                     }
+                                    // vzhled titulků (pozadí, přizpůsobení) – malá zpráva, i v příběhu
+                                    val z = VzhledTitulku.zprava().toByteArray(Charsets.UTF_8)
+                                    s.send(DatagramPacket(z, z.size, kam, PORT_TITULKY))
                                     if (cisloVoleb > 0) {
                                         val v = zpravaVoleb()
                                         s.send(DatagramPacket(v, v.size, kam, PORT_TITULKY))

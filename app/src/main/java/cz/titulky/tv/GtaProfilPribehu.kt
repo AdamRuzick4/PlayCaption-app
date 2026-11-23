@@ -1,6 +1,6 @@
 package cz.titulky.tv
 
-/** Lokální české ekvivalenty celých výrazů. null ponechá repliku zvolenému překladači. */
+/** Víceznačné repliky podle předchozích replik (Příběhový režim). null ponechá repliku zvolenému překladači. */
 internal object GtaProfilPribehu {
     private val mezery = Regex("\\s+")
     private val smena = Regex("\\b(?:(?:my|your|our|the|night|day|work) shift|shift (?:starts|ends)|overtime|timesheet|clocked in)\\b", RegexOption.IGNORE_CASE)
@@ -15,23 +15,8 @@ internal object GtaProfilPribehu {
         val text = veta.trim().lowercase().replace('’', '\'').replace(mezery, " ")
         val jadro = text.trimEnd('!').removeSuffix(".")
         val preklad = when (jadro) {
-            "the po-po", "five-o" -> "Fízlové"
-            "the po-po are here", "five-o is here" -> "Jsou tu fízlové"
-            "he's packing heat", "she's packing heat" -> "Má u sebe bouchačku"
-            "let's bounce" -> "Padáme"
-            "hell yeah" -> "Kurva jo"
-            "i got busted" -> "Sebrali mě"
-            "i was there", "i'm ready" -> {
-                val zena = when (mluvci?.lowercase()) {
-                    "lucia", "lucia caminos" -> true
-                    "jason", "jason duval" -> false
-                    else -> return null
-                }
-                when (jadro) {
-                    "i was there" -> if (zena) "Byla jsem tam" else "Byl jsem tam"
-                    else -> if (zena) "Jsem připravená" else "Jsem připravený"
-                }
-            }
+            // Jednoznačné fráze a nadávky jsou v assets/gtafans (GtaCestina.prima, oba režimy);
+            // rod mluvčího řeší po překladu PostavyHry + RodATykani. Tady zůstává jen význam podle předchozích replik.
             "i'm on the clock", "we're on the clock" -> {
                 val jednaOsoba = jadro == "i'm on the clock"
                 podleKontextu(kontext, smena, if (jednaOsoba) "Mám směnu" else "Máme směnu",

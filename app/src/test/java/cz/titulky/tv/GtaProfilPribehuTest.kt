@@ -14,23 +14,12 @@ class GtaProfilPribehuTest {
         assertFalse(GtaProfilPribehu.aktivni(pribeh = true, zapnuto = true, cil = "sk"))
     }
 
-    @Test fun slangPatriJenCeleReplice() {
-        assertEquals("Má u sebe bouchačku.", preloz("HE’S  PACKING HEAT."))
-        assertEquals("Kurva jo!", preloz("Hell yeah!"))
-        assertEquals("Padáme!", preloz("Let's bounce!"))
-        assertNull(preloz("She's not packing heat."))
-        assertNull(preloz("He's packing heat?"))
-        assertNull(preloz("Let's bounce the ball."))
+    @Test fun jednoznacneFrazeARodUzNejsouVProfilu() {
+        // „Hell yeah“, „Let's bounce“… jsou v assets/gtafans (GtaCestinaTest), rod mluvčího v RodATykani
+        assertNull(preloz("Hell yeah!"))
+        assertNull(preloz("Let's bounce!"))
+        assertNull(preloz("I was there.", "Lucia Caminos"))
         assertNull(preloz("Tell me more."))
-    }
-
-    @Test fun rodUrciJenJmenovkaAktualniRepliky() {
-        val historie = "Lucia: I'm ready."
-        assertEquals("Byla jsem tam.", preloz("I was there.", "Lucia Caminos"))
-        assertEquals("Byl jsem tam.", preloz("I was there.", "JASON", historie))
-        assertNull(preloz("I was there.", kontext = historie))
-        assertNull(preloz("I was there.", "Unknown", historie))
-        assertNull(preloz("Lucia, I was there."))
     }
 
     @Test fun priChybejicimNeboNejasnemVoditkuRozhodnePrekladac() {

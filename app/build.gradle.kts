@@ -46,6 +46,8 @@ dependencies {
     implementation("com.google.mlkit:translate:17.0.3")
     // Čtení textu z obrazu – zdarma, v televizi, bez stahování (Google ML Kit)
     implementation("com.google.mlkit:text-recognition:16.0.1")
+    // PP-OCRv6 (⚙ Nastavení → Výkonné → Typ čtečky); modely v assets/ocr, nejsou v repozitáři
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.22.0")
     // Rozpoznání jazyka – překládáme jen anglický text (zdarma, v televizi)
     implementation("com.google.mlkit:language-id:17.0.6")
     // QR kód pro přihlášení k PSN přes telefon

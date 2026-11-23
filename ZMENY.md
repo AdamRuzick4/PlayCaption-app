@@ -6,6 +6,12 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- **Integrace (#27, #53, #54, #56, #55, #57 + telefon-panel):** jedna vlastní knihovna překladů (SQLite) pro oba
+  režimy; tlačítko v ⚙ Nastavení → Překlad i v Co překládat ji sdílí a knihovna má vždy přednost (slang, rod ani
+  tykání ji nepřepisují). Jednoznačné fráze z profilu GTA přesunuté do assets/gtafans (platí i ve Standardním režimu,
+  kde se hraje GTA 6); profil GTA ve Story řeší jen význam podle předchozích replik, rod mluvčího PostavyHry + RodATykani.
+  Volba překladače pro Příběhový režim (Google / DeepL / offline) je v ⚙ Nastavení → Překlad. GTA Fans Čeština se
+  používá jen při překladu do češtiny.
 - Na telefonu a tabletu lze načíst vlastní JSON s poli `original` a `czech` přes Co překládat → Vlastní knihovna překladů. Nalezená replika má v českých dialozích přednost i před profilem GTA.
 
 - V českém Příběhovém režimu lze zapnout místní profil GTA pro slang, význam podle předchozích replik a rod u označeného mluvčího. Ostatní věty překládá zvolený překladač.
@@ -27,6 +33,85 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 - LG v nabídce zobrazuje stav příjmu i při odmítnutí prodloužení překryvu. Případná chyba přijímače zůstane čitelná také nad obrazem.
 
 - LG průvodce při návratu z dalších možností instalace zachová rozepsanou IP. Chybnou adresu označí přímo v poli, takže při opravě není potřeba znovu opisovat Passphrase.
+
+- Nadávky zůstávají sprosté (ověřeno živým Googlem): suck my dick → „Vykuř mi péro“, pussy → „sráč“ (Ty sráči!),
+  lil punk → „malej spratek“, my shit → „moje zasrané věci“, homie/my dude → „kámo“, five-0/po-po → „policajti“,
+  shawty → „kočka“, bitch ass motherfucker → „zasranej hajzl“, real/big ass X → „zasraná X“, got your back → „budu ti hlídat záda“,
+  „lose my shit“ → vyšilovat; asi 40 celých nadávek přímo česky (fuck off, go fuck yourself, piece of shit, who gives a fuck…)
+  a opravy doslovných chyb Googlu (vysát péro, Ty píchne, Sakra jo → Kurva jo, „, člověče“ → „, kámo“).
+- Titulky psané celé VELKÝMI (ve hře přes 3 400 replik) Google vracel nepřeložené („SUCK MY DICK!“). Před překladem se
+  převedou na běžný zápis; jména (JASON → Jason) a zkratky (WTF, VCPD, OG) zůstanou.
+- GTA Fans: další hovorové výrazy podle četnosti ve hře – this shit, my shit (věci), , dog (kámo), nice ride (kára),
+  fuck around, pissed, get your ass, chick, hell of a, kick your ass, the hood, got your back, real talk, 
+  „X ass“ zesílení, in this bitch, lil punk / punk, lil, španělské pendejo/cabrón/órale/vámonos; pořadí pravidel podle souboru.
+- Překlad: rychlý (doslovný) náhled až po 0,4 s čekání na Google (dřív 0,15 s) a jde vypnout
+  v ⚙ Nastavení → Překlad → Rychlý náhled překladu – titulek pak neproblikne nejdřív doslovně.
+- Chráněná jména: víceslovné názvy (Vice City) i VELKÝMI písmeny, jednoslovná jen přesně – „vice“, „boobies“
+  nebo „ambrosia“ v běžné větě se dál normálně přeloží.
+- Překlad: **Vlastní knihovna překladů** (⚙ Nastavení → Překlad → Načíst soubor). Uživatel si nahraje vlastní
+  JSON (original + czech, ostatní pole ignoruje); soubor zůstává jen v telefonu (files/vlastni_knihovna.tsv),
+  v aplikaci ani v gitu žádné texty nejsou. Celá replika se najde bez ohledu na velikost písmen, apostrofy,
+  interpunkci a herní značky (~sl~, [smích]); repliky po částech se uloží i po částech; zápor ani půlka věty
+  se neshodují. Nalezená replika jde rovnou, bez překladače a beze změn. Chybný soubor = chyba, předchozí zůstane.
+- Překlad: modul **GTA Fans Čeština** (assets/gtafans/cestina_gta.json + GtaCestina.kt, ⚙ Nastavení → Překlad).
+  ~130 výrazů slangu (drogy, peníze, zbraně, policie, násilí, lidé, hodnocení, akce, zkratky), ~80 krátkých
+  hlášek rovnou česky („Hell yeah!“ → „Kurva jo!“), pravidla tónu („as fuck“), opravy OCR a doslovných chyb
+  překladače. Ověřeno na textech hry jen jako analýza (bez textů v aplikaci); ~14 µs na větu.
+- Slovník slangu ověřený na textech ze hry (jen analýza, texty v aplikaci nejsou): „pussy“ podle souvislosti
+  (nadávka → srab, jinak „piča“), „Pussy Palace“ jako název, „sus“ a „big dog“ jen ve slangovém spojení,
+  slova se spojovníkem (Bae-Luxe) se nemění, nové výrazy: ayo, tweakin', zooted, hoe/ho, want smoke, beef,
+  that's fire, drip, got smoked/clapped, get this bread, fuck the pigs.
+- Telefon: posuvník „Délka“ i ve Standardním režimu (vlastní hodnota) – jak dlouho zůstane český titulek
+  po zmizení anglického (50–200 %). Příběhový má dál svou délku.
+- Překlad: slovník slangu + pojmy ze hry (smash 'n' grab, stick-up, marked bills, wheelman, feds, chopper);
+  chráněné názvy aplikací a míst GTA 6 (BuckMe, RydeMe, WAiNK, Snapmatic, Scooter Bros, Jack of Hearts, VCIA…).
+- Uvítání: místo odkazu na Facebook skupinu text, že stránka PlayCaption pro novinky a hlášení problémů se teprve připravuje.
+- Překlad: ⚙ Nastavení → „Tykání a rod postav“ (výchozí zapnuto). Vykání z Google se převede na tykání
+  („Máte to?“ → „Máš to?“) a podle jména před titulkem se opraví rod první osoby („Lucia: Byl jsem…“ →
+  „Byla jsem…“). Knihovna postav GTA 6 s rodem (celá jména, křestní jména, přezdívky).
+- Telefon: režim „Výkonné“ přejmenován na „⚡ Výkon“. V Nastavení tlačítko ZVOLIT (zelené Vyvážené / červený Výkon),
+  pod Čtením titulků dioda „Režim výkonu dostupný / aktivní“ (v testu svítí všem), popis „Nastavení typu čtečky“.
+- Telefon: ⚡ Výkonné čte vždy PP-OCRv6 (Typ čtečky jen Tiny / Small, výchozí Small); ML Kit v něm jen najde řádky.
+- Telefon: Čtení titulků jen Vyvážené (DOPORUČENO) a ⚡ Výkonné; Úsporné odebráno (telefony ho nepotřebují).
+- Telefon: výběry v ⚙ Nastavení (Čtení titulků, Typ čtečky, Pozadí titulků) se otevírají zvlášť, ťuk jen označí,
+  „Uložit nastavení“ použije a vrátí do Nastavení. Pozadí titulků má ilustrační náhled. „Kam překlad voleb“
+  (automaticky / ručně, červený rámeček) je zpět jen na hlavní obrazovce.
+- Telefon (test): ⚙ Nastavení → Čtení titulků → Výkonné (blesková animace „Režim výkonu aktivní“) odemkne
+  „⚡ Typ čtečky“: ML Kit / PP-OCRv6 Tiny / PP-OCRv6 Small. ML Kit dál najde řádky, PP-OCRv6 je přečte;
+  přepnout jde během hry. Diagnostika ukazuje čas čtení („čtečka … ms“). Modely (assets/ocr) nejsou v gitu,
+  bez nich čte ML Kit jako dřív. Nová závislost ONNX Runtime (MIT) – před vydáním doplnit licence.
+- Telefon: ⚙ Nastavení → Vzhled titulků na televizi: velikost textu (jen písmo, šířka rámečku zůstává
+  podle hlavní obrazovky), pozadí 1 bez / 2 střední / 3 plné (jako dřív) a „Přizpůsobit pozadí textu“
+  (delší text se neusekne, pozadí se zvětší). Velikost textu jde v titulku, takže funguje se všemi televizemi;
+  pozadí a přizpůsobení posílá telefon novou zprávou PCZ1 (Android TV; LG/Samsung od nového balíčku přijímače,
+  starší přijímače ji ignorují). Písmo voleb je zpět na hlavní obrazovce.
+- Telefon: ⚙ Nastavení → „Běžet i při zamčeném telefonu“. Zapnuté = titulky jdou do televize dál i se
+  zhasnutým displejem (dřív jen u LG, jinak konec po minutě). Výchozí vypnuto.
+- Telefon: nové ⚙ Nastavení (tlačítko vedle Režimu). Čtení titulků (Úsporné / Vyvážené – doporučeno /
+  Výkonné – připravujeme), vyšší snímání obrazu 1080p, slovník slangu, písmo voleb a „kam překlad voleb ručně“.
+  Hlavní obrazovka je kvůli tomu čistší. Úsporné čtení vypne druhé čtení světlých scén.
+- Překlad: slovník pouličního slangu (GTA 6, Florida) – slang se před překladem nahradí obyčejnou
+  angličtinou, ať věta dává smysl („Don't be such a pussy“ → „Nebuď takový srab“, ne „kočička“).
+- Překlad: jména postav, míst a gangů z GTA 6 (Vice City, Leonida, Lucia, Jason…) se nepřekládají.
+- Čtení: velké „I“ přečtené jako „|“ nebo malé „l“ (tenké písmo GTA 6) se před překladem opraví.
+- Oprava: na tabletu (a telefonu, kde se hlavní obrazovka vejde bez posouvání) se zelený pruh Stav
+  roztáhl přes celou obrazovku a zbytek nebyl vidět. Výplň pruhu už sama neurčuje jeho výšku.
+- Volby odpovědí: nový červený rámeček „Kam překlad voleb“. Automaticky = jako dosud (vedle žlutého
+  rámečku), Ručně = překlad voleb i textu (dopis, SMS) se na televizi ukáže tam, kde je červený rámeček.
+  Zatím jen pro televize s Androidem; přijímače LG a Samsung ukazují překlad dál automaticky.
+- Volby a text (dopis, SMS): posuvník „Písmo voleb“ (40–150 %, výchozí 70 %) – překlad už není
+  zbytečně velký proti originálu. Jen televize s Androidem.
+- Telefon: kompaktní horní panel – „Režim: Standardní ◯ Příběhový“ a „Snímání obrazu: nižší ◯ vyšší“
+  jako dva malé přepínače vedle sebe, délka zobrazení na jednom řádku, stav při běhu jen jeden řádek
+  (podrobnosti při potížích a v Diagnostice). Mini televize je vidět hned bez posouvání.
+- Telefon: volba „Snímání obrazu nižší / vyšší“ (720p / 1080p). 1080p = ostřejší zdroj pro malé písmo (GTA 6), 10 Mb/s po Wi-Fi;
+  ve Standardním režimu se čte v plné kvalitě, v Příběhovém zmenšené jako 720p (fronta stíhá). Výchozí zůstává 720p, platí od dalšího připojení k PS5.
+- Telefon v režimu do televize: přepínač Standardní / Příběhový, délka zobrazení a stav se posouvají
+  spolu se stránkou (nezabírají pevně místo nahoře). Stav televize je jeden krátký řádek
+  „📺 název · titulky se posílají“.
+- Když telefon nebo tablet na světlém obraze nepřečte dialog ani nápovědu,
+  může jednou zopakovat OCR se zvýrazněnými bílými tahy písma.
+  Jen ve Standardním režimu – v Příběhovém druhé čtení každého světlého snímku zahltilo frontu.
 
 ## 0.22 (versionCode 35)
 

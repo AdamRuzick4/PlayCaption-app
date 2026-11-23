@@ -71,6 +71,8 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
         if (motor != pribehMotor || klic != pribehKlic) {
             pametPribehu.reset(); stavPribehu = ""; pribehMotor = motor; pribehKlic = klic
         }
+        // GTA Fans Čeština: krátká replika (nadávka, slang) rovnou česky – stejně jako ve Standardním režimu
+        if (cil == "cs") GtaCestina.prima(text)?.let { hotovo(it); return }
         if (zavreno) { chyba("Překladač je zavřený"); return }
         if (profilGta) GtaProfilPribehu.preloz(text, mluvci, kontext)?.let {
             stavPribehu = "Překlad: místní profil GTA"
@@ -93,7 +95,8 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
             else try {
                 pribehSit.execute {
                     val vysledek = try { runCatching {
-                        if (motor == MotorPribehu.DEEPL) deepL.preloz(t, kontext, jazyk, klic) else google(t, jazyk)
+                        // jména a místa (Vice City, Jason) chráněná značkami před oběma překladači
+                        if (motor == MotorPribehu.DEEPL) sJmeny(t) { deepL.preloz(it, kontext, jazyk, klic) } else sJmeny(t) { google(it, jazyk) }
                     }.getOrNull() }
                     finally { pribehObsazen.set(false) }
                     val duvod = if (motor == MotorPribehu.DEEPL) deepL.chyba else null
@@ -117,6 +120,17 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
         strategie.preloz(vstup, {
             if (!plati()) chyba("Změna překladače, jazyka nebo relace") else hotovo(it)
         }, { chyba("Překlad není dostupný v časovém rozpočtu") })
+    }
+
+    /**
+     * Překlad s chráněnými jmény (postavy, místa, gangy): jména se schovají za značky a po překladu
+     * vrátí. Pokazí-li překladač značku, přeloží se věta znovu bez ochrany.
+     */
+    private fun sJmeny(text: String, prekladac: (String) -> String?): String? {
+        val (chraneny, jmena) = ChraneniJmen.chran(text)
+        if (jmena.isEmpty()) return prekladac(text)
+        val vysledek = prekladac(chraneny) ?: return null
+        return ChraneniJmen.obnov(vysledek, jmena) ?: prekladac(text)
     }
 
     /** Paměť na už přeložené věty – ve hrách se věty často opakují. */
@@ -148,6 +162,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Přeloží anglický text do češtiny. */
     fun preloz(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        if (cil == "cs") GtaCestina.prima(text)?.let { zdroj = "gtafans"; hotovo(it); return }
         val vstup = upravSlang(text.trim())
         if (vstup.isEmpty()) { hotovo(""); return }
         cache.get(vstup)?.let { zdroj = "paměť"; hotovo(it); return }
@@ -160,17 +175,17 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
             var odkud = ""
             // 1) Google – 2 pokusy (udržované spojení mohl Google mezitím zavřít)
             if (ted >= googlePauzaDo) {
-                vysledek = runCatching { google(vstup) }.getOrNull() ?: runCatching { google(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { google(it) } }.getOrNull() ?: runCatching { sJmeny(vstup) { google(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) { googlePauzaDo = ted + 30_000L; chybGooglu++ } else odkud = "google"
             }
             // 2) Microsoft (překladač z prohlížeče Edge) – bez registrace
             if (vysledek.isNullOrBlank() && ted >= edgePauzaDo) {
-                vysledek = runCatching { edge(vstup) }.getOrNull() ?: runCatching { edgeToken = null; edge(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { edge(it) } }.getOrNull() ?: runCatching { edgeToken = null; sJmeny(vstup) { edge(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) edgePauzaDo = ted + 60_000L else odkud = "microsoft"
             }
             // 3) MyMemory – veřejná služba zdarma, bez registrace (denní limit)
             if (vysledek.isNullOrBlank() && ted >= myMemoryPauzaDo) {
-                vysledek = runCatching { myMemory(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { myMemory(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) myMemoryPauzaDo = ted + 5 * 60_000L else odkud = "mymemory"
             }
             val hotovyText = vysledek
@@ -189,6 +204,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Jen rychlý překlad přímo v televizi (bez internetu) – na okamžitý náhled. */
     fun prelozRychle(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        if (cil == "cs") GtaCestina.prima(text)?.let { hotovo(it); return }
         val vstup = upravSlang(text.trim())
         if (vstup.isEmpty()) { hotovo(""); return }
         // když už Google tuhle větu znal, vrátit rovnou dobrý překlad
@@ -357,10 +373,19 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
         ).map { (z, na) -> Regex("(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}'])") to na }
 
         fun upravSlang(text: String): String {
-            var t = text
+            // GTA Fans Čeština: typické chyby čtení (’ → ', „wiII“ → „will“)
+            var t = GtaCestina.opravOcr(VelkaPismena.uprav(text))
+            // velké „I“ přečtené jako „|“ nebo malé „l“ (tenké písmo v GTA 6): „| am“, „l'm“, „and l know“
+            t = t.replace(Regex("(?<![\\p{L}\\p{N}])[|l](?=['’](?:m|ve|ll|d)(?![\\p{L}]))"), "I")
+            t = t.replace(Regex("(?<![\\p{L}\\p{N}|])\\|(?![\\p{L}\\p{N}|])"), "I")
+            t = t.replace(Regex("(?<=[\\p{L},.!?] )l(?= \\p{Ll})|^l(?= \\p{Ll})"), "I")
             // nula uprostřed/na konci slova je písmeno o ("to0" → "too", "s0" → "so", "y0u" → "you")
             t = t.replace(Regex("(?<=\\p{L})0|(?<![\\p{L}\\p{N}])0(?=\\p{L})"), "o")
             for ((r, na) in OCR) t = r.replace(t, na)
+            // pouliční slang (GTA, Florida) → obyčejná angličtina, ať překladač poskládá smysluplnou větu
+            t = SlangUlice.uprav(t)
+            // GTA Fans Čeština: tón a další slang z knihovny (assets/gtafans)
+            t = GtaCestina.predPrekladem(t)
             for ((r, na) in SLANG) t = r.replace(t, na)
             // "huntin'", "nothin'" → "hunting", "nothing"
             t = t.replace(Regex("(?<=\\p{L}{2})in'(?![\\p{L}])"), "ing")

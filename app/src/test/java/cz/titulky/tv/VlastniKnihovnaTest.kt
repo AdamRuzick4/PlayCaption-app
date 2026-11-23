@@ -18,6 +18,12 @@ import java.io.File
 class VlastniKnihovnaTest {
     private val knihovna = VlastniKnihovna(RuntimeEnvironment.getApplication())
 
+    init {
+        // stejné pořadí jako v aplikaci: knihovna → GTA Fans Čeština (přímé repliky) → profil GTA → překladač
+        GtaCestina.nactiText(listOf("src/main/assets/gtafans/cestina_gta.json", "app/src/main/assets/gtafans/cestina_gta.json")
+            .map { File(it) }.first { it.exists() }.readText())
+    }
+
     @After fun zavri() = knihovna.close()
 
     @Test fun souborPredProfilemAPrekladacemAzNaVystupStory() {
@@ -25,7 +31,7 @@ class VlastniKnihovnaTest {
         var pocetPozadavku = 0
         val relace = PribehovaRelace({ text, kontext, ok, _ ->
             pocetPozadavku++
-            ok(GtaProfilPribehu.preloz(text.single(), null, kontext) ?: "běžný překlad")
+            ok(GtaCestina.prima(text.single()) ?: GtaProfilPribehu.preloz(text.single(), null, kontext) ?: "běžný překlad")
         }, { fail(it) }, knihovna::najdi)
         fun zobraz(cislo: Long, text: String): String {
             relace.prijmiOcr(cislo, listOf(text), intArrayOf(0), false, cislo)

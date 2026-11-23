@@ -111,7 +111,7 @@ class PrijemService : Service() {
             AutoStart.nastavZapnuto(this, false)
             prijimac = Propojeni.Prijimac(this,
                 priTitulku = { text, doba, napoveda, rozvrh, barvy -> ui.post { zobraz(text, doba, napoveda, rozvrh, barvy) } },
-                priVolbach = { volby, vybrana, oblast, ramecek -> ui.post { zobrazVolby(volby, vybrana, oblast, ramecek) } },
+                priVolbach = { volby, vybrana, oblast, ramecek, vystup, pismo -> ui.post { zobrazVolby(volby, vybrana, oblast, ramecek, vystup, pismo) } },
                 priOblasti = { oblast, ukazat -> ui.post {
                     posli(Intent(this, OverlayService::class.java)
                         .setAction(OverlayService.ACTION_SET_OBLAST_TITULKU)
@@ -132,7 +132,8 @@ class PrijemService : Service() {
                         skrytyMimoVstup = !vstup
                         OverlayService.posliPribeh(this, titulek, !vstup) { stav -> if (bezi) ack(stav) }
                     }
-                } })
+                } },
+                priVzhledu = { ui.post { posli(Intent(this, OverlayService::class.java).setAction(OverlayService.ACTION_VZHLED)) } })
             ui.removeCallbacks(hlidacZamrznuti)
             ui.postDelayed(hlidacZamrznuti, 2000)
         }
@@ -172,7 +173,7 @@ class PrijemService : Service() {
     }
 
     /** Volby odpovědí z telefonu → česky vedle anglických voleb (+ žlutý rámeček při nastavování). */
-    private fun zobrazVolby(volby: List<String>, vybrana: Int, oblast: FloatArray, ramecek: Int) {
+    private fun zobrazVolby(volby: List<String>, vybrana: Int, oblast: FloatArray, ramecek: Int, vystup: FloatArray? = null, pismo: Float = 1f) {
         val vstup = ramecek > 0 || runCatching { popredi.jeVstupTv() }.getOrDefault(true)
         val videt = vstup && volby.isNotEmpty()
         // nové volby (nebo jiná vybraná) → počítat 45 s od teď; při nastavování rámečku nehlídat
@@ -187,7 +188,9 @@ class PrijemService : Service() {
             .putExtra(OverlayService.EXTRA_VYBRANA, vybrana)
             .putExtra(OverlayService.EXTRA_OBLAST, oblast)
             .putExtra(OverlayService.EXTRA_RAMECEK, ramecek > 0)
-            .putExtra(OverlayService.EXTRA_RAMECEK_TRVALE, ramecek == 2))
+            .putExtra(OverlayService.EXTRA_RAMECEK_TRVALE, ramecek == 2)
+            .apply { if (vystup != null) putExtra(OverlayService.EXTRA_VYSTUP, vystup) }
+            .putExtra(OverlayService.EXTRA_PISMO_VOLEB, pismo))
     }
 
     private fun posli(i: Intent) {

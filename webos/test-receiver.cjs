@@ -158,3 +158,16 @@ send(packet('PCT1\t33\t6000\t\t'));
 now += 1000; tick();
 assert.equal(subtitle.hidden, true, 'Prázdný paket ihned ukončí stránkování.');
 console.log('OK: dvouřádkové stránky, úplnost, Unicode, nová replika/expirace; PCV1/PCO1, rámečky, barvy, heartbeat a výpadek.');
+
+// Vzhled titulků (PCZ1): pozadí a přizpůsobení
+for (const text of ['PCZ1\t4\t0', 'PCZ1\t2\tx', 'PCZ1\t2']) assert.equal(packet(text), null, text);
+assert.deepEqual(packet('PCZ1\t1\t1'), { kind: 'look', background: 1, fit: true });
+assert.equal(ui.handle(packet('PCZ1\t1\t1'), 5000), true);
+assert.equal(elements.subtitle.style.background, 'transparent');
+assert.ok(elements.subtitle.style.textShadow);
+assert.equal(elements.subtitle.style.maxHeight, 'calc(5.4em + 32px)');
+assert.equal(elements.hint.style.background, 'transparent');
+ui.handle(packet('PCZ1\t3\t0'), 5100);
+assert.equal(elements.subtitle.style.background, '');
+assert.equal(elements.subtitle.style.maxHeight, '');
+console.log('vzhled ok');
