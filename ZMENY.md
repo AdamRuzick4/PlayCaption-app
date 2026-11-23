@@ -6,6 +6,13 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Nadávky zůstávají sprosté (ověřeno živým Googlem): suck my dick → „Vykuř mi péro“, pussy → „zasranej zbabělec“,
+  lil punk → „malej sráč“, my shit → „moje zasrané věci“, homie/my dude → „kámo“, five-0/po-po → „policajti“,
+  shawty → „kočka“, bitch ass motherfucker → „zkurvenej zmrd“, real/big ass X → „zasraná X“, got your back → „budu ti hlídat záda“,
+  „lose my shit“ → vyšilovat; asi 40 celých nadávek přímo česky (fuck off, go fuck yourself, piece of shit, who gives a fuck…)
+  a opravy doslovných chyb Googlu (vysát péro, Ty píchne, Sakra jo → Kurva jo, „, člověče“ → „, kámo“).
+- Titulky psané celé VELKÝMI (ve hře přes 3 400 replik) Google vracel nepřeložené („SUCK MY DICK!“). Před překladem se
+  převedou na běžný zápis; jména (JASON → Jason) a zkratky (WTF, VCPD, OG) zůstanou.
 - GTA Fans: další hovorové výrazy podle četnosti ve hře – this shit, my shit (věci), , dog (kámo), nice ride (kára),
   fuck around, pissed, get your ass, chick, hell of a, kick your ass, the hood, got your back, real talk, 
   „X ass“ zesílení, in this bitch, lil punk / punk, lil, španělské pendejo/cabrón/órale/vámonos; pořadí pravidel podle souboru.

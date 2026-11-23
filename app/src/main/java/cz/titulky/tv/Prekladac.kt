@@ -337,7 +337,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
         fun upravSlang(text: String): String {
             // GTA Fans Čeština: typické chyby čtení (’ → ', „wiII“ → „will“)
-            var t = GtaCestina.opravOcr(text)
+            var t = GtaCestina.opravOcr(VelkaPismena.uprav(text))
             // velké „I“ přečtené jako „|“ nebo malé „l“ (tenké písmo v GTA 6): „| am“, „l'm“, „and l know“
             t = t.replace(Regex("(?<![\\p{L}\\p{N}])[|l](?=['’](?:m|ve|ll|d)(?![\\p{L}]))"), "I")
             t = t.replace(Regex("(?<![\\p{L}\\p{N}|])\\|(?![\\p{L}\\p{N}|])"), "I")

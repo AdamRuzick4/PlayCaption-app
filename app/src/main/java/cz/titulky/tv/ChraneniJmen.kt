@@ -50,6 +50,17 @@ object ChraneniJmen {
         Regex((if (' ' in j) "(?iu)" else "") + "(?<![\\p{L}\\p{N}])" + Regex.escape(j) + "(?![\\p{L}\\p{N}])")
     }
 
+    /** Jednoslovná jména a části jmen (malými písmeny → správný zápis) pro titulky psané VELKÝMI. */
+    private val zapisJmen: Map<String, String> by lazy {
+        val m = HashMap<String, String>()
+        for (j in JMENA + PostavyHry.vsechna) if (!j.endsWith("CZ")) for (w in j.split(' ')) if (w.length >= 3) m.putIfAbsent(w.lowercase(), w)
+        for (bezne in listOf("dunk", "iris", "scarlet", "fruit", "pay", "jack", "hearts", "bros", "zero", "air", "station", "mile", "real", "only", "raw", "records", "final", "chapter", "port", "key", "mount", "beach", "ocean", "little", "county")) m.remove(bezne)
+        m
+    }
+
+    /** „JASON“ → „Jason“; null = není známé jméno. */
+    fun zapisJmena(slovo: String): String? = zapisJmen[slovo.lowercase()]
+
     /** Značka pro i-té jméno ve větě: NXAQ, NXBQ… (jen písmena – překladač je nechává být). */
     private fun znacka(i: Int) = "NX" + ('A' + i) + "Q"
 

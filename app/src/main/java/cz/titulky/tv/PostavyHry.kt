@@ -40,6 +40,9 @@ internal object PostavyHry {
         "Brittney", "Annabelle", "Raina", "Scarlet", "Iris", "Jacki", "Ri Ri", "Zaria"
     )
 
+    /** Všechna jména (muži i ženy) – pro obnovení zápisu u titulků VELKÝMI. */
+    internal val vsechna: List<String> get() = MUZI + ZENY
+
     private fun klic(s: String) = Normalizer.normalize(s.trim().lowercase(), Normalizer.Form.NFD)
         .replace(Regex("\\p{M}+"), "").replace('’', '\'')
 

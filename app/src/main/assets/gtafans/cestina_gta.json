@@ -371,6 +371,11 @@
    "cs": "Mrcho"
   },
   {
+   "id": "replika.bitch_please",
+   "en": "bitch, please",
+   "cs": "Ale prosím tě"
+  },
+  {
    "id": "replika.you_bitch",
    "en": "you bitch",
    "cs": "Ty mrcho"
@@ -384,6 +389,241 @@
    "id": "replika.my_man",
    "en": "my man",
    "cs": "To je můj člověk"
+  },
+  {
+   "id": "replika.suck_my_dick",
+   "en": "suck my dick",
+   "cs": "Vykuř mi péro"
+  },
+  {
+   "id": "replika.suck_my_cock",
+   "en": "suck my cock",
+   "cs": "Vykuř mi péro"
+  },
+  {
+   "id": "replika.go_suck_my_dick",
+   "en": "go suck my dick",
+   "cs": "Běž mi ho vykouřit"
+  },
+  {
+   "id": "replika.suck_it",
+   "en": "suck it",
+   "cs": "Vyliž si"
+  },
+  {
+   "id": "replika.blow_me",
+   "en": "blow me",
+   "cs": "Vykuř mi ho"
+  },
+  {
+   "id": "replika.eat_a_dick",
+   "en": "eat a dick",
+   "cs": "Vykuř si"
+  },
+  {
+   "id": "replika.eat_shit",
+   "en": "eat shit",
+   "cs": "Žer hovna"
+  },
+  {
+   "id": "replika.eat_shit_and_die",
+   "en": "eat shit and die",
+   "cs": "Žer hovna a chcípni"
+  },
+  {
+   "id": "replika.fuck_you",
+   "en": "fuck you",
+   "cs": "Jdi do prdele"
+  },
+  {
+   "id": "replika.fuck_off",
+   "en": "fuck off",
+   "cs": "Táhni do prdele"
+  },
+  {
+   "id": "replika.fuck_this",
+   "en": "fuck this",
+   "cs": "Seru na to"
+  },
+  {
+   "id": "replika.fuck_it",
+   "en": "fuck it",
+   "cs": "Seru na to"
+  },
+  {
+   "id": "replika.screw_you",
+   "en": "screw you",
+   "cs": "Naser si"
+  },
+  {
+   "id": "replika.go_fuck_yourself",
+   "en": "go fuck yourself",
+   "cs": "Jdi do píči"
+  },
+  {
+   "id": "replika.motherfucker",
+   "en": "motherfucker",
+   "cs": "Zmrde"
+  },
+  {
+   "id": "replika.you_motherfucker",
+   "en": "you motherfucker",
+   "cs": "Ty zmrde"
+  },
+  {
+   "id": "replika.bitch_ass_motherfucker",
+   "en": "bitch ass motherfucker",
+   "cs": "Ty zkurvenej zmrde"
+  },
+  {
+   "id": "replika.dickhead",
+   "en": "dickhead",
+   "cs": "Čuráku"
+  },
+  {
+   "id": "replika.you_dickhead",
+   "en": "you dickhead",
+   "cs": "Ty čuráku"
+  },
+  {
+   "id": "replika.prick",
+   "en": "prick",
+   "cs": "Čuráku"
+  },
+  {
+   "id": "replika.you_prick",
+   "en": "you prick",
+   "cs": "Ty čuráku"
+  },
+  {
+   "id": "replika.cocksucker",
+   "en": "cocksucker",
+   "cs": "Ty kokote"
+  },
+  {
+   "id": "replika.piece_of_shit",
+   "en": "piece of shit",
+   "cs": "Kus hovna"
+  },
+  {
+   "id": "replika.you_piece_of_shit",
+   "en": "you piece of shit",
+   "cs": "Ty kuso hovna"
+  },
+  {
+   "id": "replika.you_little_shit",
+   "en": "you little shit",
+   "cs": "Ty malej sráči"
+  },
+  {
+   "id": "replika.shithead",
+   "en": "shithead",
+   "cs": "Ty sráči"
+  },
+  {
+   "id": "replika.holy_fuck",
+   "en": "holy fuck",
+   "cs": "Ty kurva"
+  },
+  {
+   "id": "replika.fucking_hell",
+   "en": "fucking hell",
+   "cs": "Kurva práce"
+  },
+  {
+   "id": "replika.who_gives_a_fuck",
+   "en": "who gives a fuck",
+   "cs": "Koho to kurva zajímá"
+  },
+  {
+   "id": "replika.i_don_t_give_a_fuck",
+   "en": "i don't give a fuck",
+   "cs": "Je mi to u prdele"
+  },
+  {
+   "id": "replika.i_don_t_give_a_shit",
+   "en": "i don't give a shit",
+   "cs": "Je mi to u prdele"
+  },
+  {
+   "id": "replika.shut_your_fucking_mouth",
+   "en": "shut your fucking mouth",
+   "cs": "Zavři si kurva hubu"
+  },
+  {
+   "id": "replika.cut_the_crap",
+   "en": "cut the crap",
+   "cs": "Přestaň kecat"
+  },
+  {
+   "id": "replika.that_s_some_good_shit",
+   "en": "that's some good shit",
+   "cs": "To je fakt dobrý"
+  },
+  {
+   "id": "replika.that_shit_is_fire",
+   "en": "that shit is fire",
+   "cs": "To je pecka"
+  },
+  {
+   "id": "replika.he_s_full_of_shit",
+   "en": "he's full of shit",
+   "cs": "Kecá jak najatej"
+  },
+  {
+   "id": "replika.you_stupid_fuck",
+   "en": "you stupid fuck",
+   "cs": "Ty zkurvenej debile"
+  },
+  {
+   "id": "replika.dumb_fuck",
+   "en": "dumb fuck",
+   "cs": "Zkurvenej debil"
+  },
+  {
+   "id": "replika.fucking_idiot",
+   "en": "fucking idiot",
+   "cs": "Zkurvenej idiot"
+  },
+  {
+   "id": "replika.fuck_around_and_find_out",
+   "en": "fuck around and find out",
+   "cs": "Zkus to a uvidíš, kurva"
+  },
+  {
+   "id": "replika.snitches_get_stitches",
+   "en": "snitches get stitches",
+   "cs": "Práskači dostanou přes hubu"
+  },
+  {
+   "id": "replika.ride_or_die",
+   "en": "ride or die",
+   "cs": "Spolu až do konce"
+  },
+  {
+   "id": "replika.wassup",
+   "en": "wassup",
+   "cs": "Čau, co je"
+  },
+  {
+   "id": "replika.dumbass",
+   "en": "dumbass",
+   "cs": "Ty blbče"
+  },
+  {
+   "id": "replika.jackass",
+   "en": "jackass",
+   "cs": "Ty debile"
+  },
+  {
+   "id": "replika.asshole",
+   "en": "asshole",
+   "cs": "Kreténe"
+  },
+  {
+   "id": "replika.you_asshole",
+   "en": "you asshole",
+   "cs": "Ty kreténe"
   },
   {
    "id": "replika.that_s_what_s_up",
@@ -838,7 +1078,7 @@
   {
    "id": "policie.po_po",
    "en": "po-po",
-   "norm": "police",
+   "norm": "cops",
    "cs": "policajti",
    "kat": "policie",
    "regex": false,
@@ -847,7 +1087,7 @@
   {
    "id": "policie.popo",
    "en": "popo",
-   "norm": "police",
+   "norm": "cops",
    "cs": "policajti",
    "kat": "policie",
    "regex": false,
@@ -856,7 +1096,7 @@
   {
    "id": "policie.one_time",
    "en": "one-time",
-   "norm": "police",
+   "norm": "cops",
    "cs": "policajti",
    "kat": "policie",
    "regex": false,
@@ -865,7 +1105,7 @@
   {
    "id": "policie.boys_in_blue",
    "en": "boys in blue",
-   "norm": "police",
+   "norm": "cops",
    "cs": "policajti",
    "kat": "policie",
    "regex": false,
@@ -1070,24 +1310,6 @@
    "velka": false
   },
   {
-   "id": "nadavky.life_s_a_bitch",
-   "en": "life's a bitch",
-   "norm": "life is hard",
-   "cs": "život je pes",
-   "kat": "nadavky",
-   "regex": false,
-   "velka": false
-  },
-  {
-   "id": "nadavky.bitch_please",
-   "en": "bitch, please",
-   "norm": "oh, come on",
-   "cs": "ale prosím tě",
-   "kat": "nadavky",
-   "regex": false,
-   "velka": false
-  },
-  {
    "id": "nadavky.bad_bitches",
    "en": "bad bitches",
    "norm": "badass women",
@@ -1115,10 +1337,19 @@
    "velka": false
   },
   {
+   "id": "nadavky.bitch_punk_pussy_ass_motherfucker",
+   "en": "(bitch|punk|pussy) ass (motherfucker)",
+   "norm": "fucking $2",
+   "cs": "zkurvenej zmrd",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
    "id": "nadavky.bitch_punk_pussy_coward_weak_soft_ass",
    "en": "(bitch|punk|pussy|coward|weak|soft) ass(?=[.!?,…]|$)",
-   "norm": "coward",
-   "cs": "srabe",
+   "norm": "fucking coward",
+   "cs": "zasranej zbabělec",
    "kat": "nadavky",
    "regex": true,
    "velka": false
@@ -1126,17 +1357,26 @@
   {
    "id": "nadavky.bitch_punk_pussy_coward_weak_soft_ass_2",
    "en": "(bitch|punk|pussy|coward|weak|soft) ass(?= \\p{L})",
-   "norm": "cowardly",
-   "cs": "posraný",
+   "norm": "fucking cowardly",
+   "cs": "posranej",
    "kat": "nadavky",
    "regex": true,
    "velka": false
   },
   {
-   "id": "nadavky.real_dumb_stupid_lame_broke_big_fat_bad_",
-   "en": "(real|dumb|stupid|lame|broke|big|fat|bad|crazy|cheap|old|little|ugly|scary|fake|weird|bougie|ratchet|fine|lazy|nasty|grown|sorry) ass(?= \\p{L})",
-   "norm": "$1",
-   "cs": "(zesílení)",
+   "id": "nadavky.fine_ass",
+   "en": "fine ass(?= \\p{L})",
+   "norm": "sexy",
+   "cs": "sexy",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "nadavky.real_big_crazy_dumb_stupid_old_cheap_wei",
+   "en": "(real|big|crazy|dumb|stupid|old|cheap|weird|bad|ugly|scary|lazy|tired|nasty) ass(?= \\p{L})",
+   "norm": "$1 fucking",
+   "cs": "zasranej …",
    "kat": "nadavky",
    "regex": true,
    "velka": false
@@ -1144,8 +1384,8 @@
   {
    "id": "nadavky.lil_little_punks",
    "en": "(lil'?|little) punks",
-   "norm": "little brats",
-   "cs": "malí spratci",
+   "norm": "little shits",
+   "cs": "malí sráči",
    "kat": "nadavky",
    "regex": true,
    "velka": false
@@ -1153,71 +1393,26 @@
   {
    "id": "nadavky.lil_little_punk",
    "en": "(lil'?|little) punk",
-   "norm": "little brat",
-   "cs": "malej spratek",
+   "norm": "little shit",
+   "cs": "malej sráč",
    "kat": "nadavky",
    "regex": true,
    "velka": false
   },
   {
-   "id": "nadavky.you_a_that_this_stupid_dumb_fuckin_fucki",
-   "en": "(you|a|that|this|stupid|dumb|fuckin'|fucking|some|your|no|bitch) punk(?! rock| music| band)",
-   "norm": "$1 loser",
-   "cs": "šmejd",
-   "kat": "nadavky",
-   "regex": true,
-   "velka": false
-  },
-  {
-   "id": "nadavky.some_you_these_those_fuckin_fucking_punk",
-   "en": "(some|you|these|those|fuckin'|fucking) punks(?! rock)",
-   "norm": "$1 losers",
-   "cs": "šmejdi",
-   "kat": "nadavky",
-   "regex": true,
-   "velka": false
-  },
-  {
-   "id": "nadavky.bitches",
-   "en": "(?<!sons of )bitches",
-   "norm": "sluts",
-   "cs": "děvky",
-   "kat": "nadavky",
-   "regex": true,
-   "velka": false
-  },
-  {
-   "id": "nadavky.bitch",
-   "en": "(?<!son of a )bitch",
-   "norm": "slut",
-   "cs": "děvka / mrcha",
-   "kat": "nadavky",
-   "regex": true,
-   "velka": false
-  },
-  {
-   "id": "hovor.do_doing_did_done_this_shit",
-   "en": "(do|doing|did|done) this shit",
-   "norm": "$1 this",
-   "cs": "jdem na to",
+   "id": "hovor.lose_lost_losing_my_your_his_her_our_the",
+   "en": "(lose|lost|losing) (my|your|his|her|our|their) shit",
+   "norm": "$1 $2 fucking mind",
+   "cs": "vyšilovat",
    "kat": "hovor",
    "regex": true,
-   "velka": false
-  },
-  {
-   "id": "hovor.this_shit",
-   "en": "this shit",
-   "norm": "this crap",
-   "cs": "tyhle sračky",
-   "kat": "hovor",
-   "regex": false,
    "velka": false
   },
   {
    "id": "hovor.my_your_his_her_our_their_shit",
-   "en": "(my|your|his|her|our|their) shit(?! together)",
-   "norm": "$1 stuff",
-   "cs": "moje věci",
+   "en": "(?<!is |'s |’s )(my|your|his|her|our|their) shit(?! together| up)",
+   "norm": "$1 shitty stuff",
+   "cs": "moje zasrané věci",
    "kat": "hovor",
    "regex": true,
    "velka": false
@@ -1250,8 +1445,8 @@
    "velka": false
   },
   {
-   "id": "hovor.my_nice_your_his_our_new_fresh_sweet_tha",
-   "en": "(my|nice|your|his|our|new|fresh|sweet|that) ride(?! (?:to|with|home|back|in|on|out|it|the))",
+   "id": "hovor.my_your_his_our_new_fresh_that_ride",
+   "en": "(my|your|his|our|new|fresh|that) ride(?! (?:to|with|home|back|in|on|out|it|the))",
    "norm": "$1 car",
    "cs": "kára",
    "kat": "hovor",
@@ -1270,7 +1465,7 @@
   {
    "id": "hovor.fucking_around",
    "en": "fucking around",
-   "norm": "messing around",
+   "norm": "fooling around",
    "cs": "blbnout",
    "kat": "hovor",
    "regex": false,
@@ -1279,7 +1474,7 @@
   {
    "id": "hovor.fuckin_around",
    "en": "fuckin' around",
-   "norm": "messing around",
+   "norm": "fooling around",
    "cs": "blbnout",
    "kat": "hovor",
    "regex": false,
@@ -1288,7 +1483,7 @@
   {
    "id": "hovor.fucked_around",
    "en": "fucked around",
-   "norm": "messed around",
+   "norm": "fooled around",
    "cs": "blbnul",
    "kat": "hovor",
    "regex": false,
@@ -1297,44 +1492,8 @@
   {
    "id": "hovor.fuck_around",
    "en": "fuck around",
-   "norm": "mess around",
+   "norm": "fool around",
    "cs": "blbnout",
-   "kat": "hovor",
-   "regex": false,
-   "velka": false
-  },
-  {
-   "id": "hovor.i_m_he_s_she_s_you_re_they_re_we_re_so_r",
-   "en": "(i'm|he's|she's|you're|they're|we're|so|real|really|was|is|are|get|got|getting|gonna be) pissed(?! off)",
-   "norm": "$1 angry",
-   "cs": "naštvaný",
-   "kat": "hovor",
-   "regex": true,
-   "velka": false
-  },
-  {
-   "id": "hovor.get_your_yo_ya_ass",
-   "en": "get (your|yo|ya) ass",
-   "norm": "get yourself",
-   "cs": "koukej (se hnout)",
-   "kat": "hovor",
-   "regex": true,
-   "velka": false
-  },
-  {
-   "id": "hovor.a_this_that_the_some_hot_crazy_those_the",
-   "en": "(a|this|that|the|some|hot|crazy|those|these|cute|fine|white|little) chick(?!en)",
-   "norm": "$1 girl",
-   "cs": "holka",
-   "kat": "hovor",
-   "regex": true,
-   "velka": false
-  },
-  {
-   "id": "hovor.chicks",
-   "en": "chicks",
-   "norm": "girls",
-   "cs": "holky",
    "kat": "hovor",
    "regex": false,
    "velka": false
@@ -1349,51 +1508,6 @@
    "velka": false
   },
   {
-   "id": "hovor.kick_your_ass",
-   "en": "kick your ass",
-   "norm": "beat you up",
-   "cs": "nakopat ti prdel",
-   "kat": "hovor",
-   "regex": false,
-   "velka": false
-  },
-  {
-   "id": "hovor.kick_his_ass",
-   "en": "kick his ass",
-   "norm": "beat him up",
-   "cs": "nakopat mu prdel",
-   "kat": "hovor",
-   "regex": false,
-   "velka": false
-  },
-  {
-   "id": "hovor.kick_her_ass",
-   "en": "kick her ass",
-   "norm": "beat her up",
-   "cs": "nakopat jí prdel",
-   "kat": "hovor",
-   "regex": false,
-   "velka": false
-  },
-  {
-   "id": "hovor.kick_their_ass",
-   "en": "kick their ass",
-   "norm": "beat them up",
-   "cs": "nakopat jim prdel",
-   "kat": "hovor",
-   "regex": false,
-   "velka": false
-  },
-  {
-   "id": "hovor.kick_my_ass",
-   "en": "kick my ass",
-   "norm": "beat me up",
-   "cs": "nakopat mi prdel",
-   "kat": "hovor",
-   "regex": false,
-   "velka": false
-  },
-  {
    "id": "hovor.the_my_our_this_in_the_hood",
    "en": "(the|my|our|this|in the) hood(?! of)",
    "norm": "$1 neighborhood",
@@ -1403,10 +1517,19 @@
    "velka": false
   },
   {
-   "id": "hovor.got_your_ya_yo_back",
-   "en": "got (your|ya|yo) back",
-   "norm": "have you covered",
-   "cs": "kryju tě",
+   "id": "hovor.i_we_they_got_back",
+   "en": "(I|we|they)(?:'ve|’ve) got (?:your|ya|yo) back",
+   "norm": "$1 will watch your back",
+   "cs": "kryju ti záda",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.got_back",
+   "en": "got (?:your|ya|yo) back",
+   "norm": "will watch your back",
+   "cs": "kryju ti záda",
    "kat": "hovor",
    "regex": true,
    "velka": false
@@ -1738,8 +1861,8 @@
   {
    "id": "hodnoceni.why_you_trippin",
    "en": "why you trippin'",
-   "norm": "why are you overreacting",
-   "cs": "proč blbneš",
+   "norm": "why are you freaking out",
+   "cs": "proč šílíš",
    "kat": "hodnoceni",
    "regex": false,
    "velka": false
@@ -1747,8 +1870,8 @@
   {
    "id": "hodnoceni.why_you_trippin_2",
    "en": "why you trippin",
-   "norm": "why are you overreacting",
-   "cs": "proč blbneš",
+   "norm": "why are you freaking out",
+   "cs": "proč šílíš",
    "kat": "hodnoceni",
    "regex": false,
    "velka": false
@@ -1756,8 +1879,8 @@
   {
    "id": "hodnoceni.you_y_all_they_we_trippin",
    "en": "(you|y'all|they|we) trippin'?",
-   "norm": "$1 are overreacting",
-   "cs": "blbne",
+   "norm": "$1 are freaking out",
+   "cs": "vyšiluješ",
    "kat": "hodnoceni",
    "regex": true,
    "velka": false
@@ -1765,8 +1888,8 @@
   {
    "id": "hodnoceni.you_re_he_s_she_s_they_re_i_m_stop_quit_",
    "en": "(you're|he's|she's|they're|i'm|stop|quit) trippin'?",
-   "norm": "$1 overreacting",
-   "cs": "blbne",
+   "norm": "$1 freaking out",
+   "cs": "vyšiluješ",
    "kat": "hodnoceni",
    "regex": true,
    "velka": false
@@ -2213,6 +2336,101 @@
    "id": "po.09",
    "spatne": "kus dortu",
    "dobre": "hračka"
+  },
+  {
+   "id": "po.10",
+   "spatne": "vysát péro",
+   "dobre": "vykouřit péro"
+  },
+  {
+   "id": "po.11",
+   "spatne": "cucal péro",
+   "dobre": "kouřil péro"
+  },
+  {
+   "id": "po.12",
+   "spatne": "vysávejte mi péro",
+   "dobre": "vykuř mi péro"
+  },
+  {
+   "id": "po.13",
+   "spatne": "sát můj penis",
+   "dobre": "vykuř mi péro"
+  },
+  {
+   "id": "po.14",
+   "spatne": "ty píchne",
+   "dobre": "ty čuráku"
+  },
+  {
+   "id": "po.15",
+   "spatne": "ty hovno",
+   "dobre": "ty kuso hovna"
+  },
+  {
+   "id": "po.16",
+   "spatne": "kus sraček",
+   "dobre": "kus hovna"
+  },
+  {
+   "id": "po.17",
+   "spatne": "jezte hovno",
+   "dobre": "žer hovna"
+  },
+  {
+   "id": "po.18",
+   "spatne": "jez hovno",
+   "dobre": "žer hovna"
+  },
+  {
+   "id": "po.19",
+   "spatne": "naserte se",
+   "dobre": "naser si"
+  },
+  {
+   "id": "po.20",
+   "spatne": "hloupý kurva",
+   "dobre": "zkurvenej debil"
+  },
+  {
+   "id": "po.21",
+   "spatne": "zatracený idiot",
+   "dobre": "zkurvenej idiot"
+  },
+  {
+   "id": "po.22",
+   "spatne": "sakra jo",
+   "dobre": "kurva jo"
+  },
+  {
+   "id": "po.23",
+   "spatne": "polib mě,",
+   "dobre": "polib mi prdel,"
+  },
+  {
+   "id": "po.24",
+   "spatne": "cuj mi péro",
+   "dobre": "vykuř mi péro"
+  },
+  {
+   "id": "po.25",
+   "spatne": "horké kuřátko",
+   "dobre": "sexy kočka"
+  },
+  {
+   "id": "po.26",
+   "spatne": "skutečná prdel",
+   "dobre": "pořádná věc"
+  },
+  {
+   "id": "po.27",
+   "spatne": ", člověče",
+   "dobre": ", kámo"
+  },
+  {
+   "id": "po.28",
+   "spatne": "člověče,",
+   "dobre": "kámo,"
   }
  ],
  "testy": [
@@ -2223,12 +2441,12 @@
   },
   {
    "en": "We gotta link up with the OG before the po-po show up.",
-   "norm": "We gotta meet up with the veteran gangster before the police show up.",
+   "norm": "We gotta meet up with the veteran gangster before the cops show up.",
    "cs": "Musíme se sejít se starým mazákem, než dorazí policajti."
   },
   {
    "en": "Why you trippin', bro?",
-   "norm": "Why are you overreacting, bro?",
+   "norm": "Why are you freaking out, bro?",
    "cs": "Proč blbneš, kámo?"
   },
   {
@@ -2282,39 +2500,44 @@
    "primo": true
   },
   {
+   "en": "SUCK MY DICK!",
+   "cs": "Vykuř mi péro!",
+   "primo": true
+  },
+  {
+   "en": "Go fuck yourself.",
+   "cs": "Jdi do píči.",
+   "primo": true
+  },
+  {
    "en": "Get your ass in the car, dog!",
-   "norm": "Get yourself in the car, bro!",
+   "norm": "Get your ass in the car, bro!",
    "cs": "Koukej do auta, kámo!"
   },
   {
    "en": "Quit fuckin' around and grab my shit.",
-   "norm": "Quit messing around and grab my stuff.",
-   "cs": "Přestaň blbnout a vezmi moje věci."
+   "norm": "Quit fooling around and grab my shitty stuff.",
+   "cs": "Přestaň blbnout a vezmi moje zasrané věci."
   },
   {
-   "en": "Nice ride, that chick is gonna love it.",
-   "norm": "Nice car, that girl is gonna love it.",
-   "cs": "Pěkná kára, ta holka ji bude milovat."
+   "en": "My ride is outside, that chick is gonna love it.",
+   "norm": "My car is outside, that chick is gonna love it.",
+   "cs": "Moje auto je venku, ta kočka bude nadšená."
   },
   {
    "en": "They in this bitch, bitch ass!",
-   "norm": "They in here, coward!",
-   "cs": "Jsou tady, ty srabe!"
+   "norm": "They in here, fucking coward!",
+   "cs": "Jsou tady, ty zasranej zbabělče!"
   },
   {
-   "en": "It's a real ass situation, let's do this shit.",
-   "norm": "It's a real situation, let's do this.",
-   "cs": "Je to vážná situace, jdeme na to."
+   "en": "Look at that fine ass girl.",
+   "norm": "Look at that sexy girl.",
+   "cs": "Koukni na tu sexy holku."
   },
   {
    "en": "Get outta here, you lil' punk!",
-   "norm": "Get outta here, you little brat!",
-   "cs": "Vypadni, ty malej spratku!"
-  },
-  {
-   "en": "Fuckin' punk, I'll find you.",
-   "norm": "Fuckin' loser, I'll find you.",
-   "cs": "Zasranej šmejde, já si tě najdu."
+   "norm": "Get outta here, you little shit!",
+   "cs": "Vypadni, ty malej sráči!"
   },
   {
    "en": "Pop the hood of the car.",
@@ -2323,8 +2546,8 @@
   },
   {
    "en": "Move, bitch, get out the way!",
-   "norm": "Move, slut, get out the way!",
-   "cs": "Uhni, děvko, z cesty!"
+   "norm": "Move, bitch, get out the way!",
+   "cs": "Uhni, děvko, z cesty! (Google to přeloží sám)"
   },
   {
    "en": "That son of a bitch lied to me.",
