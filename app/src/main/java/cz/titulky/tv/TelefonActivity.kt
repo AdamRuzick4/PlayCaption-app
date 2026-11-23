@@ -71,6 +71,7 @@ class TelefonActivity : Activity() {
         Volby.nacti(this)
         OblastTitulku.nacti(this)
         SlangUlice.zapnuto = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(SlangUlice.KLIC, true)
+        TelefonPozadi.priZamceni = getSharedPreferences("obraz", MODE_PRIVATE).getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         // televize musí znát polohu rámečku voleb (český seznam ukazuje vedle něj)
         Propojeni.Vysilac.trvaleOblast = Volby.zapnuto && Volby.ukazatNaTv
         Propojeni.Vysilac.upravujiOblast(Volby.oblast, ukazat = false)
@@ -159,9 +160,10 @@ class TelefonActivity : Activity() {
         obnovTvTlacitko()
     }
 
-    /** Původní předávání Android TV ponechává minutový limit; LG potřebuje telefon dál. */
-    private fun pokracovatNaLg() = TelefonPozadi.pokracovatNaLg(RemotePlayService.aktivni,
-        Propojeni.Vysilac.cilIp, TvProfily.aktivniId?.let { televize.najdi(it)?.platforma })
+    /** Původní předávání Android TV ponechává minutový limit; LG potřebuje telefon dál.
+     *  Se zapnutým „Běžet i při zamčeném telefonu“ pokračuje každá televize. */
+    private fun pokracovatNaLg() = TelefonPozadi.pokracovat(RemotePlayService.aktivni,
+        Propojeni.Vysilac.cilIp, TvProfily.aktivniId?.let { televize.najdi(it)?.platforma }, TelefonPozadi.priZamceni)
 
     private val odlozeno = Runnable {
         // Cíl se mohl změnit i po naplánování tohoto callbacku.
@@ -858,6 +860,19 @@ class TelefonActivity : Activity() {
             prepinac(SlangUlice.zapnuto) { ano ->
                 SlangUlice.zapnuto = ano
                 prefsObraz.edit().putBoolean(SlangUlice.KLIC, ano).apply()
+            })
+
+        // ---- Telefon
+        sekce("Telefon")
+        radek("Běžet i při zamčeném telefonu",
+            "Titulky jdou do televize dál i se zhasnutým displejem. Víc baterie – nastav u PlayCaption Baterie → Bez omezení.",
+            prepinac(TelefonPozadi.priZamceni) { ano ->
+                TelefonPozadi.priZamceni = ano
+                prefsObraz.edit().putBoolean(TelefonPozadi.KLIC_ZAMCENY, ano).apply()
+                RemotePlayService.obnovNapajeni(this)
+                if (ano) android.widget.Toast.makeText(this,
+                    "Funguje, když se titulky posílají do televize. Na telefonech Xiaomi/POCO nastav Baterie → Bez omezení.",
+                    android.widget.Toast.LENGTH_LONG).show()
             })
 
         // ---- Volby a text (žlutý rámeček)

@@ -20,4 +20,15 @@ class TelefonPozadiTest {
         assertFalse(TelefonPozadi.pokracovatNaLg(true, null, TvPlatforma.WEBOS))
         assertFalse(TelefonPozadi.pokracovatNaLg(true, "", TvPlatforma.WEBOS))
     }
+
+    @Test fun lockedPhoneSettingKeepsAnyTvRunning() {
+        for (platforma in listOf(TvPlatforma.ANDROID_TV, TvPlatforma.SAMSUNG, TvPlatforma.NEZNAMA, null)) {
+            assertTrue(TelefonPozadi.pokracovat(true, "192.168.1.20", platforma, priZamceni = true))
+            assertFalse(TelefonPozadi.pokracovat(true, "192.168.1.20", platforma, priZamceni = false))
+        }
+        // LG pokračuje vždy, bez televize nebo po zastavení nikdy
+        assertTrue(TelefonPozadi.pokracovat(true, "192.168.1.20", TvPlatforma.WEBOS, priZamceni = false))
+        assertFalse(TelefonPozadi.pokracovat(true, null, TvPlatforma.ANDROID_TV, priZamceni = true))
+        assertFalse(TelefonPozadi.pokracovat(false, "192.168.1.20", TvPlatforma.ANDROID_TV, priZamceni = true))
+    }
 }

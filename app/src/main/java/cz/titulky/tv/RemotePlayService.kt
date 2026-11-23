@@ -271,6 +271,7 @@ class RemotePlayService : Service() {
         super.onCreate()
         ui.post(pribehHlidac)
         SlangUlice.zapnuto = prefsObraz.getBoolean(SlangUlice.KLIC, true)
+        TelefonPozadi.priZamceni = prefsObraz.getBoolean(TelefonPozadi.KLIC_ZAMCENY, false)
         Pady.hlidej(this)
         // televize, která sama o sobě hlásí "málo paměti" → rovnou šetřit
         runCatching {
@@ -301,8 +302,8 @@ class RemotePlayService : Service() {
     private fun drzWifi(ano: Boolean) {
         napajeniZapnuto = ano
         runCatching {
-            val lg = TelefonPozadi.pokracovatNaLg(ano && aktivni, Propojeni.Vysilac.cilIp,
-                TvProfily.aktivniId?.let { TvProfily(this).najdi(it)?.platforma })
+            val lg = TelefonPozadi.pokracovat(ano && aktivni, Propojeni.Vysilac.cilIp,
+                TvProfily.aktivniId?.let { TvProfily(this).najdi(it)?.platforma }, TelefonPozadi.priZamceni)
             if (lg) {
                 if (cpuZamek == null) cpuZamek = (getSystemService(POWER_SERVICE) as android.os.PowerManager)
                     .newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "playcaption:lg-stream")

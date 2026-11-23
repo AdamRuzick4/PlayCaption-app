@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Telefon: ⚙ Nastavení → „Běžet i při zamčeném telefonu“. Zapnuté = titulky jdou do televize dál i se
+  zhasnutým displejem (dřív jen u LG, jinak konec po minutě). Výchozí vypnuto.
 - Telefon: nové ⚙ Nastavení (tlačítko vedle Režimu). Čtení titulků (Úsporné / Vyvážené – doporučeno /
   Výkonné – připravujeme), vyšší snímání obrazu 1080p, slovník slangu, písmo voleb a „kam překlad voleb ručně“.
   Hlavní obrazovka je kvůli tomu čistší. Úsporné čtení vypne druhé čtení světlých scén.
