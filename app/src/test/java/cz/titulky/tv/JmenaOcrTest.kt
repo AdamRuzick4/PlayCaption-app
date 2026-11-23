@@ -32,4 +32,10 @@ class JmenaOcrTest {
         assertEquals("69 dollars: that's the price.", o("69 dollars: that's the price."))
         assertEquals("1. Get the car", o("1. Get the car"))
     }
+    @Test fun podobneJmenoMluvciho() {
+        assertEquals("Boobie: Jason! We out.", o("Booble: Jason! We out."))
+        assertEquals("Dre'Quan: Believe me.", o("DreQuan: Believe me."))
+        assertEquals("Vagrant: Hey.", o("Vagrant: Hey."))
+        assertEquals("Locals: Hey.", o("Locals: Hey."))
+    }
 }

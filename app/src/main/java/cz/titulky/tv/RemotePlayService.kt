@@ -1373,7 +1373,7 @@ class RemotePlayService : Service() {
             val ok: (String) -> Unit = { preklad ->
                 var opraveno = opravJmena(veta, preklad)
                 // anglická věta začíná velkým písmenem → česká taky ("mrazím." → "Mrazím.")
-                if (veta.trimStart().firstOrNull()?.isUpperCase() == true)
+                if (veta.firstOrNull { it.isLetter() }?.isUpperCase() == true)
                     opraveno = opraveno.replaceFirstChar { it.uppercaseChar() }
                 // značky ze slovníku slangu, které prošly bez ochrany jmen (záložní překlad)
                 opraveno = ChraneniJmen.dosad(opraveno)

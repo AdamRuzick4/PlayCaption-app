@@ -651,6 +651,11 @@
    "cs": "Sebrali mě"
   },
   {
+   "id": "replika.turn_the_fuck_up",
+   "en": "turn the fuck up",
+   "cs": "Rozjeď to, kurva"
+  },
+  {
    "id": "replika.watch_your_step",
    "en": "watch your step",
    "cs": "Pozor, kam šlapeš"
@@ -1367,8 +1372,8 @@
   {
    "id": "nadavky.bad_bitches",
    "en": "bad bitches",
-   "norm": "badass women",
-   "cs": "drsný holky",
+   "norm": "hot chicks",
+   "cs": "kočky",
    "kat": "nadavky",
    "regex": false,
    "velka": false
@@ -1376,8 +1381,8 @@
   {
    "id": "nadavky.bad_bitch",
    "en": "bad bitch",
-   "norm": "badass woman",
-   "cs": "drsná holka",
+   "norm": "hot chick",
+   "cs": "kočka",
    "kat": "nadavky",
    "regex": false,
    "velka": false
@@ -1387,6 +1392,24 @@
    "en": "in this bitch",
    "norm": "in here",
    "cs": "tady",
+   "kat": "nadavky",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "nadavky.this_bitch",
+   "en": "(?:out|outta) this bitch",
+   "norm": "out of here",
+   "cs": "pryč odsud",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "nadavky.leaving_this_bitch",
+   "en": "leaving this bitch",
+   "norm": "getting out of here",
+   "cs": "mizíme odsud",
    "kat": "nadavky",
    "regex": false,
    "velka": false
@@ -1459,6 +1482,168 @@
    "en": "go fuck with",
    "norm": "go fucking bother",
    "cs": "běž otravovat",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.good_bread",
+   "en": "good bread",
+   "norm": "good money",
+   "cs": "dobrý prachy",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.on_some_joke_ting",
+   "en": "on some joke ting(?:s)?",
+   "norm": "joking around",
+   "cs": "děláte si prdel",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.you_lot",
+   "en": "you lot",
+   "norm": "you guys",
+   "cs": "vy",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.all_up_in_there_here",
+   "en": "all up in (there|here)",
+   "norm": "right in $1",
+   "cs": "rovnou tam",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.ey",
+   "en": "'ey",
+   "norm": "hey",
+   "cs": "hej",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.innit",
+   "en": "innit",
+   "norm": "right",
+   "cs": "že jo",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.mandem",
+   "en": "(?:da|the) mandem",
+   "norm": "the boys",
+   "cs": "kluci",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.spin_a_some_record",
+   "en": "spin (a|some) record(?:s)?",
+   "norm": "play $1 record",
+   "cs": "pustit desku",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.get_you_lit",
+   "en": "get you lit",
+   "norm": "get you drunk",
+   "cs": "opít tě",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.turn_the_fuck_up",
+   "en": "turn the fuck up",
+   "norm": "let's fucking party",
+   "cs": "rozjet to",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.fuck_being",
+   "en": "fuck being",
+   "norm": "don't fucking be",
+   "cs": "kašli na to být",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.do_you_me_him_her_them_us_em_dirty_like_",
+   "en": "do (you|me|him|her|them|us|'em) dirty like that",
+   "norm": "screw $1 over like that",
+   "cs": "podrazit",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.where_we_headed",
+   "en": "where we headed",
+   "norm": "where are we headed",
+   "cs": "kam jedeme",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.throwing_up_money",
+   "en": "throwing up money",
+   "norm": "throwing money around",
+   "cs": "rozhazovat prachy",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.they_ass",
+   "en": "they ass",
+   "norm": "their asses",
+   "cs": "jejich zadky",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.fresh_off_the_boat",
+   "en": "fresh off the boat",
+   "norm": "just came over from abroad",
+   "cs": "čerstvě přijela",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.that_it_ain_t_player",
+   "en": "(that|it) ain't player",
+   "norm": "$1's not playing around",
+   "cs": "to není hraní",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.a_real_project",
+   "en": "a real project(?=[,.!?])",
+   "norm": "a real kid from the slums",
+   "cs": "kluk ze slumu",
    "kat": "hovor",
    "regex": true,
    "velka": false
@@ -2615,6 +2800,61 @@
   },
   {
    "id": "po.38",
+   "spatne": "fena",
+   "dobre": "mrcha"
+  },
+  {
+   "id": "po.39",
+   "spatne": "fenu",
+   "dobre": "mrchu"
+  },
+  {
+   "id": "po.40",
+   "spatne": "feny",
+   "dobre": "mrchy"
+  },
+  {
+   "id": "po.41",
+   "spatne": "feno",
+   "dobre": "mrcho"
+  },
+  {
+   "id": "po.42",
+   "spatne": "fenou",
+   "dobre": "mrchou"
+  },
+  {
+   "id": "po.43",
+   "spatne": "feně",
+   "dobre": "mrše"
+  },
+  {
+   "id": "po.44",
+   "spatne": "v Vice",
+   "dobre": "ve Vice"
+  },
+  {
+   "id": "po.45",
+   "spatne": "-'ey",
+   "dobre": "-hej"
+  },
+  {
+   "id": "po.46",
+   "spatne": "Pojďme kurva párty",
+   "dobre": "Pojďme to kurva rozjet"
+  },
+  {
+   "id": "po.47",
+   "spatne": "domácím klukům",
+   "dobre": "kámošům"
+  },
+  {
+   "id": "po.48",
+   "spatne": "domácí kluky",
+   "dobre": "kámoše"
+  },
+  {
+   "id": "po.49",
    "spatne": "je mi to kurva jedno",
    "dobre": "je mi to u prdele"
   }

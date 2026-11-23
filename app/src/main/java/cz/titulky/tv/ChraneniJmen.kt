@@ -69,7 +69,36 @@ object ChraneniJmen {
      * Čtečka občas přečte první písmeno jména jako podtržítko, svislou čáru nebo I/1 („_ucia:“, „|ason“, „Iucia“).
      * Když po výměně za správné písmeno vznikne známé jméno postavy nebo místa, opraví se; jiná slova zůstanou.
      */
-    fun opravPrecteneJmeno(text: String): String = bezSmetiPredJmenem(opravZacatek(text))
+    fun opravPrecteneJmeno(text: String): String = podobneJmeno(bezSmetiPredJmenem(opravZacatek(text)))
+
+    /**
+     * Jméno mluvčího přečtené s jedním chybným písmenem nebo bez apostrofu („Booble:“, „DreQuan:“)
+     * → nejbližší známá postava („Boobie:“, „Dre'Quan:“). Jen před dvojtečkou a jen u jmen od 5 písmen.
+     */
+    fun podobneJmeno(text: String): String {
+        val m = Regex("^([\\p{L}][\\p{L}'’]{4,20}):").find(text) ?: return text
+        val precteno = m.groupValues[1]
+        if (zapisJmen.containsKey(precteno.lowercase()) || PostavyHry.rod(precteno) != null) return text
+        fun bez(x: String) = x.lowercase().replace("'", "").replace("’", "")
+        val p = bez(precteno)
+        val kandidati = zapisJmen.values.filter { it.length >= 5 && ' ' !in it }.distinct()
+        val shoda = kandidati.firstOrNull { bez(it) == p }
+            ?: kandidati.filter { vzdalenost(bez(it), p) == 1 }.singleOrNull()
+            ?: return text
+        return shoda + text.substring(m.groups[1]!!.range.last + 1)
+    }
+
+    /** Levenshteinova vzdálenost (počet změn písmen) – jen pro krátká jména. */
+    private fun vzdalenost(a: String, b: String): Int {
+        if (kotlin.math.abs(a.length - b.length) > 1) return 2
+        var pred = IntArray(b.length + 1) { it }
+        for (i in 1..a.length) {
+            val ted = IntArray(b.length + 1); ted[0] = i
+            for (j in 1..b.length) ted[j] = minOf(pred[j] + 1, ted[j - 1] + 1, pred[j - 1] + if (a[i - 1] == b[j - 1]) 0 else 1)
+            pred = ted
+        }
+        return pred[b.length]
+    }
 
     /**
      * Smetí před jménem mluvčího: čtečka přečte ikonu nebo okraj jako „69“, „©“, „-“ („69 Jason: …“).
