@@ -65,7 +65,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
             if (!pribehObsazen.compareAndSet(false, true)) false
             else try {
                 pribehSit.execute {
-                    val vysledek = try { runCatching { google(t, jazyk) }.getOrNull() }
+                    val vysledek = try { runCatching { sJmeny(t) { google(it, jazyk) } }.getOrNull() }
                     finally { pribehObsazen.set(false) }
                     ui.post {
                         if (!vysledek.isNullOrBlank() && cil == jazyk && !zavreno) cache.put(t, vysledek)
@@ -78,6 +78,17 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
         strategie.preloz(vstup, {
             if (zavreno || cil != jazyk) chyba("Změna jazyka nebo relace") else hotovo(it)
         }, { chyba("Překlad není dostupný v časovém rozpočtu") })
+    }
+
+    /**
+     * Překlad s chráněnými jmény (postavy, místa, gangy): jména se schovají za značky a po překladu
+     * vrátí. Pokazí-li překladač značku, přeloží se věta znovu bez ochrany.
+     */
+    private fun sJmeny(text: String, prekladac: (String) -> String?): String? {
+        val (chraneny, jmena) = ChraneniJmen.chran(text)
+        if (jmena.isEmpty()) return prekladac(text)
+        val vysledek = prekladac(chraneny) ?: return null
+        return ChraneniJmen.obnov(vysledek, jmena) ?: prekladac(text)
     }
 
     /** Paměť na už přeložené věty – ve hrách se věty často opakují. */
@@ -121,17 +132,17 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
             var odkud = ""
             // 1) Google – 2 pokusy (udržované spojení mohl Google mezitím zavřít)
             if (ted >= googlePauzaDo) {
-                vysledek = runCatching { google(vstup) }.getOrNull() ?: runCatching { google(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { google(it) } }.getOrNull() ?: runCatching { sJmeny(vstup) { google(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) { googlePauzaDo = ted + 30_000L; chybGooglu++ } else odkud = "google"
             }
             // 2) Microsoft (překladač z prohlížeče Edge) – bez registrace
             if (vysledek.isNullOrBlank() && ted >= edgePauzaDo) {
-                vysledek = runCatching { edge(vstup) }.getOrNull() ?: runCatching { edgeToken = null; edge(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { edge(it) } }.getOrNull() ?: runCatching { edgeToken = null; sJmeny(vstup) { edge(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) edgePauzaDo = ted + 60_000L else odkud = "microsoft"
             }
             // 3) MyMemory – veřejná služba zdarma, bez registrace (denní limit)
             if (vysledek.isNullOrBlank() && ted >= myMemoryPauzaDo) {
-                vysledek = runCatching { myMemory(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { myMemory(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) myMemoryPauzaDo = ted + 5 * 60_000L else odkud = "mymemory"
             }
             val hotovyText = vysledek
@@ -322,6 +333,8 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
             // nula uprostřed/na konci slova je písmeno o ("to0" → "too", "s0" → "so", "y0u" → "you")
             t = t.replace(Regex("(?<=\\p{L})0|(?<![\\p{L}\\p{N}])0(?=\\p{L})"), "o")
             for ((r, na) in OCR) t = r.replace(t, na)
+            // pouliční slang (GTA, Florida) → obyčejná angličtina, ať překladač poskládá smysluplnou větu
+            t = SlangUlice.uprav(t)
             for ((r, na) in SLANG) t = r.replace(t, na)
             // "huntin'", "nothin'" → "hunting", "nothing"
             t = t.replace(Regex("(?<=\\p{L}{2})in'(?![\\p{L}])"), "ing")

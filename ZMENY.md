@@ -6,6 +6,9 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- Překlad: slovník pouličního slangu (GTA 6, Florida) – slang se před překladem nahradí obyčejnou
+  angličtinou, ať věta dává smysl („Don't be such a pussy“ → „Nebuď takový srab“, ne „kočička“).
+- Překlad: jména postav, míst a gangů z GTA 6 (Vice City, Leonida, Lucia, Jason…) se nepřekládají.
 - Oprava: na tabletu (a telefonu, kde se hlavní obrazovka vejde bez posouvání) se zelený pruh Stav
   roztáhl přes celou obrazovku a zbytek nebyl vidět. Výplň pruhu už sama neurčuje jeho výšku.
 - Volby odpovědí: nový červený rámeček „Kam překlad voleb“. Automaticky = jako dosud (vedle žlutého

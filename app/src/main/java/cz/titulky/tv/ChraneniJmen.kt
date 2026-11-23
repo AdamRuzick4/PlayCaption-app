@@ -1,0 +1,62 @@
+package cz.titulky.tv
+
+/**
+ * Jména postav, míst a gangů, která se nemají překládat (Google z nich jinak dělá nesmysly).
+ *
+ * Před překladem se každé jméno nahradí značkou (NXAQ, NXBQ…), kterou překladač nechá být,
+ * a po překladu se jméno vrátí. Když značka v překladu chybí nebo je pokažená, vrátí se null
+ * a věta se přeloží normálně bez ochrany – nic se neztratí.
+ *
+ * Seznam je jen z veřejně oznámených jmen (oficiální web Rockstaru, potvrzené gangy).
+ * Doplňuj podle fotek, kde se jméno přeložilo špatně.
+ */
+object ChraneniJmen {
+
+    private val JMENA = listOf(
+        // GTA 6 – místa (rockstargames.com/VI)
+        "Leonida Penitentiary", "Leonida Keys", "Leonida", "Vice City", "Vice Beach", "Vice-Dale",
+        "Grassrivers", "Port Gellhorn", "Ambrosia", "Mount Kalaga", "Ocean Beach", "Little Cuba",
+        "VC Port", "Key Lento", "Leonard County", "Mariana County", "Tisha-Wocka",
+        // GTA 6 – gangy a skupiny
+        "Final Chapter MC", "PTT Youngin\$", "San4San", "Only Raw Records", "Real Dimez",
+        // GTA 6 – postavy
+        "Jason Duval", "Lucia Caminos", "Cal Hampton", "Boobie Ike", "Dre'Quan Priest",
+        "Raul Bautista", "Brian Heder", "Jason", "Lucia", "Boobie", "Dre'Quan", "Raul", "Brian"
+    ).sortedByDescending { it.length }   // delší dřív („Leonida Keys“ před „Leonida“)
+
+    private val vzory = JMENA.map { j ->
+        Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(j) + "(?![\\p{L}\\p{N}])")
+    }
+
+    /** Značka pro i-té jméno ve větě: NXAQ, NXBQ… (jen písmena – překladač je nechává být). */
+    private fun znacka(i: Int) = "NX" + ('A' + i) + "Q"
+
+    /** Text se značkami místo jmen + seznam schovaných jmen (prázdný = nic k ochraně). */
+    fun chran(text: String): Pair<String, List<String>> {
+        if (text.isBlank()) return text to emptyList()
+        val schovana = mutableListOf<String>()
+        var t = text
+        for (r in vzory) {
+            t = r.replace(t) { m ->
+                if (schovana.size >= 20) m.value
+                else { schovana += m.value; znacka(schovana.size - 1) }
+            }
+        }
+        return t to schovana
+    }
+
+    /**
+     * Vrátí jména do překladu. Překladač může ke značce přidat českou koncovku („NXAQu“, „NXAQ-u“) –
+     * ta se zahodí. Když některá značka chybí, vrátí null (přeložit znovu bez ochrany).
+     */
+    fun obnov(preklad: String, schovana: List<String>): String? {
+        var t = preklad
+        schovana.forEachIndexed { i, jmeno ->
+            val r = Regex("(?i)" + znacka(i) + "(?:-?\\p{Ll}{1,4})?(?![\\p{L}\\p{N}])")
+            if (!r.containsMatchIn(t)) return null
+            t = r.replace(t) { jmeno }   // náhrada z lambdy se bere doslova
+        }
+        // zbylá cizí značka = překladač si něco vymyslel
+        return if (Regex("NX[A-Z]Q").containsMatchIn(t)) null else t
+    }
+}

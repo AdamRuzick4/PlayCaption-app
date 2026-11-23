@@ -1,0 +1,185 @@
+package cz.titulky.tv
+
+/**
+ * Pouliční slang (GTA 6, Florida/Miami, rap) → obyčejná angličtina, ještě PŘED překladem.
+ *
+ * Proč před překladem: překladač pak dostane celou normální anglickou větu a česky ji poskládá
+ * sám (pády, rod, slovosled). Náhrada až v češtině by věty rozbíjela („Nebuď taková srab“).
+ *
+ * Pravidla seznamu:
+ *  - jen fráze a jednoznačná slova; slovo s běžným významem (bet, cap, whip, plug, heat…)
+ *    jen v typickém spojení nebo jako samostatná odpověď, ať se nekazí normální věty,
+ *  - náhrada je obyčejná angličtina, kterou překladač zná,
+ *  - delší fráze jsou nahoře (zpracují se dřív než jejich kratší části).
+ *
+ * Seznam je vlastní práce PlayCaption (jednotlivá slova a ustálené výrazy), žádné texty ze hry.
+ * Doplňuj podle fotek, kde se slang přeložil špatně: originál ze hry → co znamená.
+ */
+object SlangUlice {
+
+    /** Fráze nebo slovo kdekoli ve větě (bez ohledu na velikost písmen). */
+    private val FRAZE = listOf(
+        // přísahání a zdůrazňování
+        "for real for real" to "seriously",
+        "on my mama" to "I swear",
+        "on my momma" to "I swear",
+        "on my mother" to "I swear",
+        "on god" to "I swear",
+        "frfr" to "seriously",
+        "fr fr" to "seriously",
+        "deadass" to "seriously",
+        "no cap" to "no lie",
+        "no capping" to "no lying",
+        "stop capping" to "stop lying",
+        "that's cap" to "that's a lie",
+        "thats cap" to "that's a lie",
+        "ten toes down" to "fully committed",
+        "say less" to "understood",
+        "ya tu sabes" to "you already know",
+        "ya feel me" to "you understand me",
+        "you feel me" to "you understand me",
+        "nuff said" to "enough said",
+        "my bad" to "my mistake",
+
+        // oslovení a lidé
+        "big dawg" to "boss",
+        "big dog" to "boss",
+        "my dude" to "my friend",
+        "my g" to "my friend",
+        "homeboy" to "friend",
+        "homegirl" to "girlfriend",
+        "homies" to "friends",
+        "homie" to "friend",
+        "bruh" to "dude",
+        "dawg" to "dude",
+        "acere" to "buddy",
+        "asere" to "buddy",
+        "shawty" to "girl",
+        "shorty" to "girl",
+        "jits" to "kids",
+        "jit" to "kid",
+        "opps" to "enemies",
+
+        // nadávky, které Google překládá doslova
+        "pussy-ass" to "cowardly",
+        "bitch-ass" to "cowardly",
+        "punk-ass" to "worthless",
+        "pussies" to "cowards",
+        "pussy" to "coward",
+
+        // policie a zločin
+        "five-0" to "the police",
+        "five-o" to "the police",
+        "5-0" to "the police",
+        "the jakes" to "the police",
+        "snitches get stitches" to "informers get hurt",
+        "drop a dime on" to "report to the police",
+        "dropped a dime on" to "reported to the police",
+        "too much heat" to "too much police attention",
+        "hit a lick" to "do a robbery",
+        "hitting a lick" to "doing a robbery",
+        "hit that lick" to "do that robbery",
+        "trap house" to "drug house",
+        "trapping" to "selling drugs",
+        "strapped in" to "buckled in",
+        "strapped" to "armed",
+        "chop shop" to "illegal car workshop",
+        "pull the plug" to "end it",
+
+        // peníze
+        "secure the bag" to "make the money",
+        "get the bag" to "make the money",
+
+        // odchod, boj, akce
+        "let's bounce" to "let's leave",
+        "lets bounce" to "let's leave",
+        "let's dip" to "let's leave",
+        "lets dip" to "let's leave",
+        "we out here" to "we're here",
+        "we out" to "we're leaving",
+        "catch these hands" to "get beaten up",
+        "throw hands" to "fight",
+        "run it back" to "do it again",
+        "ride or die" to "loyal to the end",
+        "chill out" to "calm down",
+        "pull up to" to "come to",
+
+        // hodnocení
+        "bussin" to "really good",
+        "highkey" to "really",
+        "lowkey" to "honestly",
+        "hella" to "very",
+        "sus" to "suspicious",
+        "wicked up" to "very drunk",
+        "vibin" to "relaxing",
+        "chillin" to "relaxing",
+
+        // zkrácené tvary
+        "finna" to "going to",
+        "tryna" to "trying to",
+        "boutta" to "about to",
+        "bout to" to "about to",
+        "imma" to "I'm going to",
+        "aight" to "alright",
+        "ight" to "alright",
+        "wassup" to "what's up",
+        "whaddup" to "what's up",
+        "ya'll" to "you all",
+        "bae" to "babe",
+        "oye" to "hey"
+    )
+
+    /** Slovo jen v typickém spojení (samo má i běžný význam). `$1` = zachované slovo před ním. */
+    private val SPOJENI = listOf(
+        // „whip“ = auto, „crib“ = byt, „strap“ = zbraň, „plug“ = dealer, „dope“ = super
+        "(my|your|his|her|their|our|the|a|nice|new) whip" to "$1 car",
+        "(my|your|his|her|their|our|the) crib" to "$1 place",
+        "(my|your|his|her|the|a) strap" to "$1 gun",
+        "(my|your|his|her|the|our) plug" to "$1 dealer",
+        "(that's|thats|was|is|so|pretty|real|hella) dope" to "$1 great",
+        "(it's|its|that's|thats|so) lit" to "$1 great",
+        "(rat|ratted|ratting) (me|him|her|us|them|you) out" to "$1 $2 out to the police",
+        // „racks/bands“ = tisíce dolarů jen s číslem („bands“ samo jsou i kapely)
+        "(\\d+|ten|twenty|fifty|a hundred|a few|a couple|couple) (racks|bands)" to "$1 thousand dollars"
+    )
+
+    /** Slovo, které je slangem jen jako celá odpověď („Bet.“ = „Jasně.“). */
+    private val ODPOVED = listOf(
+        "bet" to "Okay.",
+        "facts" to "True.",
+        "word" to "True.",
+        "word up" to "True.",
+        "copy that" to "Understood.",
+        "roger that" to "Understood.",
+        "say less" to "Understood."
+    )
+
+    private const val PRED = "(?<![\\p{L}\\p{N}'])"
+    private const val ZA = "(?![\\p{L}\\p{N}])"
+
+    private val frazeRegex = FRAZE.map { (z, na) -> Regex("(?i)" + PRED + Regex.escape(z) + ZA) to na }
+    private val spojeniRegex = SPOJENI.map { (z, na) -> Regex("(?i)$PRED$z$ZA") to na }
+    private val odpovedRegex = ODPOVED.map { (z, na) ->
+        Regex("(?i)^\\s*" + Regex.escape(z) + "\\s*[.!]*\\s*$") to na
+    }
+
+    /** Velké první písmeno zůstane velké („Homie, …“ → „Friend, …“). */
+    private fun sVelikosti(puvodni: String, nahrada: String): String =
+        if (puvodni.firstOrNull()?.isUpperCase() == true && nahrada.isNotEmpty())
+            nahrada.replaceFirstChar { it.uppercaseChar() } else nahrada
+
+    fun uprav(text: String): String {
+        if (text.isBlank()) return text
+        for ((r, na) in odpovedRegex) if (r.matches(text)) return na
+        var t = text
+        for ((r, na) in frazeRegex) t = r.replace(t) { m -> sVelikosti(m.value, na) }
+        for ((r, na) in spojeniRegex) t = r.replace(t) { m ->
+            var v = na
+            m.groupValues.drop(1).forEachIndexed { i, g -> v = v.replace("$" + (i + 1), g) }
+            sVelikosti(m.value, v)
+        }
+        // „broke-ass car“ → „broke car“ (zesilující „-ass“ překladač plete)
+        t = t.replace(Regex("(?i)(?<=\\p{L})-ass(?![\\p{L}])"), "")
+        return t
+    }
+}

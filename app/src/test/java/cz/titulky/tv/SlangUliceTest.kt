@@ -1,0 +1,39 @@
+package cz.titulky.tv
+
+import org.junit.Assert.*
+import org.junit.Test
+
+class SlangUliceTest {
+    private fun u(s: String) = SlangUlice.uprav(s)
+
+    @Test fun nadavkyASlangDavajiSmysluplnouAnglictinu() {
+        assertEquals("Don't be such a coward, man.", u("Don't be such a pussy, man."))
+        assertEquals("No lie, this job is easy money.", u("No cap, this job is easy money."))
+        assertEquals("My mistake, friend, I didn't know.", u("My bad, homie, I didn't know."))
+        assertEquals("I swear, I'm going to do a robbery tonight.", u("On God, I'm finna hit a lick tonight."))
+        assertEquals("The police! Let's leave!", u("Five-0! Let's bounce!"))
+        assertEquals("That broke car won't make it.", u("That broke-ass car won't make it."))
+    }
+
+    @Test fun slovaSBeznymVyznamemJenVeSpojeni() {
+        assertEquals("Okay.", u("Bet."))
+        assertEquals("I bet you didn't see that coming.", u("I bet you didn't see that coming."))
+        assertEquals("Nice car, dude!", u("Nice whip, bruh!"))
+        assertEquals("The bands at the club were loud.", u("The bands at the club were loud."))
+        assertEquals("That's fifty thousand dollars, seriously.", u("That's fifty racks, deadass."))
+        assertEquals("Buckled in? Let's go.", u("Strapped in? Let's go."))
+        assertEquals("The word on the street is bad.", u("The word on the street is bad."))
+        assertEquals("Susan is here.", u("Susan is here."))
+    }
+
+    @Test fun jmenaSeSchovajiAVrati() {
+        val (t, jmena) = ChraneniJmen.chran("Meet me in Vice City, Lucia.")
+        assertEquals(listOf("Vice City", "Lucia"), jmena)
+        assertEquals("Meet me in NXAQ, NXBQ.", t)
+        assertEquals("Sejdeme se ve Vice City, Lucia.", ChraneniJmen.obnov("Sejdeme se ve NXAQ, NXBQ.", jmena))
+        assertEquals("Řekni to Lucia.", ChraneniJmen.obnov("Řekni to NXAQu.", listOf("Lucia")))
+        assertNull(ChraneniJmen.obnov("Sejdeme se ve městě.", jmena))
+        assertEquals("Leonida Keys", ChraneniJmen.chran("Leonida Keys")
+            .let { (tt, j) -> ChraneniJmen.obnov(tt, j) })
+    }
+}
