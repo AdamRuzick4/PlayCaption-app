@@ -376,6 +376,26 @@
    "cs": "Ale prosím tě"
   },
   {
+   "id": "replika.life_s_a_bitch",
+   "en": "life's a bitch",
+   "cs": "Život je pes"
+  },
+  {
+   "id": "replika.stop_bitching",
+   "en": "stop bitching",
+   "cs": "Přestaň fňukat"
+  },
+  {
+   "id": "replika.quit_bitching",
+   "en": "quit bitching",
+   "cs": "Přestaň fňukat"
+  },
+  {
+   "id": "replika.that_s_bitchin",
+   "en": "that's bitchin'",
+   "cs": "To je bomba"
+  },
+  {
    "id": "replika.you_bitch",
    "en": "you bitch",
    "cs": "Ty mrcho"
@@ -1422,6 +1442,69 @@
    "cs": "mizíme odsud",
    "kat": "nadavky",
    "regex": false,
+   "velka": false
+  },
+  {
+   "id": "nadavky.stop_quit_keep_always_been_you_they_he_s",
+   "en": "(stop|quit|keep|always|been|you|they|he|she|I|all that|your) (bitching|bitchin'|bitchin)(?= about| all| and| like| so| to me|[.!?,…]|$)",
+   "norm": "$1 whining",
+   "cs": "fňukat",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "nadavky.that_s_that_is_it_s_so_pretty_real_fucki",
+   "en": "(that's|that is|it's|so|pretty|real|fuckin'|fucking) (bitchin'|bitching|bitchin)(?=[.!?,…]|$)",
+   "norm": "$1 awesome",
+   "cs": "bomba",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "nadavky.bitchin_bitchin_ride_car_party_song_view",
+   "en": "(bitchin'|bitchin) (ride|car|party|song|view|place|house|wheels)",
+   "norm": "awesome $2",
+   "cs": "bombovej",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "nadavky.life_s_a_bitch",
+   "en": "life's a bitch",
+   "norm": "life is hard",
+   "cs": "život je pes",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "nadavky.it_s_that_s_it_is_that_is_a_real_bitch",
+   "en": "(it's|that's|it is|that is) a (real )?bitch(?=[.!?,…]|$)",
+   "norm": "$1 a $2pain in the ass",
+   "cs": "je to otrava",
+   "kat": "nadavky",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "nadavky.bitch_made",
+   "en": "bitch-made",
+   "norm": "cowardly",
+   "cs": "zbabělej",
+   "kat": "nadavky",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "nadavky.punk_bitch",
+   "en": "punk(-| )bitch(?=[.!?,…]|$)",
+   "norm": "shithead",
+   "cs": "sráč",
+   "kat": "nadavky",
+   "regex": true,
    "velka": false
   },
   {
