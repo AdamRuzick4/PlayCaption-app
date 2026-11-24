@@ -14,7 +14,7 @@ internal class ImportPrekladu(private val activity: Activity, private val nast: 
         val pocet = knihovna.pocet()
         val stav = if (nast.vlastniPreklady) "Zapnuto" else "Vypnuto"
         val dialog = AlertDialog.Builder(activity).setTitle("Vlastní knihovna překladů")
-            .setMessage("$stav · načteno replik: $pocet\nVyber JSON s poli original a czech. Nový soubor nahradí předchozí knihovnu.")
+            .setMessage("$stav · načteno replik: $pocet\nVyber JSON s poli original a czech (nebo en a cs). Nový soubor nahradí předchozí knihovnu.")
             .setPositiveButton("Načíst soubor") { _, _ ->
                 val vyber = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
                 try { activity.startActivityForResult(vyber, SOUBOR) }

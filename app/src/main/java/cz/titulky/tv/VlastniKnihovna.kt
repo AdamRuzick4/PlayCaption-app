@@ -94,8 +94,9 @@ internal class VlastniKnihovna(context: Context) : SQLiteOpenHelper(context.appl
                     json.beginObject()
                     while (json.hasNext()) {
                         when (json.nextName()) {
-                            "original" -> { require(json.peek() == JsonToken.STRING && en == null); en = json.nextString() }
-                            "czech" -> { require(json.peek() == JsonToken.STRING && cs == null); cs = json.nextString() }
+                            // „original“/„czech“ (pilot) i kratší „en“/„cs“ (vlastní slovníky)
+                            "original", "en", "english" -> { require(json.peek() == JsonToken.STRING && en == null); en = json.nextString() }
+                            "czech", "cs", "cz" -> { require(json.peek() == JsonToken.STRING && cs == null); cs = json.nextString() }
                             else -> json.skipValue()
                         }
                     }

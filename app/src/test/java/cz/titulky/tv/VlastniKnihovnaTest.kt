@@ -89,6 +89,12 @@ class VlastniKnihovnaTest {
         assertNull(knihovna.najdi("[laughs]"))
     }
 
+    @Test fun kratkaPoleEnCs() {
+        assertEquals(2, knihovna.nacti("""[{"en":"Get in the car.","cs":"Nastup do auta."},{"original":"Move!","czech":"Hni sebou!"}]""".reader()))
+        assertEquals("Nastup do auta.", knihovna.najdi("Get in the car."))
+        assertEquals("Hni sebou!", knihovna.najdi("Move!"))
+    }
+
     // Standardní režim (GTA 6): RemotePlayService.zKnihovny → při shodě české znění beze změn, jinak slang a překladač.
     @Test fun standardniRezimKnihovnaPredSlangemNeznamaVetaDal() {
         knihovna.nacti("""[{"original":"You pussy!","czech":"Ty bábovko!"},{"original":"Hell yeah!","czech":"tak určitě!"}]""".reader())

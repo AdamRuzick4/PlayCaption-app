@@ -243,9 +243,9 @@ class TelefonActivity : Activity() {
                 nast.vlastniPreklady = true
                 "Načteno $pocet replik."
             } catch (e: IllegalArgumentException) {
-                "Knihovnu nejde načíst (zkontroluj JSON s poli original a czech). Zůstává předchozí."
+                "Knihovnu nejde načíst (zkontroluj JSON s poli original/czech nebo en/cs). Zůstává předchozí."
             } catch (e: IllegalStateException) {
-                "Knihovnu nejde načíst (zkontroluj JSON s poli original a czech). Zůstává předchozí."
+                "Knihovnu nejde načíst (zkontroluj JSON s poli original/czech nebo en/cs). Zůstává předchozí."
             } catch (e: Throwable) {
                 "Knihovnu nejde načíst (${e.javaClass.simpleName}). Zůstává předchozí."
             }
@@ -995,7 +995,7 @@ class TelefonActivity : Activity() {
         val pocetKnihovny = runCatching { VlastniKnihovna.pro(this).pocet() }.getOrDefault(0)
         radek("Vlastní knihovna překladů",
             if (pocetKnihovny > 0) "Načteno $pocetKnihovny replik. Známé věty se ukážou rovnou z knihovny (má přednost před vším ostatním)."
-            else "Žádná. Načti vlastní soubor s překlady (JSON: original + czech).",
+            else "Žádná. Načti vlastní soubor s překlady (JSON: original + czech, nebo en + cs).",
             prepinac(nast.vlastniPreklady) { ano -> nast.vlastniPreklady = ano })
         obsah.addView(LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
