@@ -155,6 +155,8 @@ internal object RodATykani {
             if (s.lowercase() == "jste" && mnozne(t, m.range)) s else sVelikosti(s, na)
         }
         t = koncovky(t)
+        // „Měli byste“ → „Měli bys“ → „Měl bys“ (příčestí do jednotného čísla)
+        t = Regex("(?<![\\p{L}])(\\p{L}{2,})li (bys|jsi)(?![\\p{L}])").replace(t) { m -> m.groupValues[1] + "l " + m.groupValues[2] }
         return t
     }
 

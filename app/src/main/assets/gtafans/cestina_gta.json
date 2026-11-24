@@ -1533,6 +1533,60 @@
    "velka": false
   },
   {
+   "id": "hovor.all_over_down_in_out_in_across_around_th",
+   "en": "(all over|down in|out in|across|around) the keys",
+   "norm": "$1 the Keys",
+   "cs": "Keys",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.the_that_a_safe",
+   "en": "(the|that|a) safe(?= [A-Z][a-z]| in the| is (?:open|locked|empty))",
+   "norm": "$1 vault",
+   "cs": "trezor",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.open_crack_crack_open_blow_blow_open_emp",
+   "en": "(open|crack|crack open|blow|blow open|empty) (the|that) safe",
+   "norm": "$1 $2 vault",
+   "cs": "trezor",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.they_he_she_you_we_got_armor",
+   "en": "(they|he|she|you|we) got armor",
+   "norm": "$1 have body armor",
+   "cs": "mají vesty",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.peace",
+   "en": "(?<=^|[.!?] )Peace(?=[,.!]|$)",
+   "norm": "Bye",
+   "cs": "Měj se",
+   "kat": "hovor",
+   "regex": true,
+   "velka": false
+  },
+  {
+   "id": "hovor.peace_out",
+   "en": "peace out",
+   "norm": "bye",
+   "cs": "měj se",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
    "id": "hovor.got_took_stole_owe_owes_pay_paid_get_mak",
    "en": "(got|took|stole|owe|owes|pay|paid|get|make|making|need|steal) (my|your|his|her|our|their|the|some|that) bread",
    "norm": "$1 $2 money",
@@ -3008,71 +3062,81 @@
   },
   {
    "id": "po.38",
+   "spatne": "Chlapec",
+   "dobre": "Kluk"
+  },
+  {
+   "id": "po.39",
+   "spatne": "chlapec",
+   "dobre": "kluk"
+  },
+  {
+   "id": "po.40",
    "spatne": "fena",
    "dobre": "mrcha"
   },
   {
-   "id": "po.39",
+   "id": "po.41",
    "spatne": "fenu",
    "dobre": "mrchu"
   },
   {
-   "id": "po.40",
+   "id": "po.42",
    "spatne": "feny",
    "dobre": "mrchy"
   },
   {
-   "id": "po.41",
+   "id": "po.43",
    "spatne": "feno",
    "dobre": "mrcho"
   },
   {
-   "id": "po.42",
+   "id": "po.44",
    "spatne": "fenou",
    "dobre": "mrchou"
   },
   {
-   "id": "po.43",
+   "id": "po.45",
    "spatne": "feně",
    "dobre": "mrše"
   },
   {
-   "id": "po.44",
+   "id": "po.46",
    "spatne": "v Vice",
    "dobre": "ve Vice"
   },
   {
-   "id": "po.45",
+   "id": "po.47",
    "spatne": "cítíš mě?",
    "dobre": "rozumíš?"
   },
   {
-   "id": "po.46",
+   "id": "po.48",
    "spatne": "Postarej se o tvůj",
    "dobre": "Starám se o tvůj"
   },
   {
-   "id": "po.47",
+   "id": "po.49",
    "spatne": "-'ey",
    "dobre": "-hej"
   },
   {
-   "id": "po.48",
+   "id": "po.50",
    "spatne": "Pojďme kurva párty",
    "dobre": "Pojďme to kurva rozjet"
   },
   {
-   "id": "po.49",
+   "id": "po.51",
    "spatne": "domácím klukům",
    "dobre": "kámošům"
   },
   {
-   "id": "po.50",
+   "id": "po.52",
    "spatne": "domácí kluky",
    "dobre": "kámoše"
   },
   {
-   "id": "po.51",
+   "id": "po.53",
    "spatne": "je mi to kurva jedno",
    "dobre": "je mi to u prdele"
   }

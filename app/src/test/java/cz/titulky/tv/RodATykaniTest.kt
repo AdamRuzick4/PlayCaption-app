@@ -40,6 +40,7 @@ class RodATykaniTest {
         assertEquals("Chytím jednoho z vás!", RodATykani.uprav("Chytím jednoho z vás!", null, "I'll catch one of you!"))
         assertEquals("Hej, zamete se to.", RodATykani.uprav("Hej, zamete se to.", null, "Hey, it'll get swept up."))
         assertEquals("Pal, vezmi je ven!", RodATykani.uprav("Palte, vezměte je ven!", null, "Open fire, take 'em out!"))
+        assertEquals("Měl bys to opravdu zkusit.", RodATykani.uprav("Měli byste to opravdu zkusit.", null, "You should really try it."))
         assertEquals("Nic z tebe nebude.", RodATykani.uprav("Nic z vás nebude.", null, "You're worthless."))
     }
 
