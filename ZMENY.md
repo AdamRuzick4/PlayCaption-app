@@ -6,6 +6,13 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- LG: po výpadku UDP nebo spojení aplikace se službou se příjem automaticky obnoví.
+  Opakování mají rostoucí prodlevu a skončí při zavření přijímače.
+  Při prvním hledání telefon aktivně osloví LG. Pokud ji síť neohlásí, lze běžící
+  přijímač ověřit přímo podle IP a vybrat jej jako výstup titulků.
+  Telefon po změně IP znovu najde vybranou LG podle jejího ID.
+  Stav služby se pravidelně kontroluje i během ticha ve hře; po návratu zůstane Story na stejné
+  stránce se zbývajícím časem. Formát UDP zpráv ani výstup do ostatních TV se nemění.
 - Tykání: kromě seznamu slov i podle koncovek sloves (vydejte → vydej, važte → važ, hledejte → hledej, zamyslete → zamysli, jedete → jedeš, hledáte → hledáš); jména jako Kate zůstanou.
 
 - Překlad podle mise (test16): Appreciate it, always looking for, hooking you up, green ass, shit up, hanging out over by, my bread → peníze, double iron → dvě bouchačky, they shit, a nigga like → chlap jako, twelve pull up → policajti, come to think of it, drive shithead, shit-for-brains, y'all can; chráněné El Joven Blvd a Jay-son.

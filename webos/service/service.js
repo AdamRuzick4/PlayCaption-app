@@ -18,6 +18,8 @@ require("./switch-input").register(service);
 var subscriptions = {};
 var socket = null;
 var announceTimer = null;
+var retryTimer = null;
+var retryDelay = 1000;
 var ready = false;
 var storyPeer = null;
 var receiverName = "LG PlayCaption";
@@ -149,24 +151,46 @@ function notify(payload) {
     Object.keys(subscriptions).forEach(function (key) { subscriptions[key].respond(payload); });
 }
 
-function stop() {
+function closeSocket() {
+    if (retryTimer !== null) clearTimeout(retryTimer);
+    retryTimer = null;
     clearInterval(announceTimer);
     announceTimer = null;
     ready = false;
     networkReady = false;
     announcement = null;
     storyPeer = null;
+    var previous = socket;
+    socket = null;
+    if (previous) { try { previous.close(); } catch (error) {} }
+}
+
+function stop() {
+    closeSocket();
     toastStory = null;
     sender = null;
     senderSeen = 0;
     rejectedAt = 0;
-    if (socket) { try { socket.close(); } catch (error) {} }
-    socket = null;
+    retryDelay = 1000;
+}
+
+function wantsReceiver() {
+    return toastMode || Object.keys(subscriptions).length > 0;
+}
+
+function retry(error) {
+    closeSocket();
+    notify({ returnValue: false, errorText: "Příjem UDP selhal: " + (error.code || "UNKNOWN") });
+    if (!wantsReceiver()) return;
+    retryTimer = setTimeout(function () { retryTimer = null; start(); }, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 15000);
 }
 
 function start() {
-    if (socket) return;
-    var receiver = dgram.createSocket("udp4");
+    if (socket || retryTimer !== null || !wantsReceiver()) return;
+    var receiver;
+    try { receiver = dgram.createSocket("udp4"); }
+    catch (error) { retry(error); return; }
     socket = receiver;
     function announce() {
         if (socket !== receiver) return;
@@ -185,11 +209,12 @@ function start() {
         });
         var id = crypto.createHash("sha256").update(identity).digest("hex").slice(0, 12);
         var name = "LG PlayCaption · " + id.toUpperCase();
-        var changed = receiverName !== name || networkReady !== (addresses.length > 0);
         receiverName = name;
         networkReady = addresses.length > 0;
         announcement = Buffer.from("PLAYCAPTION_TV\tlg-" + id + "\t" + receiverName + "\t0", "utf8");
-        if (changed) notify({ returnValue:true, ready:ready, networkReady:networkReady, name:receiverName });
+        // Stav je i heartbeat odběru Luna; ticho ve hře není výpadek služby.
+        notify({ returnValue:true, ready:ready, networkReady:networkReady, name:receiverName });
+        if (socket !== receiver) return;
         addresses.forEach(function (address) {
             sendBuffer(receiver, announcement, 41988, address, function (error) {
                 if (error) console.error("PlayCaption discovery:", error.code);
@@ -198,9 +223,9 @@ function start() {
     }
     receiver.on("error", function (error) {
         if (socket !== receiver) return;
-        notify({ returnValue: false, errorText: "Příjem UDP selhal: " + error.code });
-        stop();
+        retry(error);
     });
+    receiver.on("close", function () { if (socket === receiver) retry({ code: "CLOSED" }); });
     receiver.on("message", function (buffer, remote) {
         if (socket !== receiver) return;
         var query = buffer.length === 49 && /^PLAYCAPTION_FIND\t([a-f0-9]{32})$/.exec(buffer.toString("utf8"));
@@ -235,7 +260,7 @@ function start() {
                 var state = toastStoryState(packet, now);
                 if (state) {
                     var ack = Buffer.from("PCA1\t" + packet.id + "\t" + state);
-                    receiver.send(ack, 0, ack.length, remote.port, remote.address, function () {});
+                    sendBuffer(receiver, ack, remote.port, remote.address, function () {});
                 }
             } else if (packet.kind === "subtitle" && packet.text) {
                 if (toastStory && toastStory.index < toastStory.pages.length) {
@@ -245,14 +270,16 @@ function start() {
             }
         }
     });
-    receiver.bind(41989, "0.0.0.0", function () {
+    try { receiver.bind(41989, "0.0.0.0", function () {
         if (socket !== receiver) return;
-        receiver.setBroadcast(true);
-        ready = true;
-        announce();
-        notify({ returnValue: true, ready: true, networkReady: networkReady, name: receiverName });
-        announceTimer = setInterval(announce, 2000);
-    });
+        try {
+            receiver.setBroadcast(true);
+            ready = true;
+            retryDelay = 1000;
+            announce();
+            if (socket === receiver) announceTimer = setInterval(announce, 2000);
+        } catch (error) { if (socket === receiver) retry(error); }
+    }); } catch (error) { if (socket === receiver) retry(error); }
 }
 
 service.register("listen", function (message) {

@@ -16,6 +16,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
     const toasts = [];            // zachycené zprávy createToast
     let now = 10000, replyToToast;
     const replies = [];
+    let retrySocket;
     let activityCreated = 0, activityCompleted = 0;
     const watchdog = setTimeout(() => { console.error('toast test timeout'); process.exit(1); }, 6000);
 
@@ -61,6 +62,8 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
                 return require(name.startsWith('./') ? './service/' + name.slice(2) : name);
             },
             Buffer, console, Date: { now: () => now },
+            setTimeout(cb, ms) { assert.equal(ms, 1000); retrySocket = cb; return cb; },
+            clearTimeout() { retrySocket = null; },
             setInterval(cb, ms) { const t = setInterval(cb, ms); timers.add(t); return t; },
             clearInterval(t) { clearInterval(t); timers.delete(t); }
         });
@@ -71,7 +74,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
         } }));
         assert.ok(activityCreated >= 1, 'toast režim vytvoří keepalive aktivitu');
         await delay(150); // počkej na bind socketu
-        const port = sockets[0].address().port;
+        let port = sockets[0].address().port;
 
         // 1) Bez UI odběratele se titulek ukáže jako toast.
         sender.send(Buffer.from('PCT1\t1\t6000\tAhoj světe\tNápověda'), port, '127.0.0.1');
@@ -103,13 +106,21 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
         assert.equal(await onWire('PCQ1\t'+wireId),'PCA1\t'+wireId+'\tready');
         const frame = ['PCS1',wireId,'0','Krátká replika','0.5','0.9','0.8','1','','D:100'].join('\t');
         assert.equal(await onWire(frame),'PCA1\t'+wireId+'\treading');
+        // Výpadek po zobrazení stránky, bez živého UI. Stejné ID musí doběhnout na novém socketu.
+        const shown = toasts.length;
+        sockets[0].emit('error', {code:'ENETDOWN'});
+        assert.equal(typeof retrySocket, 'function');
+        retrySocket();
+        await once(sockets[1], 'listening');
+        port = sockets[1].address().port;
         now+=1200;
         assert.equal(await onWire(frame),'PCA1\t'+wireId+'\tdone');
+        assert.equal(toasts.length, shown, 'Obnova UDP nesmí znovu zobrazit přečtenou stránku');
         const remote = {address:'127.0.0.1',port:sender.address().port};
         function story(n, text, paused=false) {
             const id = session+'.1.'+n+'.0';
             replies.length = 0;
-            sockets[0].emit('message',Buffer.from(['PCS1',id,paused?'1':'0',text,'0.5','0.9','0.8','1','','D:100'].join('\t')),remote);
+            sockets.at(-1).emit('message',Buffer.from(['PCS1',id,paused?'1':'0',text,'0.5','0.9','0.8','1','','D:100'].join('\t')),remote);
             if (!replies.length) return null;
             assert.equal(replies.length,1);
             const [ack,port,host] = replies[0];
@@ -161,7 +172,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
         handlers.listen.cancel({uniqueToken:'overlay'});
 
         // 4) Vypnutí toast režimu dokončí aktivitu a (bez odběratele) zavře socket.
-        const closed = new Promise((resolve) => sockets[0].once('close', resolve));
+        const closed = new Promise((resolve) => sockets.at(-1).once('close', resolve));
         await new Promise((resolve) => handlers.toastMode.request({ payload: { on: false }, respond() { resolve(); } }));
         await closed;
         assert.ok(activityCompleted >= 1, 'vypnutí dokončí keepalive aktivitu');

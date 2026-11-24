@@ -80,9 +80,16 @@ assert.equal(elements.status.hidden, false);
 assert.match(elements.status.textContent, /čekám na zařízení/);
 receive(sample);
 assert.equal(elements.subtitle.hidden, false);
+function advanceWithLiveReceiver(ms) {
+    for (let elapsed = 0; elapsed < ms; elapsed += 1000) {
+        now += 1000;
+        if (elapsed % 2000 === 0) receiverBridge().onservicecallback(JSON.stringify({returnValue:true, ready:true}));
+        tick();
+    }
+}
 const oldActivity = activityBridges().at(-1);
 const staleActivityCallback = oldActivity.onservicecallback;
-now += 45000; tick();
+advanceWithLiveReceiver(45000);
 const currentActivity = activityBridges().at(-1);
 staleActivityCallback('{"returnValue":false}');
 assert.equal(elements.status.textContent.includes('LG odmítá'), false, 'Opožděná odpověď zrušeného volání nesmí měnit UI.');
@@ -91,13 +98,13 @@ currentActivity.onservicecallback('{"returnValue":false}');
 receive({ ...sample, id: '4' });
 assert.equal(elements.status.hidden, false, 'Nový titulek nesmí skrýt chybu prodloužení overlay.');
 assert.match(elements.status.textContent, /LG odmítá/);
-now += 45000; tick();
+advanceWithLiveReceiver(45000);
 activityBridges().at(-1).onservicecallback('{"returnValue":true}');
 assert.equal(elements.status.textContent.includes('LG odmítá'), false);
 receive({ ...sample, id: '5' });
 assert.equal(elements.status.hidden, true);
 const pings = activityBridges().length;
-for (let i = 0; i < 3; i++) { now += 45000; tick(); }
+for (let i = 0; i < 3; i++) { advanceWithLiveReceiver(45000); }
 assert.equal(activityBridges().length, pings + 3);
 assert.equal(closed, 0, 'Přijímač se nesmí po 120 sekundách sám zavřít.');
 activityBridges().at(-1).onservicecallback('{"returnValue":false}');
@@ -133,7 +140,9 @@ vm.runInNewContext(fs.readFileSync(__dirname + '/service/service.js', 'utf8'), {
         if (name === 'os') return { hostname: () => 'LG', networkInterfaces: () => network };
         return require(name.startsWith('./') ? './service/' + name.slice(2) : name);
     }, Buffer, console, Date: { now: () => now },
-    setInterval: fn => { serviceTimers.set(++nextId, fn); return nextId; }, clearInterval: id => serviceTimers.delete(id)
+    setInterval: fn => { serviceTimers.set(++nextId, fn); return nextId; }, clearInterval: id => serviceTimers.delete(id),
+    setTimeout: fn => { const id = ++nextId; serviceTimers.set(id, () => { serviceTimers.delete(id); fn(); }); return id; },
+    clearTimeout: id => serviceTimers.delete(id)
 });
 const request = { isSubscription: true, uniqueToken: 'a', respond: p => replies.push(p) };
 handlers.listen.request(request);
@@ -206,6 +215,7 @@ network = {
     ipv6: [{ internal: false, family: 'IPv6', address: '::1' }]
 };
 const before = sent.length;
+[...serviceTimers.values()].forEach(fn => fn());
 handlers.listen.request(request); sockets[2].bound();
 assert.deepEqual(sent.slice(before).map(p => p.address).sort(), ['10.42.7.255', '172.20.31.255']);
 assert.notEqual(sent[before].data.split('\t')[1], sent[0].data.split('\t')[1], 'Jiná TV musí mít vlastní discovery ID.');
