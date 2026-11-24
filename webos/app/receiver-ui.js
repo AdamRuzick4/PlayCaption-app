@@ -85,7 +85,9 @@
         this.handle = function (packet, now) {
             if (packet.kind === "look") {
                 // Pozadí podle telefonu; delší text může s přizpůsobením zabrat až 4 řádky.
-                var background = packet.background === 1 ? "transparent" : packet.background === 2 ? "rgba(0, 0, 0, 0.6)" : "";
+                // Pozadí 3 (výchozí) = vlastní volba přijímače, když ji má (Samsung: šipky nahoru/dolů), jinak plné černé.
+                var vlastni = packet.background === 3 && typeof window !== "undefined" && typeof window.PlayCaptionVychoziPozadi === "function" ? window.PlayCaptionVychoziPozadi() : "";
+                var background = packet.background === 1 ? "transparent" : packet.background === 2 ? "rgba(0, 0, 0, 0.6)" : vlastni;
                 var shadow = packet.background === 1 ? "0 0 6px #000, 2px 2px 3px #000" : "";
                 [subtitle, hintNode].forEach(function (node) {
                     if (node) { node.style.background = background; node.style.textShadow = shadow; }
