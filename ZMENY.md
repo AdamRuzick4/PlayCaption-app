@@ -6,6 +6,18 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+## 0.23 (versionCode 36)
+
+- ⚡ Výkon čte jen PP-OCRv6 Small (nejpřesnější); čtečka Tiny je zrušená. Kdo měl zapnutou Tiny, tomu se sama přepne na Small.
+
+- Samsung (#35, Michal): průhlednost pozadí titulků jde měnit šipkami nahoru/dolů, platí i při vzhledu nastaveném z telefonu.
+
+- Tykání: když postava mluví na víc lidí („you guys“, „all of you“, „one of you“), vykání zůstane; „z vás“ → „z tebe“, „Měli byste“ → „Měl bys“.
+
+- Překlad: „Okay, okay“ už nedělá „Okay, Okay“; velké písmeno se nedává po „50.“ ani „Mr.“.
+
+- Slang: bread → prachy i „můj chleba“, set of wheels → kára, noggin → hlava, Keys (čtvrť) i malým písmenem, that safe → trezor, got armor → mají vesty, Peace → Měj se, bitching → fňukat, bitchin' → bomba, life's a bitch → život je pes, that's a bitch → otrava, punk bitch → sráč.
+
 - Vlastní knihovna překladů přijímá kromě polí original/czech i kratší en/cs.
 
 - Rychlý náhled překladu je nově ve výchozím stavu vypnutý (titulky nepřeskakují z doslovného na hotový překlad); kdo má slabší připojení, zapne si ho v ⚙ Nastavení → Překlad. Kdo si ho už zapnul, tomu zůstane zapnutý.
