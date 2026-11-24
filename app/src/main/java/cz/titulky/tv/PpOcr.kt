@@ -62,10 +62,10 @@ internal class PpOcr private constructor(
         const val SLOZKA = "ocr"
 
         /** Soubory modelů v assets/ocr (typ čtečky → soubor). */
-        val SOUBORY = mapOf("tiny" to "PP-OCRv6_rec_tiny.onnx", "small" to "PP-OCRv6_rec_small.onnx")
-        val NAZVY = mapOf("tiny" to "PP-OCRv6 Tiny", "small" to "PP-OCRv6 Small")
-        /** Slovník znaků, když ho model nemá v sobě (Tiny má menší vlastní slovník). */
-        val SLOVNIKY = mapOf("tiny" to "ppocrv6_tiny_dict.txt", "small" to "ppocrv6_dict.txt")
+        val SOUBORY = mapOf("small" to "PP-OCRv6_rec_small.onnx")
+        val NAZVY = mapOf("small" to "PP-OCRv6 Small")
+        /** Slovník znaků, když ho model nemá v sobě. */
+        val SLOVNIKY = mapOf("small" to "ppocrv6_dict.txt")
 
         /** Je model v aplikaci? (bez načítání) */
         fun dostupny(c: Context, typ: String): Boolean {
@@ -179,7 +179,7 @@ internal class PpOcr private constructor(
  */
 internal object PpOcrVolba {
     const val KLIC = "typCtecky"
-    /** Výkon čte vždy PP-OCRv6: "tiny" / "small" (výchozí). Mimo Výkon "mlkit". */
+    /** Výkon čte vždy PP-OCRv6 Small. Mimo Výkon "mlkit". (Tiny zrušena – starší nastavení „tiny“ = Small.) */
     const val VYCHOZI = "small"
     @Volatile var typ = "mlkit"
         private set
@@ -195,8 +195,7 @@ internal object PpOcrVolba {
     fun obnov(c: Context) {
         val p = c.getSharedPreferences("obraz", Context.MODE_PRIVATE)
         val vykonne = p.getString(RemotePlayService.KLIC_REZIM_CTENI, "vyvazene") == "vykonne"
-        val zvoleny = p.getString(KLIC, VYCHOZI).takeIf { it == "tiny" || it == "small" } ?: VYCHOZI
-        nastav(c, if (vykonne) zvoleny else "mlkit")
+        nastav(c, if (vykonne) VYCHOZI else "mlkit")
     }
 
     @Synchronized
