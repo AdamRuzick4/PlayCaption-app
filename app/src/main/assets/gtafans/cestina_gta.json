@@ -1506,6 +1506,33 @@
    "velka": false
   },
   {
+   "id": "hovor.set_of_wheels",
+   "en": "set of wheels",
+   "norm": "car",
+   "cs": "kára",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.noggin",
+   "en": "noggin",
+   "norm": "head",
+   "cs": "hlava",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
+   "id": "hovor.support_vessel",
+   "en": "support vessel",
+   "norm": "support boat",
+   "cs": "podpůrná loď",
+   "kat": "hovor",
+   "regex": false,
+   "velka": false
+  },
+  {
    "id": "hovor.got_took_stole_owe_owes_pay_paid_get_mak",
    "en": "(got|took|stole|owe|owes|pay|paid|get|make|making|need|steal) (my|your|his|her|our|their|the|some|that) bread",
    "norm": "$1 $2 money",
