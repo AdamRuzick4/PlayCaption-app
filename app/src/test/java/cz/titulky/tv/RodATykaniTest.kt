@@ -32,6 +32,17 @@ class RodATykaniTest {
         assertEquals("Jestli chceš, s tebou půjdu.", u("Dre'Quan", "Jestli chcete, s vámi půjdu."))
     }
 
+    @Test fun naViceLidiZustavaVykani() {
+        assertEquals("Jděte domů. Všichni.", RodATykani.uprav("Jděte domů. Všichni.", null, "Go home. All of you."))
+        assertEquals("Vy lidi potřebujete hodně.", RodATykani.uprav("Vy lidi potřebujete hodně.", null, "You guys need a lot."))
+        assertEquals("Rád vidím vás oba.", RodATykani.uprav("Rád vidím vás oba.", null, "Good to see you both."))
+        assertEquals("Máš to?", RodATykani.uprav("Máte to?", null, "You got it?"))
+        assertEquals("Chytím jednoho z vás!", RodATykani.uprav("Chytím jednoho z vás!", null, "I'll catch one of you!"))
+        assertEquals("Hej, zamete se to.", RodATykani.uprav("Hej, zamete se to.", null, "Hey, it'll get swept up."))
+        assertEquals("Pal, vezmi je ven!", RodATykani.uprav("Palte, vezměte je ven!", null, "Open fire, take 'em out!"))
+        assertEquals("Nic z tebe nebude.", RodATykani.uprav("Nic z vás nebude.", null, "You're worthless."))
+    }
+
     @Test fun mnozneCisloZustava() {
         assertEquals("Udělali jste to? Jste blázni.", u(null, "Udělali jste to? Jste blázni."))
     }

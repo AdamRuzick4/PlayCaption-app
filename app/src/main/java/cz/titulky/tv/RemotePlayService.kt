@@ -1248,7 +1248,7 @@ class RemotePlayService : Service() {
 
     /** Přeloží každou repliku zvlášť (jméno postavy nechá) a ukáže je pod sebou. */
     /** Poslední anglický titulek (pro spojení věty rozdělené hrou na dva titulky). */
-    private val VELKE_PO_VETE = Regex("(?<=(?<!\\.)[.!?] )\\p{Ll}")
+    private val VELKE_PO_VETE = Regex("(?<=(?<![.\\d])(?<!\\b(?:Mr|Mrs|Ms|Dr|St|Jr|Sr))[.!?] )\\p{Ll}")
     private var predchoziAnglicky: String? = null
     private var predchoziKdy = 0L
     /** Kdy byl předchozí titulek naposledy vidět na obrazovce (pokračování věty přichází hned po něm). */
@@ -1385,7 +1385,7 @@ class RemotePlayService : Service() {
                 // GTA Fans Čeština: opravy doslovných chyb překladače („domácí kluk“ → „kámoš“)
                 if (prekladac.cil == "cs") opraveno = GtaCestina.poPrekladu(opraveno)
                 // tykání a rod podle toho, kdo mluví („Lucia: …“ → „byla jsem“)
-                opraveno = RodATykani.uprav(opraveno, jmeno)
+                opraveno = RodATykani.uprav(opraveno, jmeno, veta)
                 // Google občas začne další větu malým písmenem („jdu! jdu!“) – po „!“, „?“ a „.“ (ne „..“) velké
                 opraveno = VELKE_PO_VETE.replace(opraveno) { it.value.uppercase() }
                 vysledky[i] = if (jmeno != null) "$jmeno: $opraveno" else opraveno
@@ -1645,6 +1645,8 @@ class RemotePlayService : Service() {
         // první slovo jen když za ním je čárka ("Micah, go…" = oslovení)
         val prvniJeOsloveni = Regex("^\\s*\\p{L}+,").containsMatchIn(anglicky)
         (if (prvniJeOsloveni) slova else slova.drop(1)).filter { it.length >= 3 && it[0].isUpperCase() && it.drop(1).all { c -> c.isLowerCase() } }
+            // slovo, které je v angličtině i malým písmenem („Okay, okay“), není jméno
+            .filter { jm -> !Regex("(?<![\\p{L}])" + Regex.escape(jm.lowercase()) + "(?![\\p{L}])").containsMatchIn(anglicky) }
             .forEach { jm -> t = t.replace(Regex("(?i)(?<![\\p{L}])" + Regex.escape(jm) + "(?![\\p{L}])"), jm) }
         return t
     }
