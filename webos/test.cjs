@@ -14,6 +14,21 @@ for (const [name, size] of [[app.icon, 80], [app.largeIcon, 130]]) {
 }
 assert.doesNotMatch(fs.readFileSync(__dirname + '/app/app.js', 'utf8'), /tablet/i);
 const packet = (s) => parse(Buffer.from(s));
+// Starší služba TV může mít globální isFinite, ale postrádat Number.isFinite.
+{
+    const service = vm.createContext({ Buffer, exports: {} });
+    vm.runInContext('delete Number.isFinite', service);
+    vm.runInContext(fs.readFileSync(__dirname + '/service/protocol.js', 'utf8'), service);
+    const read = frame => service.exports.parse(Buffer.from(frame));
+    const standard = read('PCT1\t1\t6000\tČeský titulek\t\t0.5\t0.9\t0.8\t1');
+    assert.deepEqual(Array.from(standard.layout), [0.5, 0.9, 0.8, 1]);
+    const story = read('PCS1\t' + 'a'.repeat(32) + '.1.0.1\t0\tPokračujeme.\t0.5\t0.9\t0.8\t1\t');
+    assert.equal(story.kind, 'story');
+    assert.equal(story.text, 'Pokračujeme.');
+    assert.deepEqual(Array.from(read('PCO1\t1\t0\t0\t1\t1').area), [0, 0, 1, 1]);
+    assert.equal(read('PCO1\t1\t0\t0\tInfinity\t1'), null);
+    assert.equal(read('PCT1\t1\t6000\tText\t\tNaN\t0.9\t0.8\t1').layout, null);
+}
 assert.equal(packet('OTHER\t1\t6000\ttext\t'), null);
 assert.equal(packet('PCT1\tbad\t6000\ttext\t'), null);
 assert.equal(packet('PCT1\t1\t6000'), null);

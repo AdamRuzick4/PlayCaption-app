@@ -6,6 +6,8 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
+- LG: přijímač zpracuje souřadnice titulků, voleb a OCR rámečku i na televizích, kde chybí `Number.isFinite`.
+
 ## 0.23 (versionCode 36)
 
 - ⚡ Výkon čte jen PP-OCRv6 Small (nejpřesnější); čtečka Tiny je zrušená. Kdo měl zapnutou Tiny, tomu se sama přepne na Small.

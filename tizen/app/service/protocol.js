@@ -22,9 +22,13 @@ function unescape(text) {
     return text.replace(/\\(.)/g, function (_, ch) { return ch === "n" ? "\n" : ch; });
 }
 
+function finiteNumber(value) {
+    return typeof value === "number" && isFinite(value);
+}
+
 function area(fields) {
     var values = fields.map(function (value) { return value.trim() === "" ? NaN : Number(value); });
-    if (values.length !== 4 || !values.every(Number.isFinite)) return null;
+    if (values.length !== 4 || !values.every(finiteNumber)) return null;
     values = values.map(function (value) { return Math.max(0, Math.min(1, value)); });
     return values[2] > values[0] && values[3] > values[1] ? values : null;
 }
@@ -78,7 +82,7 @@ exports.parse = function (buffer) {
     var layout = null;
     if (fields.length >= 9 && fields[5].indexOf("B:") !== 0) {
         var values = fields.slice(5, 9).map(function (value) { return value.trim() === "" ? NaN : Number(value); });
-        if (values.every(Number.isFinite)) {
+        if (values.every(finiteNumber)) {
             layout = [
                 Math.max(0, Math.min(1, values[0])),
                 Math.max(0.05, Math.min(1, values[1])),
