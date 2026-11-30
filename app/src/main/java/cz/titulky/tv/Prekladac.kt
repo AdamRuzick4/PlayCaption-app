@@ -54,30 +54,83 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
     private val sit = Executors.newSingleThreadExecutor()
     private val pribehSit = Executors.newSingleThreadExecutor()
     private val pribehObsazen = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val pametPribehu = PametPribehu()
+    private val deepL = DeepLPreklad()
+    private var pribehMotor = MotorPribehu.AUTO
+    private var pribehKlic = ""
+    private var pribehGenerace = 0L
+    var stavPribehu = ""
+        private set
+
+    fun zrusPribeh() { pribehGenerace++; pametPribehu.reset(); stavPribehu = "" }
 
     /** Story má jeden výsledek a vlastní omezenou online práci; Standardní cesta zůstává oddělená. */
-    fun prelozPribeh(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
-        val vstup = upravSlang(text.trim())
-        val jazyk = cil
-        cache.get(vstup)?.let { hotovo(it); return }
+    internal fun prelozPribeh(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit,
+        kontext: String = "", motor: MotorPribehu = MotorPribehu.AUTO, klic: String = "",
+        profilGta: Boolean = false, mluvci: String? = null) {
+        if (motor != pribehMotor || klic != pribehKlic) {
+            pametPribehu.reset(); stavPribehu = ""; pribehMotor = motor; pribehKlic = klic
+        }
+        // GTA Fans Čeština: krátká replika (nadávka, slang) rovnou česky – stejně jako ve Standardním režimu
+        if (cil == "cs") GtaCestina.prima(text)?.let { hotovo(it); return }
         if (zavreno) { chyba("Překladač je zavřený"); return }
+        if (profilGta) GtaProfilPribehu.preloz(text, mluvci, kontext)?.let {
+            stavPribehu = "Překlad: místní profil GTA"
+            hotovo(it)
+            return
+        }
+        val generace = pribehGenerace
+        val pametGenerace = pametPribehu.generace
+        val vstup = if (motor == MotorPribehu.DEEPL) text.trim() else upravSlang(text.trim())
+        val jazyk = cil
+        val identita = PametPribehu.Klic(motor, jazyk, vstup, if (motor == MotorPribehu.DEEPL) kontext else "")
+        stavPribehu = "Překladač: ${motor.nazev}"
+        val ulozeny = if (motor == MotorPribehu.AUTO) cache.get(vstup) else null
+        (ulozeny ?: pametPribehu.najdi(identita))?.let { hotovo(it); return }
+        fun plati() = !zavreno && cil == jazyk && generace == pribehGenerace
+        fun aktualniNastaveni() = pametGenerace == pametPribehu.generace
+        var duvodOnline: String? = null
         val strategie = PrekladPribehu({ t, callback ->
             if (!pribehObsazen.compareAndSet(false, true)) false
             else try {
                 pribehSit.execute {
-                    val vysledek = try { runCatching { google(t, jazyk) }.getOrNull() }
+                    val vysledek = try { runCatching {
+                        // jména a místa (Vice City, Jason) chráněná značkami před oběma překladači
+                        if (motor == MotorPribehu.DEEPL) sJmeny(t) { deepL.preloz(it, kontext, jazyk, klic) } else sJmeny(t) { google(it, jazyk) }
+                    }.getOrNull() }
                     finally { pribehObsazen.set(false) }
+                    val duvod = if (motor == MotorPribehu.DEEPL) deepL.chyba else null
                     ui.post {
-                        if (!vysledek.isNullOrBlank() && cil == jazyk && !zavreno) cache.put(t, vysledek)
+                        if (!plati()) return@post
+                        duvodOnline = duvod
+                        if (aktualniNastaveni() && !vysledek.isNullOrBlank()) {
+                            pametPribehu.uloz(identita, vysledek, pametGenerace)
+                            if (motor == MotorPribehu.AUTO) cache.put(t, vysledek)
+                        } else if (aktualniNastaveni() && duvod != null) stavPribehu = "$duvod · používám offline zálohu"
                         callback(vysledek)
                     }
                 }
                 true
             } catch (_: java.util.concurrent.RejectedExecutionException) { pribehObsazen.set(false); false }
-        }, { t, ok, err -> prelozVTelevizi(t, ok, { err() }) }, { ms, block -> ui.postDelayed({ block() }, ms) })
+        }, offline@{ t, ok, err ->
+            if (!plati()) { err(); return@offline }
+            if (aktualniNastaveni()) stavPribehu = (duvodOnline ?: "Překladač: ${motor.nazev}") + " · offline ML Kit"
+            prelozVTelevizi(t, ok, { err() })
+        }, { ms, block -> ui.postDelayed({ block() }, ms) }, onlinePovoleno = motor != MotorPribehu.OFFLINE)
         strategie.preloz(vstup, {
-            if (zavreno || cil != jazyk) chyba("Změna jazyka nebo relace") else hotovo(it)
+            if (!plati()) chyba("Změna překladače, jazyka nebo relace") else hotovo(it)
         }, { chyba("Překlad není dostupný v časovém rozpočtu") })
+    }
+
+    /**
+     * Překlad s chráněnými jmény (postavy, místa, gangy): jména se schovají za značky a po překladu
+     * vrátí. Pokazí-li překladač značku, přeloží se věta znovu bez ochrany.
+     */
+    private fun sJmeny(text: String, prekladac: (String) -> String?): String? {
+        val (chraneny, jmena) = ChraneniJmen.chran(text)
+        if (jmena.isEmpty()) return prekladac(text)
+        val vysledek = prekladac(chraneny) ?: return null
+        return ChraneniJmen.obnov(vysledek, jmena) ?: prekladac(text)
     }
 
     /** Paměť na už přeložené věty – ve hrách se věty často opakují. */
@@ -109,6 +162,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Přeloží anglický text do češtiny. */
     fun preloz(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        if (cil == "cs") GtaCestina.prima(text)?.let { zdroj = "gtafans"; hotovo(it); return }
         val vstup = upravSlang(text.trim())
         if (vstup.isEmpty()) { hotovo(""); return }
         cache.get(vstup)?.let { zdroj = "paměť"; hotovo(it); return }
@@ -121,17 +175,17 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
             var odkud = ""
             // 1) Google – 2 pokusy (udržované spojení mohl Google mezitím zavřít)
             if (ted >= googlePauzaDo) {
-                vysledek = runCatching { google(vstup) }.getOrNull() ?: runCatching { google(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { google(it) } }.getOrNull() ?: runCatching { sJmeny(vstup) { google(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) { googlePauzaDo = ted + 30_000L; chybGooglu++ } else odkud = "google"
             }
             // 2) Microsoft (překladač z prohlížeče Edge) – bez registrace
             if (vysledek.isNullOrBlank() && ted >= edgePauzaDo) {
-                vysledek = runCatching { edge(vstup) }.getOrNull() ?: runCatching { edgeToken = null; edge(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { edge(it) } }.getOrNull() ?: runCatching { edgeToken = null; sJmeny(vstup) { edge(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) edgePauzaDo = ted + 60_000L else odkud = "microsoft"
             }
             // 3) MyMemory – veřejná služba zdarma, bez registrace (denní limit)
             if (vysledek.isNullOrBlank() && ted >= myMemoryPauzaDo) {
-                vysledek = runCatching { myMemory(vstup) }.getOrNull()
+                vysledek = runCatching { sJmeny(vstup) { myMemory(it) } }.getOrNull()
                 if (vysledek.isNullOrBlank()) myMemoryPauzaDo = ted + 5 * 60_000L else odkud = "mymemory"
             }
             val hotovyText = vysledek
@@ -150,6 +204,7 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     /** Jen rychlý překlad přímo v televizi (bez internetu) – na okamžitý náhled. */
     fun prelozRychle(text: String, hotovo: (String) -> Unit, chyba: (String) -> Unit) {
+        if (cil == "cs") GtaCestina.prima(text)?.let { hotovo(it); return }
         val vstup = upravSlang(text.trim())
         if (vstup.isEmpty()) { hotovo(""); return }
         // když už Google tuhle větu znal, vrátit rovnou dobrý překlad
@@ -266,62 +321,38 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     companion object {
         /** Hovorová angličtina ze her → spisovná, ať překladač rozumí. */
-        private val SLANG = listOf(
-            "gonna" to "going to",
-            "wanna" to "want to",
-            "gotta" to "got to",
-            "ain't" to "is not",
-            "'em" to "them",
-            "y'all" to "you all",
-            "kinda" to "kind of",
-            "sorta" to "sort of",
-            "outta" to "out of",
-            "lemme" to "let me",
-            "gimme" to "give me",
-            "dunno" to "don't know",
-            "c'mon" to "come on",
-            "y'know" to "you know",
-            "'cause" to "because",
-            "cuz" to "because",
-            "'til" to "until",
-            "'round" to "around",
-            "ol'" to "old",
-            "fixing to" to "going to",
-            "fixin' to" to "going to",
-            "fora" to "for a"
-        ).map { (z, na) ->
-            Regex("(?i)(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}])") to na
-        }
+        @Volatile private var SLANG: List<Pair<Regex, String>> = emptyList()
 
         /**
          * Časté chyby čtení z obrazu (ozdobné písmo ve hrách) → správné slovo.
          * Velikost písmen se bere přesně (např. "Im" opravit, ale ne "im" uvnitř jiného textu).
          */
-        private val OCR = listOf(
-            // ztracený apostrof
-            "Im" to "I'm", "Ive" to "I've", "Ill" to "I'll", "Itl" to "It'll", "Itll" to "It'll",
-            "dont" to "don't", "Dont" to "Don't", "cant" to "can't", "Cant" to "Can't",
-            "didnt" to "didn't", "Didnt" to "Didn't", "doesnt" to "doesn't", "Doesnt" to "Doesn't",
-            "isnt" to "isn't", "Isnt" to "Isn't", "wasnt" to "wasn't", "Wasnt" to "Wasn't",
-            "werent" to "weren't", "arent" to "aren't", "havent" to "haven't", "hasnt" to "hasn't",
-            "couldnt" to "couldn't", "wouldnt" to "wouldn't", "shouldnt" to "shouldn't",
-            "thats" to "that's", "Thats" to "That's", "whats" to "what's", "Whats" to "What's",
-            "theres" to "there's", "Theres" to "There's", "youre" to "you're", "Youre" to "You're",
-            "theyre" to "they're", "Theyre" to "They're", "youve" to "you've", "Youve" to "You've",
-            "Lets" to "Let's",
-            // písmeno navíc / záměna m ↔ rn ↔ nm
-            "somneone" to "someone", "Somneone" to "Someone", "sorneone" to "someone", "Sorneone" to "Someone",
-            "somnething" to "something", "sornething" to "something", "Sornething" to "Something",
-            "tirne" to "time", "corne" to "come", "Corne" to "Come", "rnore" to "more", "rnoney" to "money",
-            "frorn" to "from", "Frorn" to "From", "sorne" to "some", "Sorne" to "Some",
-            "nmy" to "my", "rny" to "my", "Rny" to "My"
-        ).map { (z, na) -> Regex("(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}'])") to na }
+        @Volatile private var OCR: List<Pair<Regex, String>> = emptyList()
+
+        init {
+            // seznamy jsou v šifrovaném slovníku (DataPravidel, oddíl prekladac)
+            DataPravidel.priObnove {
+                SLANG = DataPravidel.dvojice("prekladac.slang").map { (z, na) ->
+                    Regex("(?i)(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}])") to na
+                }
+                OCR = DataPravidel.dvojice("prekladac.ocr").map { (z, na) -> Regex("(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}'])") to na }
+            }
+        }
 
         fun upravSlang(text: String): String {
-            var t = text
+            // GTA Fans Čeština: typické chyby čtení (’ → ', „wiII“ → „will“)
+            var t = GtaCestina.opravOcr(VelkaPismena.uprav(text))
+            // velké „I“ přečtené jako „|“ nebo malé „l“ (tenké písmo v GTA 6): „| am“, „l'm“, „and l know“
+            t = t.replace(Regex("(?<![\\p{L}\\p{N}])[|l](?=['’](?:m|ve|ll|d)(?![\\p{L}]))"), "I")
+            t = t.replace(Regex("(?<![\\p{L}\\p{N}|])\\|(?![\\p{L}\\p{N}|])"), "I")
+            t = t.replace(Regex("(?<=[\\p{L},.!?] )l(?= \\p{Ll})|^l(?= \\p{Ll})"), "I")
             // nula uprostřed/na konci slova je písmeno o ("to0" → "too", "s0" → "so", "y0u" → "you")
             t = t.replace(Regex("(?<=\\p{L})0|(?<![\\p{L}\\p{N}])0(?=\\p{L})"), "o")
             for ((r, na) in OCR) t = r.replace(t, na)
+            // pouliční slang (GTA, Florida) → obyčejná angličtina, ať překladač poskládá smysluplnou větu
+            t = SlangUlice.uprav(t)
+            // GTA Fans Čeština: tón a další slang z knihovny (assets/gtafans)
+            t = GtaCestina.predPrekladem(t)
             for ((r, na) in SLANG) t = r.replace(t, na)
             // "huntin'", "nothin'" → "hunting", "nothing"
             t = t.replace(Regex("(?<=\\p{L}{2})in'(?![\\p{L}])"), "ing")

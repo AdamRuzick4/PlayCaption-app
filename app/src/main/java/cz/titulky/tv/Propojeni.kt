@@ -30,6 +30,8 @@ object Propojeni {
     private const val VOLBY = "PCV1"
     /** Modrý rámeček ruční oblasti titulků: PCO1, ukázat 0/1, oblast (4 čísla). */
     private const val OBLAST = "PCO1"
+    /** Telefon ve hře: PCF1, číslo, JSON panelu (TelefonHry.doJson; "" = telefon zavřený). Starší přijímače ji přeskočí. */
+    private const val TELEFON = "PCF1"
     /**
      * Převzetí spárování s PS5 od televize (telefon nemusí znovu přihlašovat účet ani zadávat PIN z PS5):
      * PCS1 ZADOST → televize ukáže 4místný kód → PCS1 KOD <kód> → televize pošle údaje (DATA).
@@ -75,13 +77,18 @@ object Propojeni {
         context: Context,
         private val priTitulku: (String, Long, String, FloatArray?, IntArray?) -> Unit,
         /** (české volby, která je vybraná (-1 = nevíme), oblast voleb, rámeček: 0 = ne, 1 = chvíli, 2 = trvale) */
-        private val priVolbach: ((List<String>, Int, FloatArray, Int) -> Unit)? = null,
+        /** volby, vybraná, oblast voleb, rámeček (0/1/2), kam překlad (null = automaticky vedle voleb) */
+        private val priVolbach: ((List<String>, Int, FloatArray, Int, FloatArray?, Float) -> Unit)? = null,
         /** (oblast titulků, ukázat modrý rámeček) */
         private val priOblasti: ((FloatArray, Boolean) -> Unit)? = null,
         /** Kód pro převzetí spárování telefonem – ukázat na televizi ("" = schovat). */
         private val priKoduSparovani: ((String) -> Unit)? = null,
         /** ACK až po zpracování překryvem, ne pouhým přijetím datagramu. */
-        private val priPribehu: ((PribehProtokol.Titulek, (String) -> Unit) -> Unit)? = null
+        private val priPribehu: ((PribehProtokol.Titulek, (String) -> Unit) -> Unit)? = null,
+        /** Změnil se vzhled titulků (pozadí / přizpůsobení) – uložený ve [VzhledTitulku]. */
+        private val priVzhledu: (() -> Unit)? = null,
+        /** Telefon ve hře: JSON panelu ("" = schovat). */
+        private val priTelefonu: ((String) -> Unit)? = null
     ) {
         @Volatile private var bezi = true
         private val c = context.applicationContext
@@ -96,6 +103,10 @@ object Propojeni {
             private set
         private var posledniCislo = -1L
         private var posledniCisloVoleb = -1L
+        @Volatile private var posledniCisloTelefonu = -1L
+
+        /** Panel telefonu se na TV schoval (ticho na Wi-Fi…) → další opakovaná zpráva ho zase ukáže. */
+        fun zapomenTelefon() { posledniCisloTelefonu = -1L }
         // převzetí spárování telefonem
         private var kodSparovani: String? = null
         private var kodPlatiDo = 0L
@@ -203,12 +214,25 @@ object Propojeni {
                             runCatching { sparovani(s, p, casti) }
                             continue
                         }
+                        if (casti.size >= 3 && casti[0] == VzhledTitulku.ZPRAVA) {
+                            posledniZprava = System.currentTimeMillis()
+                            if (VzhledTitulku.prijmi(casti)) priVzhledu?.invoke()
+                            continue
+                        }
                         if (casti.size >= 6 && casti[0] == OBLAST) {
                             posledniZprava = System.currentTimeMillis()
                             runCatching {
                                 val o = floatArrayOf(casti[2].toFloat(), casti[3].toFloat(), casti[4].toFloat(), casti[5].toFloat())
                                 priOblasti?.invoke(o, casti[1].trim() == "1")
                             }
+                            continue
+                        }
+                        if (casti.size >= 3 && casti[0] == TELEFON) {
+                            posledniZprava = System.currentTimeMillis()
+                            val c = casti[1].toLongOrNull() ?: continue
+                            if (c == posledniCisloTelefonu) continue
+                            posledniCisloTelefonu = c
+                            priTelefonu?.invoke(odEscapuj(casti[2]))
                             continue
                         }
                         if (casti.size >= 9 && casti[0] == VOLBY) {
@@ -220,7 +244,14 @@ object Propojeni {
                                 val oblast = floatArrayOf(casti[3].toFloat(), casti[4].toFloat(), casti[5].toFloat(), casti[6].toFloat())
                                 val text = odEscapuj(casti[8])
                                 val seznam = if (text.isBlank()) emptyList() else text.split("\n")
-                                priVolbach?.invoke(seznam, casti[7].toIntOrNull() ?: -1, oblast, casti[2].toIntOrNull() ?: 0)
+                                // volitelné pole za textem (starší telefon ho neposílá): kam ukázat překlad
+                                val vystup = if (casti.size >= 14 && casti[9].trim() == "1") runCatching {
+                                    floatArrayOf(casti[10].toFloat(), casti[11].toFloat(), casti[12].toFloat(), casti[13].toFloat())
+                                        .takeIf { v -> v.all { it in 0f..1f } && v[2] > v[0] && v[3] > v[1] }
+                                }.getOrNull() else null
+                                // pole 14: velikost písma voleb (1 = dřívější); starší telefon ho neposílá
+                                val pismo = casti.getOrNull(14)?.trim()?.toFloatOrNull()?.takeIf { it in 0.3f..2f } ?: 1f
+                                priVolbach?.invoke(seznam, casti[7].toIntOrNull() ?: -1, oblast, casti[2].toIntOrNull() ?: 0, vystup, pismo)
                             }
                             continue
                         }
@@ -294,20 +325,63 @@ object Propojeni {
             .map { Televize(it.id, it.jmeno, it.ip, false) }
         Thread {
             val zamek = zamekSite(context)
-            val nalezene = try { hledejVSiti(doba, ulozene) } finally { runCatching { zamek?.release() } }
+            val adresaSite = when (profily.platforma) {
+                TvPlatforma.WEBOS, TvPlatforma.NEZNAMA -> "255.255.255.255"
+                else -> null
+            }
+            val nalezene = try { hledejVSiti(doba, ulozene, adresaSite) } finally { runCatching { zamek?.release() } }
             hotovo(nalezene)
         }.apply { isDaemon = true }.start()
     }
 
-    /** Broadcast zůstává pro Android TV i starší LG; známé LG navíc ověříme přímo. */
-    internal fun hledejVSiti(doba: Long, ulozene: List<Televize>): List<Televize> {
+    internal fun primaOdpoved(casti: List<String>, nonce: String, ip: String, idTv: String, ipTv: String) =
+        ip == ipTv && casti.size == 5 && casti[0] == OHLASENI && casti[1] == idTv && casti[4] == nonce
+
+    private fun nonceHledani() = java.util.UUID.randomUUID().toString().replace("-", "")
+    private fun dotazLg(nonce: String) = "PLAYCAPTION_FIND\t$nonce".toByteArray(Charsets.UTF_8)
+
+    private fun odpovedLg(p: DatagramPacket, nonce: String): Televize? {
+        val pole = String(p.data, p.offset, p.length, Charsets.UTF_8).split('\t')
+        if (p.port != PORT_TITULKY || pole.size != 5 || pole[0] != OHLASENI || pole[4] != nonce ||
+            !TvProfily.maIdLg(pole[1]) || pole[3] != "0") return null
+        return Televize(pole[1], pole[2], p.address.hostAddress ?: return null, false)
+    }
+
+    /** Dotaz z vlastního portu funguje i bez broadcastu a bez uloženého profilu. */
+    internal fun overLgNaAdrese(adresa: InetAddress, ocekavaneId: String?, cekaniMs: Int = 1000): Televize? {
+        val nonce = nonceHledani()
+        val data = dotazLg(nonce)
+        DatagramSocket().use { socket ->
+            socket.connect(adresa, PORT_TITULKY)
+            val paket = DatagramPacket(ByteArray(512), 512)
+            repeat(3) {
+                socket.send(DatagramPacket(data, data.size, adresa, PORT_TITULKY))
+                val konec = System.nanoTime() + cekaniMs * 1_000_000L
+                while (System.nanoTime() < konec) {
+                    socket.soTimeout = ((konec - System.nanoTime()) / 1_000_000L).toInt().coerceAtLeast(1)
+                    paket.length = paket.data.size
+                    try { socket.receive(paket) } catch (_: SocketTimeoutException) { break }
+                    val tv = odpovedLg(paket, nonce) ?: continue
+                    if (ocekavaneId != null && tv.id != ocekavaneId) throw LgInstalacniChyba(LgChyba.IDENTITA)
+                    return tv
+                }
+            }
+        }
+        return null
+    }
+
+    /** Starší přijímače se dál hlásí samy; aktuální LG odpoví i na dotaz telefonu. */
+    internal fun hledejVSiti(doba: Long, ulozene: List<Televize>, adresaSite: String? = null): List<Televize> {
         val nalez = LinkedHashMap<String, Televize>()
         fun ted() = System.nanoTime() / 1_000_000
-        val nonce = java.util.UUID.randomUUID().toString().replace("-", "")
-        val dotaz = "PLAYCAPTION_FIND\t$nonce".toByteArray(Charsets.UTF_8)
+        val nonce = nonceHledani()
+        val nonceSite = adresaSite?.let { nonceHledani() }
+        val dotazy = ulozene.map { it.ip }.distinct().map { it to dotazLg(nonce) }.toMutableList()
+        if (adresaSite != null && nonceSite != null) dotazy.add(adresaSite to dotazLg(nonceSite))
         runCatching {
             // Přímé odpovědi patří jen tomuto hledání, i když běží další hledání na 41988.
             DatagramSocket().use { prime ->
+                prime.broadcast = true
                 prime.soTimeout = 1
                 DatagramSocket(null).apply {
                     reuseAddress = true
@@ -320,8 +394,8 @@ object Propojeni {
                     val buf = ByteArray(512)
                     while (ted() < konec) {
                         if (ted() >= dalsiDotaz) {
-                            ulozene.distinctBy { it.ip }.forEach { tv -> runCatching {
-                                val kam = InetAddress.getByName(tv.ip)
+                            dotazy.forEach { (ip, dotaz) -> runCatching {
+                                val kam = InetAddress.getByName(ip)
                                 prime.send(DatagramPacket(dotaz, dotaz.size, kam, PORT_TITULKY))
                             } }
                             dalsiDotaz = ted() + 1000
@@ -329,16 +403,19 @@ object Propojeni {
                         for (prijem in listOf(prime, s)) {
                             val p = DatagramPacket(buf, buf.size)
                             try { prijem.receive(p) } catch (e: SocketTimeoutException) { continue }
+                            if (prijem === prime) {
+                                val tv = nonceSite?.let { odpovedLg(p, it) } ?: odpovedLg(p, nonce)?.takeIf { tv ->
+                                    ulozene.any { it.ip == tv.ip && it.id == tv.id }
+                                }
+                                if (tv != null) nalez[tv.id] = tv
+                                continue
+                            }
                             val casti = String(p.data, 0, p.length, Charsets.UTF_8).split("\t")
                             if (casti.size < 3 || casti[0] != OHLASENI || casti[1] == Predavani.mojeId) continue
                             val ip = p.address.hostAddress ?: continue
-                            // Přímá odpověď: 5. pole je nonce tohoto hledání a musí sedět uložené ID i IP.
-                            // Broadcast: 5. pole je volitelná verze přijímače (Samsung od 1.3.0), nonce v něm není.
-                            val prima = prijem === prime
-                            if (prima && (casti.size != 5 || casti[4] != nonce || ulozene.none { it.id == casti[1] && it.ip == ip })) continue
                             nalez[casti[1]] = Televize(casti[1], casti[2], ip,
                                 when (casti.getOrNull(3)?.trim()) { "1" -> true; "0" -> false; else -> null },
-                                if (prima) null else SamsungPrijimac.verze(casti.getOrNull(4)))
+                                SamsungPrijimac.verze(casti.getOrNull(4)))
                         }
                     }
                 }
@@ -355,7 +432,16 @@ object Propojeni {
         private val prenos = StavPrenosu()
         internal val stavPrenosu get() = prenos.stav
         @Volatile var pribehRidi = false
-        fun rozvrhPribehu() = synchronized(zamek) { rozvrh?.copyOf() ?: floatArrayOf(0.5f, 0.91f, 0.8f, 1f) }
+        fun rozvrhPribehu() = synchronized(zamek) {
+            (rozvrh?.copyOf() ?: floatArrayOf(0.5f, 0.91f, 0.8f, 1f)).also { it[3] = VzhledTitulku.pismoProTv(it[3]) }
+        }
+
+        /** ⚙ Nastavení → Vzhled titulků změněn: velikost textu jde v titulku, pozadí zprávou PCZ1. */
+        fun nastavVzhled() {
+            synchronized(zamek) { cislo++ }
+            posliTed()
+            posliData { VzhledTitulku.zprava().toByteArray(Charsets.UTF_8) }
+        }
         fun aktivniVolby() = synchronized(zamek) { vybrana != -2 && volbyText.isNotBlank() }
         @Volatile var cilIp: String? = null
             private set
@@ -368,16 +454,28 @@ object Propojeni {
         @Volatile private var napoveda = ""
         /** Barvy jmen postav (u každého řádku, 0 = bez barvy). */
         @Volatile private var barvy: IntArray? = null
-        @Volatile private var generace = 0L
+        @Volatile internal var generace = 0L
+            private set
         private val zamek = Any()
         /** Poloha a velikost titulků na televizi: střed X, spodní hrana Y, šířka (0..1), velikost písma (1 = normální). */
         @Volatile private var rozvrh: FloatArray? = null
         // volby odpovědí
         @Volatile private var cisloVoleb = 0L
+        @Volatile private var cisloTelefonu = 0L
+        @Volatile private var telefonJson = ""
         @Volatile private var volbyText = ""
         @Volatile private var vybrana = -1
         @Volatile private var oblastVoleb = floatArrayOf(0.55f, 0.45f, 0.95f, 0.8f)
         @Volatile private var volbyUpravaDo = 0L
+        /** Červený rámeček „kam překlad“ (null = automaticky vedle voleb). */
+        @Volatile private var vystupVoleb: FloatArray? = null
+        /** Velikost písma překladu voleb na TV (1 = dřívější velikost). */
+        @Volatile private var pismoVoleb = Volby.VYCHOZI_PISMO / 100f
+
+        fun nastavPismoVoleb(nasobek: Float) {
+            synchronized(zamek) { pismoVoleb = nasobek; cisloVoleb++ }
+            posliData { zpravaVoleb() }
+        }
         /** Rámeček voleb ukazovat na televizi pořád (tlačítko v telefonu), ne jen při posouvání. */
         @Volatile var trvaleOblast = false
         @Volatile private var ukazkaText = ""
@@ -419,6 +517,20 @@ object Propojeni {
             posliData { zpravaVoleb() }
         }
 
+        /** Telefon ve hře: přeložený panel (JSON), "" = telefon zavřený → televize panel schová. */
+        fun nastavTelefon(json: String) {
+            synchronized(zamek) {
+                if (json == telefonJson) return
+                telefonJson = json
+                cisloTelefonu++
+            }
+            posliData { zpravaTelefonu() }
+        }
+
+        private fun zpravaTelefonu(): ByteArray = synchronized(zamek) {
+            "$TELEFON\t$cisloTelefonu\t${escapuj(telefonJson)}".toByteArray(Charsets.UTF_8)
+        }
+
         /** Uživatel posouvá / mění rámeček voleb → televize ho 15 s ukazuje (žlutý šrafovaný). */
         fun upravujiOblast(o: FloatArray, ukazat: Boolean = true) {
             synchronized(zamek) {
@@ -429,10 +541,23 @@ object Propojeni {
             posliData { zpravaVoleb() }
         }
 
+        /** Kam ukázat překlad voleb na televizi (null = automaticky); [ukazat] = červený rámeček na TV při posouvání. */
+        fun nastavVystupVoleb(o: FloatArray?, ukazat: Boolean = true) {
+            synchronized(zamek) {
+                vystupVoleb = o?.copyOf()
+                volbyUpravaDo = if (ukazat) System.currentTimeMillis() + 8_000 else 0L
+                cisloVoleb++
+            }
+            posliData { zpravaVoleb() }
+        }
+
         private fun zpravaVoleb(): ByteArray = synchronized(zamek) {
             val o = oblastVoleb
             val ramecek = if (trvaleOblast) 2 else if (System.currentTimeMillis() < volbyUpravaDo) 1 else 0
-            "$VOLBY\t$cisloVoleb\t$ramecek\t${o[0]}\t${o[1]}\t${o[2]}\t${o[3]}\t$vybrana\t${escapuj(volbyText)}".toByteArray(Charsets.UTF_8)
+            // pole 9–13 za textem: kam překlad (1 + rámeček / 0 = automaticky); starší přijímače je ignorují
+            val v = vystupVoleb
+            val vystup = if (v != null) "1\t${v[0]}\t${v[1]}\t${v[2]}\t${v[3]}" else "0\t0\t0\t0\t0"
+            "$VOLBY\t$cisloVoleb\t$ramecek\t${o[0]}\t${o[1]}\t${o[2]}\t${o[3]}\t$vybrana\t${escapuj(volbyText)}\t$vystup\t$pismoVoleb".toByteArray(Charsets.UTF_8)
         }
 
         /** Do kdy právě upravujeme polohu (televize do té doby ukazuje zelený rámeček). */
@@ -459,10 +584,19 @@ object Propojeni {
                 cilJmeno = jmeno
                 text = ""; napoveda = ""; doba = 0L; barvy = null; ukazkaText = ""; upravaDo = 0L
                 volbyText = ""; vybrana = -1; volbyUpravaDo = 0L
+                telefonJson = ""; cisloTelefonu++
                 cislo++; cisloVoleb++
                 if (puvodni != null) vycistiCil(puvodni, cislo, cisloVoleb)
                 if (ip != null) spustOpakovani(generace)
             }
+        }
+
+        /** Stejný profil na nové IP zachová titulky a volby. Na původní IP už může bydlet jiná TV. */
+        internal fun presmerujStejnouTv(ip: String?) = synchronized(zamek) {
+            generace++
+            prenos.reset(generace)
+            cilIp = ip
+            if (ip != null) spustOpakovani(generace)
         }
 
         private fun vycistiCil(ip: String, titulekId: Long, volbyId: Long) {
@@ -497,7 +631,8 @@ object Propojeni {
         private fun zprava(): ByteArray = synchronized(zamek) {
             val r = rozvrh
             val uprava = if (System.currentTimeMillis() < upravaDo) 1 else 0
-            val konec = if (r != null && r.size == 4) "\t${r[0]}\t${r[1]}\t${r[2]}\t${r[3]}\t$uprava" else ""
+            // písmo = „Písmo“ zeleného boxu × velikost textu z ⚙ Nastavení (šířka boxu se nemění)
+            val konec = if (r != null && r.size == 4) "\t${r[0]}\t${r[1]}\t${r[2]}\t${VzhledTitulku.pismoProTv(r[3])}\t$uprava" else ""
             // barvy jmen až úplně na konec se značkou "B:" – starší televize je přeskočí
             val b = barvy
             val sBarvami = if (b != null && b.any { it != 0 }) "\tB:" + b.joinToString(",") else ""
@@ -540,9 +675,16 @@ object Propojeni {
                                         val data = zprava()
                                         s.send(DatagramPacket(data, data.size, kam, PORT_TITULKY))
                                     }
+                                    // vzhled titulků (pozadí, přizpůsobení) – malá zpráva, i v příběhu
+                                    val z = VzhledTitulku.zprava().toByteArray(Charsets.UTF_8)
+                                    s.send(DatagramPacket(z, z.size, kam, PORT_TITULKY))
                                     if (cisloVoleb > 0) {
                                         val v = zpravaVoleb()
                                         s.send(DatagramPacket(v, v.size, kam, PORT_TITULKY))
+                                    }
+                                    if (cisloTelefonu > 0) {
+                                        val t = zpravaTelefonu()
+                                        s.send(DatagramPacket(t, t.size, kam, PORT_TITULKY))
                                     }
                                     if (!pribehRidi || cisloVoleb > 0) prenos.vysledek(relace, null)
                                 }

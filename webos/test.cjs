@@ -14,6 +14,30 @@ for (const [name, size] of [[app.icon, 80], [app.largeIcon, 130]]) {
 }
 assert.doesNotMatch(fs.readFileSync(__dirname + '/app/app.js', 'utf8'), /tablet/i);
 const packet = (s) => parse(Buffer.from(s));
+// Starší služba TV může mít globální isFinite, ale postrádat Number.isFinite.
+{
+    const service = vm.createContext({ Buffer, exports: {} });
+    vm.runInContext('delete Number.isFinite', service);
+    vm.runInContext(fs.readFileSync(__dirname + '/service/protocol.js', 'utf8'), service);
+    const read = frame => service.exports.parse(Buffer.from(frame));
+    const phone = read('PCF1\t8\t{"f":[0.6,0.2,0.85,0.9],"m":[{"t":"o","x":"Jedu."}]}');
+    assert.equal(phone.kind, 'phone');
+    assert.deepEqual(Array.from(phone.phone.area), [0.6, 0.2, 0.85, 0.9]);
+    assert.equal(phone.phone.items[0].text, 'Jedu.');
+    assert.equal(read('PCF1\t9\t').phone, null);
+    assert.equal(read('PCF1\t9\t{'), null);
+    const malformed = read('PCF1\t10\t'+JSON.stringify({f:[{}, 0, 1, 1], m:[{t:'o',x:{toString:1}}]}));
+    assert.equal(malformed.phone.items[0].text, '');
+    assert.deepEqual(Array.from(malformed.phone.area), [0.55,0.2,0.8,0.9]);
+    const standard = read('PCT1\t1\t6000\tČeský titulek\t\t0.5\t0.9\t0.8\t1');
+    assert.deepEqual(Array.from(standard.layout), [0.5, 0.9, 0.8, 1]);
+    const story = read('PCS1\t' + 'a'.repeat(32) + '.1.0.1\t0\tPokračujeme.\t0.5\t0.9\t0.8\t1\t');
+    assert.equal(story.kind, 'story');
+    assert.equal(story.text, 'Pokračujeme.');
+    assert.deepEqual(Array.from(read('PCO1\t1\t0\t0\t1\t1').area), [0, 0, 1, 1]);
+    assert.equal(read('PCO1\t1\t0\t0\tInfinity\t1'), null);
+    assert.equal(read('PCT1\t1\t6000\tText\t\tNaN\t0.9\t0.8\t1').layout, null);
+}
 assert.equal(packet('OTHER\t1\t6000\ttext\t'), null);
 assert.equal(packet('PCT1\tbad\t6000\ttext\t'), null);
 assert.equal(packet('PCT1\t1\t6000'), null);
@@ -80,9 +104,16 @@ assert.equal(elements.status.hidden, false);
 assert.match(elements.status.textContent, /čekám na zařízení/);
 receive(sample);
 assert.equal(elements.subtitle.hidden, false);
+function advanceWithLiveReceiver(ms) {
+    for (let elapsed = 0; elapsed < ms; elapsed += 1000) {
+        now += 1000;
+        if (elapsed % 2000 === 0) receiverBridge().onservicecallback(JSON.stringify({returnValue:true, ready:true}));
+        tick();
+    }
+}
 const oldActivity = activityBridges().at(-1);
 const staleActivityCallback = oldActivity.onservicecallback;
-now += 45000; tick();
+advanceWithLiveReceiver(45000);
 const currentActivity = activityBridges().at(-1);
 staleActivityCallback('{"returnValue":false}');
 assert.equal(elements.status.textContent.includes('LG odmítá'), false, 'Opožděná odpověď zrušeného volání nesmí měnit UI.');
@@ -91,13 +122,13 @@ currentActivity.onservicecallback('{"returnValue":false}');
 receive({ ...sample, id: '4' });
 assert.equal(elements.status.hidden, false, 'Nový titulek nesmí skrýt chybu prodloužení overlay.');
 assert.match(elements.status.textContent, /LG odmítá/);
-now += 45000; tick();
+advanceWithLiveReceiver(45000);
 activityBridges().at(-1).onservicecallback('{"returnValue":true}');
 assert.equal(elements.status.textContent.includes('LG odmítá'), false);
 receive({ ...sample, id: '5' });
 assert.equal(elements.status.hidden, true);
 const pings = activityBridges().length;
-for (let i = 0; i < 3; i++) { now += 45000; tick(); }
+for (let i = 0; i < 3; i++) { advanceWithLiveReceiver(45000); }
 assert.equal(activityBridges().length, pings + 3);
 assert.equal(closed, 0, 'Přijímač se nesmí po 120 sekundách sám zavřít.');
 activityBridges().at(-1).onservicecallback('{"returnValue":false}');
@@ -122,7 +153,7 @@ const dgram = { createSocket() {
     const s = new EventEmitter();
     s.bind = (port, address, fn) => { assert.equal(port, 41989); s.bound = fn; };
     s.setBroadcast = value => { assert.equal(value, true); };
-    s.send = (data, port, address, callback) => { sent.push({ data: data.toString(), port, address }); callback(null); };
+    s.send = (data, offset, length, port, address, callback) => { assert.equal(offset, 0); assert.equal(length, data.length); sent.push({ data: data.toString(), port, address }); callback(null); };
     s.close = () => { s.closed = true; };
     sockets.push(s); return s;
 } };
@@ -133,7 +164,9 @@ vm.runInNewContext(fs.readFileSync(__dirname + '/service/service.js', 'utf8'), {
         if (name === 'os') return { hostname: () => 'LG', networkInterfaces: () => network };
         return require(name.startsWith('./') ? './service/' + name.slice(2) : name);
     }, Buffer, console, Date: { now: () => now },
-    setInterval: fn => { serviceTimers.set(++nextId, fn); return nextId; }, clearInterval: id => serviceTimers.delete(id)
+    setInterval: fn => { serviceTimers.set(++nextId, fn); return nextId; }, clearInterval: id => serviceTimers.delete(id),
+    setTimeout: fn => { const id = ++nextId; serviceTimers.set(id, () => { serviceTimers.delete(id); fn(); }); return id; },
+    clearTimeout: id => serviceTimers.delete(id)
 });
 const request = { isSubscription: true, uniqueToken: 'a', respond: p => replies.push(p) };
 handlers.listen.request(request);
@@ -206,6 +239,7 @@ network = {
     ipv6: [{ internal: false, family: 'IPv6', address: '::1' }]
 };
 const before = sent.length;
+[...serviceTimers.values()].forEach(fn => fn());
 handlers.listen.request(request); sockets[2].bound();
 assert.deepEqual(sent.slice(before).map(p => p.address).sort(), ['10.42.7.255', '172.20.31.255']);
 assert.notEqual(sent[before].data.split('\t')[1], sent[0].data.split('\t')[1], 'Jiná TV musí mít vlastní discovery ID.');

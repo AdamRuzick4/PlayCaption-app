@@ -55,6 +55,7 @@ class PrijemService : Service() {
             val ted = System.currentTimeMillis()
             val p = prijimac
             val ticho = p == null || p.posledniZprava == 0L || ted - p.posledniZprava > 5000
+            if (ticho && telefonVidet) { zobrazTelefon(""); p?.zapomenTelefon() }
             if (ticho && (textVidet || napovedaTed.isNotEmpty() || volbyVidet)) {
                 schovejText(); schovejNapovedu(); schovejVolby()
             } else {
@@ -111,7 +112,8 @@ class PrijemService : Service() {
             AutoStart.nastavZapnuto(this, false)
             prijimac = Propojeni.Prijimac(this,
                 priTitulku = { text, doba, napoveda, rozvrh, barvy -> ui.post { zobraz(text, doba, napoveda, rozvrh, barvy) } },
-                priVolbach = { volby, vybrana, oblast, ramecek -> ui.post { zobrazVolby(volby, vybrana, oblast, ramecek) } },
+                priVolbach = { volby, vybrana, oblast, ramecek, vystup, pismo -> ui.post { zobrazVolby(volby, vybrana, oblast, ramecek, vystup, pismo) } },
+                priTelefonu = { json -> ui.post { zobrazTelefon(json) } },
                 priOblasti = { oblast, ukazat -> ui.post {
                     posli(Intent(this, OverlayService::class.java)
                         .setAction(OverlayService.ACTION_SET_OBLAST_TITULKU)
@@ -132,7 +134,8 @@ class PrijemService : Service() {
                         skrytyMimoVstup = !vstup
                         OverlayService.posliPribeh(this, titulek, !vstup) { stav -> if (bezi) ack(stav) }
                     }
-                } })
+                } },
+                priVzhledu = { ui.post { posli(Intent(this, OverlayService::class.java).setAction(OverlayService.ACTION_VZHLED)) } })
             ui.removeCallbacks(hlidacZamrznuti)
             ui.postDelayed(hlidacZamrznuti, 2000)
         }
@@ -172,7 +175,7 @@ class PrijemService : Service() {
     }
 
     /** Volby odpovědí z telefonu → česky vedle anglických voleb (+ žlutý rámeček při nastavování). */
-    private fun zobrazVolby(volby: List<String>, vybrana: Int, oblast: FloatArray, ramecek: Int) {
+    private fun zobrazVolby(volby: List<String>, vybrana: Int, oblast: FloatArray, ramecek: Int, vystup: FloatArray? = null, pismo: Float = 1f) {
         val vstup = ramecek > 0 || runCatching { popredi.jeVstupTv() }.getOrDefault(true)
         val videt = vstup && volby.isNotEmpty()
         // nové volby (nebo jiná vybraná) → počítat 45 s od teď; při nastavování rámečku nehlídat
@@ -187,7 +190,21 @@ class PrijemService : Service() {
             .putExtra(OverlayService.EXTRA_VYBRANA, vybrana)
             .putExtra(OverlayService.EXTRA_OBLAST, oblast)
             .putExtra(OverlayService.EXTRA_RAMECEK, ramecek > 0)
-            .putExtra(OverlayService.EXTRA_RAMECEK_TRVALE, ramecek == 2))
+            .putExtra(OverlayService.EXTRA_RAMECEK_TRVALE, ramecek == 2)
+            .apply { if (vystup != null) putExtra(OverlayService.EXTRA_VYSTUP, vystup) }
+            .putExtra(OverlayService.EXTRA_PISMO_VOLEB, pismo))
+    }
+
+    /** Telefon ve hře z mobilu → panel vedle herního telefonu (jen když je na TV hra). */
+    private var telefonVidet = false
+    private fun zobrazTelefon(json: String) {
+        val vstup = runCatching { popredi.jeVstupTv() }.getOrDefault(true)
+        telefonVidet = vstup && json.isNotEmpty()
+        // schované jen proto, že na TV zrovna není hra → až se vrátí, stejná zpráva z telefonu panel ukáže znovu
+        if (!vstup && json.isNotEmpty()) prijimac?.zapomenTelefon()
+        posli(Intent(this, OverlayService::class.java)
+            .setAction(OverlayService.ACTION_SET_TELEFON)
+            .putExtra(OverlayService.EXTRA_TEXT, if (telefonVidet) json else ""))
     }
 
     private fun posli(i: Intent) {
@@ -199,7 +216,8 @@ class PrijemService : Service() {
         ui.removeCallbacks(hlidacZamrznuti)
         kodSparovaniDo = 0L
         posli(Intent(this, OverlayService::class.java).setAction(OverlayService.ACTION_ZRUS_PRIBEH))
-        napovedaTed = ""; volbyVidet = false; textVidet = false
+        napovedaTed = ""; volbyVidet = false; textVidet = false; telefonVidet = false
+        posli(Intent(this, OverlayService::class.java).setAction(OverlayService.ACTION_SET_TELEFON).putExtra(OverlayService.EXTRA_TEXT, ""))
         prijimac?.zavri()
         prijimac = null
         posli(Intent(this, OverlayService::class.java)

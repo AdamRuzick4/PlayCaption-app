@@ -2,7 +2,12 @@
 
 Tato verze zobrazuje přeložené titulky přes HDMI obraz na LG webOS. Překlad obstarává
 Android telefon nebo tablet. Nejde o aplikaci z LG Store; instalace používá Developer Mode.
-Je to experimentální podpora, zatím ověřená na LG C5.
+Je to experimentální podpora, zatím ověřená na LG C5 a na starší LG 43UH6107 (2016, webOS 3.4).
+
+Na TV, která neudrží titulkový pruh přes externí HDMI vstup (např. levnější modely
+s „webOS TV Lite"), se titulky automaticky zobrazí jako krátké systémové notifikace
+(toasty) – menší a systémově umístěné, ale fungují i tam, kde pruh přes HDMI nejde.
+Ověřeno na LG UP81 (webOS 6.5.3). Nastavení je stejné: ve výběru zvol HDMI s konzolí.
 
 ## Co potřebuješ
 
@@ -12,7 +17,7 @@ Je to experimentální podpora, zatím ověřená na LG C5.
 - V novější Android aplikaci je instalátor LG přímo v průvodci. První záloha je externí Android správce; počítač je další možnost.
 - Konzoli zapojenou přes HDMI do LG a zařízení ve stejné domácí síti.
   LG může být připojená kabelem a odesílající zařízení přes Wi-Fi; nepoužívej oddělenou síť pro hosty.
-- Pro ruční instalaci navíc potřebuješ soubor **cz.playcaption.overlaytest_0.1.0_all.ipk** z vydání na GitHubu. Pro přímou instalaci jej už obsahuje Android aplikace.
+- Pro ruční instalaci navíc potřebuješ soubor **cz.playcaption.overlaytest_…_all.ipk** z balíčku daného vydání. Pro přímou instalaci jej už obsahuje Android aplikace.
 
 APK patří do Android zařízení, IPK patří do LG. Na LG se nepřihlašuješ k PSN.
 Hra běží přes HDMI; Remote Play dodává kopii obrazu Android zařízení pro čtení titulků.
@@ -84,7 +89,7 @@ krok a neznamená, že už je přijímač v TV nainstalovaný.
    zadej IP televize a Passphrase. Pokud nástroj vyžádá port a uživatele, použij port
    **9922** a uživatele **prisoner**. Nevol připojení jako root.
 3. Po připojení v části s aplikacemi použij **Install** a vyber rozbalený soubor
-   **cz.playcaption.overlaytest_0.1.0_all.ipk**.
+   **cz.playcaption.overlaytest_…_all.ipk** z téhož balíčku.
 4. Počkej na dokončení. V seznamu aplikací má přibýt **PlayCaption LG**.
    Pokud už máš náš původní HDMI test, stejný identifikátor zajistí jeho aktualizaci.
 
@@ -187,7 +192,11 @@ posledního ověření; z něj se dopočítává přibližný zbytek. Údaj star
 chyba kontroly či změna hodin telefonu jsou označené jako starší stav.
 Při méně než třech dnech se čerstvý údaj zvýrazní a připomene ruční EXTEND.
 Po novém přihlášení do Developer Mode může být potřeba **Načíst údaj z TV** znovu.
-PlayCaption Developer Mode neprodlužuje ani neposílá upozornění na pozadí.
+V detailu Developer Mode lze pro tuto TV zapnout automatické prodloužení. Když
+Android při kontrole zjistí, že zbývá nejvýše sedm dní a relace dosud platí,
+požádá přímo LG o prodloužení a znovu ověří zbývající čas. Pokus opakuje nejvýše
+jednou za 24 hodin. Funguje při otevřené kartě TV nebo během připojeného hraní
+s výstupem na tuto LG. Při delší pauze před vypršením použij na TV EXTEND.
 Pravidla a odstranění aplikací při deaktivaci popisuje [oficiální LG návod](https://webostv.developer.lge.com/develop/getting-started/developer-mode-app).
 
 Běžné aktualizace PlayCaption
@@ -198,12 +207,15 @@ instaluj přes Install novějšího IPK a přijímač znovu spusť.
 | Problém | Co zkontrolovat |
 |---|---|
 | LG upozorní, že nepodporuje Story | Na Androidu zvol Standardní režim. Samostatný LG přijímač 0.1.0 Story frontu nepodporuje; samotné vyšší číslo verze nestačí. |
-| V seznamu je jen „Jen telefon“ | Na LG otevři PlayCaption LG a vyber HDMI. Pak na Android zařízení znovu podrž 📺 Televize. Ověř společnou síť bez izolace klientů. |
+| Telefon LG nenajde | Na TV otevři PlayCaption LG. V telefonu otevři **Výstup titulků → Změnit → Vybrat / změnit televizi → Připojit LG podle IP** a zadej aktuální IP z nastavení sítě TV. Přímý dotaz funguje u přijímačů s podporou přímého hledání. |
+| Přímá kontrola LG neodpovídá | Ověř IP, společnou domácí síť a spusť přijímač znovu. Síť pro hosty může bránit i přímému spojení. Pokud problém trvá, přilož řádek **[LG příjem]** ze Záznamu v telefonu. |
+| Přímá kontrola prošla, ale ve hře nejsou titulky | Potvrď **Připojit**. Na LG nad HDMI otevři nabídku **OK / Zpět**. Zkontroluj stáří posledních dat a posledního titulku. **Zkušební titulek** ověří samotné vykreslení překryvu. |
 | Android chce přebírat přihlášení z TV | Jsi v jiném průvodci. Dej Zrušit → Hotovo – hrát → přepínač 📺 Televize vpravo nahoře. |
 | Překlad chybí na zařízení i LG | Nejprve řeš čtení/překlad na Android zařízení; LG dostává až jeho hotový výsledek. |
 | Na zařízení překlad je, na LG není | Ověř vybranou LG a spuštěný přijímač. Po výpadku delším než 5 s se na LG schová starý text. |
-| LG hlásí odmítnutí prodloužení překryvu | Firmware nepovolil potřebné volání. Zapiš model a verzi webOS/firmwaru; tento model zatím nelze označit za kompatibilní. |
-| Překryv zmizí přibližně po 2 minutách | Ověř přijímač 0.0.3 nebo novější, znovu ho spusť. Opakování nahlas s modelem/firmwarem; může jít o nekompatibilní systémové volání. |
+| Po přepnutí na HDMI zmizí přijímač i jeho nabídka | Nejdřív na TV vyber HDMI a počkej, až uvidíš hru. Nad tímto vstupem otevři PlayCaption LG rychlou volbou na ovladači a vyber **Pokračovat nad aktuálním obrazem**. Na telefonu vyber svou LG a ověř první skutečnou repliku. Tento postup pomohl na 65QNED913PA ([hlášení](https://github.com/AdamRuzick4/PlayCaption-app/issues/30)). Na OLED55B23LA čeká na ověření. |
+| LG odmítá prodloužení překryvu nebo překryv asi po dvou minutách zmizí | V nabídce **OK / Zpět** zkontroluj verzi přijímače. Pokud používáš 0.1.0, zopakuj test s přijímačem z aktuálně testovaného nebo vydaného balíčku. Vrať se ke hře a sleduj, zda dorazí překlad z telefonu ihned a zda je další replika vidět i po třech minutách bez použití ovladače LG. Poznamenej čas zmizení, model, firmware a údaje **Poslední data / poslední titulek**. |
+| Přijímač nejde nainstalovat, spustit nebo se nepřipojí | **Vymaž paměť televize** a pak instalaci/spuštění zopakuj. Podle hlášení uživatelů to pomohlo už dvěma lidem (ověřeno mj. na LG OLED55C11LB). Přesnou cestu v menu LG doplníme podle modelu; najdeš ji v nastavení televize (podpora / úložiště). |
 | Víceřádkový text skončí pouze posledním řádkem | Známý problém čekající na samostatné řešení. Porovnej text na Android zařízení a LG; neřeš ho opakovanou instalací přijímače. |
 
 Pro nahlášení problému stačí model LG, verze firmwaru/webOS, verze obou aplikací,
@@ -225,7 +237,10 @@ Passphrase ani soukromé klíče. Pokud posíláš fotku, stačí samotný text 
 
 Umí titulky, nápovědu, polohu/velikost, dialogové volby, delší texty, náhledy
 oblastí a barvy jmen. Podrobnosti a testy uvádí [matice funkcí](SHODA-ANDROID.md).
-Ověřená kombinace je LG C5 + Redmi Pad Pro + PS5. Stejná verze webOS nezaručuje
+Ověřená kombinace je LG C5 + Redmi Pad Pro + PS5. Druhá ověřená kombinace je starší
+LG 43UH6107 (webOS 3.4, firmware 05.70.50) + Xiaomi Pad 8 + PS5: tato TV zavírá překryv
+po zhruba 2 minutách bez ovladače, proto ho telefon při hraní sám znovu spouští (`LgUdrzovani`).
+Stejná verze webOS nezaručuje
 kompatibilitu všech modelů; překryv i jeho udržování používají neoficiální rozhraní LG.
 Xbox ani jiné LG modely zatím v této sestavě nebyly otestované.
 

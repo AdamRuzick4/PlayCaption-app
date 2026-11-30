@@ -8,7 +8,7 @@ var PORT_TITULKY = 41989;
 var NAZOV_PORTU = "PLAYCAPTION_UI";
 var NAZOV_PORTU_SLUZBY = "PLAYCAPTION_SLUZBA";
 // Rovnaké číslo ako version v config.xml (stráži tizen/build.py). Telefón ho číta z ohlásenia.
-var VERZIA = "1.3.0";
+var VERZIA = "1.3.4";
 
 var socket = null;
 var casovac = null;
@@ -19,6 +19,20 @@ var odmietnuteO = 0;
 var bezApkyOd = 0;
 var chybaTextu = "";
 var pripravene = false;
+
+// Stabilné 12-miestne hex ID zariadenia bez modulu "crypto" – starý Node v Tizen
+// službe (napr. v4.4.3) ho nemá a require by zhodil celé sieťové moduly. Nie je
+// to bezpečnostný hash, len jednoznačný odtlačok hostname + MAC. (FNV-1a 2×32 b.)
+function idZretazca(s) {
+    var h1 = 0x811c9dc5, h2 = 0xc2b2ae35;
+    for (var i = 0; i < s.length; i++) {
+        var c = s.charCodeAt(i);
+        h1 = ((h1 ^ c) * 0x01000193) >>> 0;
+        h2 = ((h2 ^ c) * 0x85ebca6b) >>> 0;
+    }
+    function hex(n) { var x = (n >>> 0).toString(16); return "00000000".slice(x.length) + x; }
+    return (hex(h1) + hex(h2)).slice(0, 12);
+}
 var mojeAdresy = [];
 var pocty = { ohlasenia: 0, titulky: 0, volby: 0, oblasti: 0, neplatne: 0, prevzatia: 0, odmietnute: 0, pribeh: 0 };
 // Príbehový režim: apka na obrazovke stránkuje repliku a služba jej stav vracia telefónu (PCA1).
@@ -110,11 +124,10 @@ function koniec() {
 
 function spusti() {
     if (socket) return;
-    var dgram, os, crypto, parse;
+    var dgram, os, parse;
     try {
         dgram = require("dgram");
         os = require("os");
-        crypto = require("crypto");
         parse = require("./protocol").parse;
     } catch (e) {
         chybaTextu = "Služba nemá sieťové moduly: " + (e && e.message ? e.message : e);
@@ -141,7 +154,7 @@ function spusti() {
         });
     });
     if (adresy.length === 0) adresy.push("255.255.255.255");
-    var id = crypto.createHash("sha256").update(identita).digest("hex").slice(0, 12);
+    var id = idZretazca(identita);
     nazov = "Samsung PlayCaption · " + id.toUpperCase();
     var ohlasenie = retazecNaBajty("PLAYCAPTION_TV\tsamsung-" + id + "\t" + nazov + "\t0\t" + VERZIA);
 

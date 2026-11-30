@@ -98,6 +98,14 @@ class MainActivity : Activity() {
         if (zkouselPovoleni && !Rezim.jeTelefon(this) && !Settings.canDrawOverlays(this)) ukazNavodPovoleni()
     }
 
+    private val importPrekladu by lazy { ImportPrekladu(this, nast) }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(request: Int, result: Int, data: Intent?) {
+        super.onActivityResult(request, result, data)
+        if (request == ImportPrekladu.SOUBOR && result == RESULT_OK) data?.data?.let { importPrekladu.nacti(it) }
+    }
+
     override fun onPause() {
         ui.removeCallbacks(obnova)
         super.onPause()
@@ -173,18 +181,29 @@ class MainActivity : Activity() {
         return true
     }
 
-    /** Malá značka "BETA 0.9" do pravého horního rohu. */
-    private fun betaZnacka() = TextView(this).apply {
-        text = if (verze.startsWith("NG")) "NEXT GEN ${verze.removePrefix("NG").trim()}" else "BETA $verze"
-        textSize = 15f * SKALA
-        typeface = Typeface.DEFAULT_BOLD
-        letterSpacing = 0.15f
-        setTextColor(CERVENA)
-        background = GradientDrawable().apply {
-            setColor(Color.TRANSPARENT); cornerRadius = 999f
-            setStroke((2 * resources.displayMetrics.density).toInt(), CERVENA)
+    /** Značka vydání do pravého horního rohu: modrý rámeček „TESSERACT“ a pulzující teserakt vedle. */
+    private fun betaZnacka(): View {
+        val modra = TesseraktIkona.MODRA
+        val radek = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false; clipToPadding = false
         }
-        setPadding(dp(16), dp(4), dp(16), dp(4))
+        radek.addView(TextView(this).apply {
+            text = (if (Sestava.oficialni) "" else "NEOFICIÁLNÍ · ") + "TESSERACT"
+            textSize = 15f * SKALA
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.18f
+            setTextColor(modra)
+            background = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT); cornerRadius = 999f
+                setStroke((2 * resources.displayMetrics.density).toInt(), modra)
+            }
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+        })
+        val vel = dp(36)
+        radek.addView(TesseraktIkona(this), LinearLayout.LayoutParams(vel, vel).apply { leftMargin = dp(8) })
+        return radek
     }
 
     private fun ukazBetu() {
@@ -221,6 +240,8 @@ class MainActivity : Activity() {
                 setImageResource(R.drawable.logo); adjustViewBounds = true
             }, LinearLayout.LayoutParams(if (telefon) dp(300) else dp(340), ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(box, LinearLayout.LayoutParams(if (telefon) ViewGroup.LayoutParams.MATCH_PARENT else dp(1250), ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(30) })
+            // značka vlastního enginu – vynoří se a přejede přes ni lesk
+            addView(rrtZnacka(), LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(22); gravity = Gravity.CENTER_HORIZONTAL })
             // nemizí samo – člověk potvrdí, že si to přečetl
             addView(tlacitkoZelene(t("betaOk")) { if (obrazovka == "beta") pokracuj() }.also { okBtn = it },
                 LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(26) })
@@ -450,7 +471,14 @@ class MainActivity : Activity() {
                 setOnClickListener { prepniPreklad() }
             }
         }
-        stavVypln = View(this).apply { setBackgroundColor(Color.parseColor("#4D22C55E")) }
+        // výplň nesmí sama určovat výšku pruhu: bez přesné výšky (AT_MOST – např. tablet, kde se vše vejde
+        // a ScrollView roztáhne obsah na celou obrazovku) by obyčejný View zabral celou dostupnou výšku
+        stavVypln = object : View(this) {
+            override fun onMeasure(w: Int, h: Int) {
+                fun presne(spec: Int) = if (View.MeasureSpec.getMode(spec) == View.MeasureSpec.EXACTLY) View.MeasureSpec.getSize(spec) else 0
+                setMeasuredDimension(presne(w), presne(h))
+            }
+        }.apply { setBackgroundColor(Color.parseColor("#4D22C55E")) }
         stavKarta.addView(stavVypln, FrameLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT))
         val stavObsah = vodorovne().apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -530,6 +558,7 @@ class MainActivity : Activity() {
 
         // ---------- co překládat
         val co = karta()
+        if (telefon && jazyk == "cs") co.addView(tlacitkoSede("Vlastní knihovna překladů") { importPrekladu.ukaz() })
         co.addView(prepinac(t("dialogy"), { nast.dialogy }, { nast.dialogy = it }, t("ano"), t("ne"), t("dialogyPopis")))
         if (!telefon) {
             co.addView(cara())
@@ -1884,6 +1913,66 @@ class MainActivity : Activity() {
         setImageResource(R.drawable.logo)
         adjustViewBounds = true
         layoutParams = LinearLayout.LayoutParams(dp(260), ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
+    }
+
+    /** Text „RRT ENGINE“ s leskem, který jednou přejede zleva doprava (jako logo při startu Windows). */
+    private class LeskNapis(ctx: android.content.Context) : TextView(ctx) {
+        private var pruh: android.graphics.LinearGradient? = null
+        private val mat = android.graphics.Matrix()
+        private var posun = -0.7f
+        override fun onSizeChanged(w: Int, h: Int, ow: Int, oh: Int) {
+            super.onSizeChanged(w, h, ow, oh)
+            if (w == 0) return
+            // úzký bílý pruh; mimo něj průhledné → vidět je jen lesk, základní (červený/světlý) text je pod ním
+            pruh = android.graphics.LinearGradient(0f, 0f, w * 0.42f, 0f,
+                intArrayOf(0x00FFFFFF, 0xF2FFFFFF.toInt(), 0x00FFFFFF),
+                floatArrayOf(0f, 0.5f, 1f), android.graphics.Shader.TileMode.CLAMP)
+            paint.shader = pruh
+            nastavPosun()
+        }
+        private fun nastavPosun() {
+            val p = pruh ?: return
+            mat.setTranslate(width * posun, 0f); p.setLocalMatrix(mat); invalidate()
+        }
+        fun prejed(zpozdeni: Long = 1100L) {
+            posun = -0.7f; nastavPosun()
+            android.animation.ValueAnimator.ofFloat(-0.7f, 1.25f).apply {
+                duration = 850; startDelay = zpozdeni
+                interpolator = android.view.animation.AccelerateDecelerateInterpolator()
+                addUpdateListener { posun = it.animatedValue as Float; nastavPosun() }
+                start()
+            }
+        }
+    }
+
+    /** Značka „Powered by RRT Engine“ pod uvítáním – vynoří se a jednou přes ni přejede lesk. */
+    private fun rrtZnacka(): View {
+        val cerven = Color.parseColor("#E61010")
+        val svetla = Color.parseColor("#D7D7DE")
+        fun stred(top: Int) = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { topMargin = dp(top); gravity = Gravity.CENTER_HORIZONTAL }
+        val box = svisle().apply { gravity = Gravity.CENTER_HORIZONTAL }
+        box.addView(text("POWERED BY", 13f, Color.parseColor("#E9E9EE"), tucne = true).apply { letterSpacing = 0.24f }, stred(0))
+        val ramec = FrameLayout(this)
+        val base = text("RRT ENGINE", 34f, svetla, tucne = true).apply {
+            letterSpacing = 0.14f
+            text = android.text.SpannableString("RRT ENGINE").apply {
+                setSpan(android.text.style.ForegroundColorSpan(cerven), 0, 3, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
+        val lesk = LeskNapis(this).apply {
+            text = "RRT ENGINE"; textSize = 34f * SKALA; typeface = Typeface.DEFAULT_BOLD; letterSpacing = 0.14f
+        }
+        ramec.addView(base, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        ramec.addView(lesk, FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        box.addView(ramec, stred(6))
+        box.addView(text("READ ROSE TECHNOLOGY", 11f, Color.parseColor("#5C5C66")).apply { letterSpacing = 0.22f }, stred(6))
+        box.alpha = 0f; box.translationY = dp(18).toFloat()
+        box.post {
+            box.animate().alpha(1f).translationY(0f).setStartDelay(350).setDuration(600).start()
+            lesk.prejed(1100L)
+        }
+        return box
     }
 
     private fun tlacitko(s: String, velikost: Float, akce: () -> Unit) = TextView(this).apply {

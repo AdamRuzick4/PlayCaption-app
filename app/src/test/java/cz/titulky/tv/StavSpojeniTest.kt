@@ -124,7 +124,10 @@ class StavSpojeniTest {
         assertTrue(Texty.spojeni("cs", PrehledSpojeni("stavNavazuji", UrovenSpojeni.CEKANI, reason), podrobne = true).endsWith(reason))
         for (language in listOf("cs", "sk")) {
             val text = Texty.prenos(language, PrehledPrenosu(odeslano = true))
-            assertTrue(text.contains(if (language == "cs") "nejsou potvrzené" else "nie sú potvrdené"))
+            // jen „posílají se“ – nikdy netvrdit, že TV titulky přijala nebo zobrazila (UDP to nepotvrzuje)
+            assertTrue(text.contains(if (language == "cs") "posílají" else "posielajú"))
+            for (tvrzeni in listOf("připojen", "zobrazen", "přijat", "pripojen", "zobrazen", "prijat"))
+                assertFalse(text.contains(tvrzeni))
         }
     }
 

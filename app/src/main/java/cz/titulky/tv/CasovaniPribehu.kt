@@ -7,8 +7,9 @@ internal object CasovaniPribehu {
 
     fun priZpozdeni(procenta: Int, cekajici: Int): Int {
         require(procenta in MIN_PROCENT..MAX_PROCENT && cekajici >= 0)
-        if (cekajici < 3) return procenta
-        val nasobek = maxOf(0.5, Math.pow(0.85, (cekajici - 2).coerceAtMost(5).toDouble()))
+        // dohánět hned, jak čeká další replika (rychlé hlášky okolí jinak na TV naskakovaly pozdě)
+        if (cekajici < 1) return procenta
+        val nasobek = maxOf(0.5, Math.pow(0.8, cekajici.coerceAtMost(5).toDouble()))
         return maxOf(MIN_PROCENT, Math.round(procenta * nasobek).toInt())
     }
 

@@ -17,10 +17,28 @@ class Nastaveni(context: Context) {
         get() = prefs.getBoolean("pribehovy", false)
         set(v) = prefs.edit().putBoolean("pribehovy", v).apply()
 
+    internal var vlastniPreklady: Boolean
+        get() = prefs.getBoolean("vlastniPreklady", false)
+        set(v) = prefs.edit().putBoolean("vlastniPreklady", v).apply()
+
+    internal var gtaProfilPribehu: Boolean
+        get() = prefs.getBoolean("gtaProfilPribehu", false)
+        set(v) = prefs.edit().putBoolean("gtaProfilPribehu", v).apply()
+
+    internal var motorPribehu: MotorPribehu
+        get() = MotorPribehu.zId(prefs.getString("motorPribehu", "auto"))
+        set(v) = prefs.edit().putString("motorPribehu", v.id).apply()
+
     var casPribehuProcenta: Int
         get() = prefs.getInt("casPribehuProcenta", CasovaniPribehu.VYCHOZI_PROCENTA)
             .coerceIn(CasovaniPribehu.MIN_PROCENT, CasovaniPribehu.MAX_PROCENT)
         set(v) = prefs.edit().putInt("casPribehuProcenta", v.coerceIn(CasovaniPribehu.MIN_PROCENT, CasovaniPribehu.MAX_PROCENT)).apply()
+
+    /** Standardní režim: jak dlouho zůstane český titulek po zmizení anglického (100 % = dosavadní čas). */
+    var casStandardProcenta: Int
+        get() = prefs.getInt("casStandardProcenta", CasovaniPribehu.VYCHOZI_PROCENTA)
+            .coerceIn(CasovaniPribehu.MIN_PROCENT, CasovaniPribehu.MAX_PROCENT)
+        set(v) = prefs.edit().putInt("casStandardProcenta", v.coerceIn(CasovaniPribehu.MIN_PROCENT, CasovaniPribehu.MAX_PROCENT)).apply()
 
     /** Box s překladem přes původní titulek (jinak nad ním). */
     var prekryvat: Boolean

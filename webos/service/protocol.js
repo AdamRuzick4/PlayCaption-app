@@ -1,13 +1,32 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 "use strict";
+if (!Array.prototype.find) {
+    // starý webOS (Node 0.12) Array.prototype.find nezná
+    Object.defineProperty(Array.prototype, "find", { configurable: true, writable: true, value: function (fn, t) {
+        for (var i = 0; i < this.length; i++) if (fn.call(t, this[i], i, this)) return this[i];
+        return undefined;
+    } });
+}
+if (typeof Buffer.from !== "function" || Buffer.from === Uint8Array.from) {
+    // starý webOS (LG 2016, Node 0.12) Buffer.from nezná
+    Buffer.from = function (value, encoding) { return new Buffer(value, encoding); };
+}
 
 function unescape(text) {
     return text.replace(/\\(.)/g, function (_, ch) { return ch === "n" ? "\n" : ch; });
 }
 
+function finiteNumber(value) {
+    return typeof value === "number" && isFinite(value);
+}
+
+function phoneText(value, limit) {
+    return typeof value === "string" ? value.slice(0, limit) : "";
+}
+
 function area(fields) {
     var values = fields.map(function (value) { return value.trim() === "" ? NaN : Number(value); });
-    if (values.length !== 4 || !values.every(Number.isFinite)) return null;
+    if (values.length !== 4 || !values.every(finiteNumber)) return null;
     values = values.map(function (value) { return Math.max(0, Math.min(1, value)); });
     return values[2] > values[0] && values[3] > values[1] ? values : null;
 }
@@ -33,10 +52,33 @@ exports.parse = function (buffer) {
         parsed.adjustableTiming = fields.length === 10;
         return parsed;
     }
+    // Vzhled titulků z telefonu: pozadí 1 = žádné, 2 = poloprůhledné, 3 = plné; přizpůsobit 0/1.
+    if (fields[0] === "PCZ1") {
+        if (fields.length < 3 || !/^[123]$/.test(fields[1]) || !/^[01]$/.test(fields[2])) return null;
+        return { kind: "look", background: Number(fields[1]), fit: fields[2] === "1" };
+    }
     if (fields[0] === "PCO1") {
         if (fields.length < 6 || !/^[01]$/.test(fields[1])) return null;
         var ocrArea = area(fields.slice(2, 6));
         return ocrArea ? { kind: "ocr", visible: fields[1] === "1", area: ocrArea } : null;
+    }
+    // Telefon ve hře: PCF1, číslo, JSON panelu ("" = schovat).
+    if (fields[0] === "PCF1") {
+        if (fields.length < 3 || !/^\d{1,19}$/.test(fields[1]) || fields[2].length > 7000) return null;
+        var json = unescape(fields[2]), phone = null;
+        if (json) {
+            try { phone = JSON.parse(json); } catch (e) { return null; }
+            if (!phone || typeof phone !== "object" || !Array.isArray(phone.m)) return null;
+            var where = Array.isArray(phone.f) && phone.f.every(finiteNumber) ? area(phone.f.map(String)) : null;
+            phone = {
+                title: phoneText(phone.n, 120), subtitle: phoneText(phone.p, 60),
+                area: where || [0.55, 0.2, 0.8, 0.9],
+                items: phone.m.slice(0, 16).filter(function (m) { return m && typeof m.t === "string" && /^[ojdwskv]$/.test(m.t); }).map(function (m) {
+                    return { type: m.t, text: phoneText(m.x, 600), place: phoneText(m.l, 80), name: phoneText(m.a, 80) };
+                })
+            };
+        }
+        return { kind: "phone", id: fields[1], phone: phone };
     }
     if (fields[0] === "PCV1") {
         if (fields.length < 9 || !/^\d{1,19}$/.test(fields[1]) || !/^[012]$/.test(fields[2]) ||
@@ -56,7 +98,7 @@ exports.parse = function (buffer) {
     var layout = null;
     if (fields.length >= 9 && fields[5].indexOf("B:") !== 0) {
         var values = fields.slice(5, 9).map(function (value) { return value.trim() === "" ? NaN : Number(value); });
-        if (values.every(Number.isFinite)) {
+        if (values.every(finiteNumber)) {
             layout = [
                 Math.max(0, Math.min(1, values[0])),
                 Math.max(0.05, Math.min(1, values[1])),

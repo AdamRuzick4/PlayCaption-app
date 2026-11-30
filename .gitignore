@@ -30,3 +30,16 @@ app/release/
 
 __pycache__/
 *.pyc
+
+# modely PP-OCRv6 (velké soubory, stahují se zvlášť – viz app/src/main/assets/ocr/README.txt)
+app/src/main/assets/ocr/*.onnx
+app/src/main/assets/ocr/ppocrv6_dict.txt
+app/src/main/assets/ocr/ppocrv6_tiny_dict.txt
+
+# vlastní knihovny překladů (soubory uživatelů, nikdy do gitu)
+*pilot*.json
+vlastni_knihovna*
+
+# slovník slangu jen zašifrovaný (assets/gtafans/cestina_gta.bin); otevřená verze nikdy do gitu ani do APK
+app/src/main/assets/gtafans/cestina_gta.json
+slovnik/

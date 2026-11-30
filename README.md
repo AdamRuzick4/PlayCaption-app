@@ -1,6 +1,8 @@
 # PlayCaption
 
-© 2026 Adam Růžička. Licence GNU AGPLv3 (viz níže).
+© 2026 Adam Růžička. Kód pod licencí GNU AGPLv3 (viz níže).
+
+> **Název PlayCaption, logo, ikony a bannery nejsou pod licencí AGPLv3 – jsou vyhrazené autorovi.** Upravené verze musí mít vlastní název a logo a nesmí působit jako oficiální PlayCaption. Upravené a vlastní sestavy musí v aplikaci viditelně uvádět, že jsou neoficiální a vycházejí z PlayCaption. Podrobně v [ZNACKA.md](ZNACKA.md).
 
 **České (a slovenské) titulky ke hrám na PS5 a Xboxu přímo na televizi.**
 
@@ -15,11 +17,17 @@ Na [předvedené sestavě](https://www.youtube.com/watch?v=N_jr-jix7TE) funguje 
 - Pro **Samsung (Tizen)** je dostupný experimentální přijímač titulků z Android telefonu/tabletu: [návod pro Samsung](tizen/NAVOD-SAMSUNG.md). Vyžaduje Developer Mode a účet Samsung; instalaci zatím provádí externí nástroj, protože Samsung vyžaduje podpis pro konkrétní televizi.
 - Projekt je ve stavu **beta**, sledujte [Releases](https://github.com/AdamRuzick4/PlayCaption-app/releases).
 
-Příběhový režim používá stejný hlavní překladač jako Standardní režim. Přidává
+Příběhový režim ve výchozím nastavení používá stejný hlavní překladač jako Standardní režim. Přidává
 čtecí frontu a omezené skládání některých nedokončených anglických vět. Větší
 kontext může pomoci překladu, ale nejde o jiný překladový model ani o záruku
 vyšší kvality. Zpoždění závisí na OCR, síti, skládání vět a délce fronty;
 pevné zpoždění 1–2 sekundy negarantujeme.
+
+V připravované, zatím nevydané verzi lze pro dialogy Story zvolit také DeepL
+s vlastním API klíčem nebo místní ML Kit. DeepL dostává krátkou historii dialogu
+jako samostatný kontext a překládá pouze nový text. Při chybě použije místní zálohu;
+nezaručujeme lepší češtinu bez porovnání na skutečných hrách. Podrobnosti a omezení
+jsou v [popisu Story](docs/PRIBEHOVY-REZIM.md).
 
 Při online překladu se rozpoznaný text odesílá externím překladovým službám.
 Hlavní online překlad používá neoficiální rozhraní Google, jehož dostupnost ani
@@ -28,6 +36,10 @@ limity nemáme pod kontrolou. Lokální záloha potřebuje stažený jazykový m
 Údaj Hz/FPS nebo rozlišení v informacích televize popisuje vstupní HDMI signál,
 nikoli automaticky interní rozlišení a počet unikátních snímků vykreslených hrou.
 Samotná fotografie tohoto údaje neprokazuje vliv Remote Play na výkon hry.
+
+## Read Rose Technology (RRT)
+
+Jádro PlayCaption je vlastní engine **Read Rose Technology (RRT)** od vývojářů PlayCaption (© 2026 Adam Růžička a přispěvatelé). Open-source knihovny, které PlayCaption uvnitř využívá, jsou v [Poděkování](#poděkování-a-použitý-software).
 
 ## Stažení
 
@@ -76,11 +88,11 @@ tím nový přepínač Story nezískává.
 
 PlayCaption je šířen pod licencí **GNU AGPLv3** (viz soubor [LICENSE](LICENSE)), stejně jako Chiaki. Kdo kód použije a šíří, musí zveřejnit i svůj zdrojový kód pod stejnou licencí.
 
-PlayCaption je neoficiální projekt a nemá nic společného se společnostmi Sony Interactive Entertainment ani Microsoft. PlayStation, PS5 a Xbox jsou ochranné známky jejich vlastníků.
+PlayCaption je neoficiální projekt a nemá nic společného se společnostmi Sony Interactive Entertainment, Microsoft, LG Electronics, Samsung ani Rockstar Games. PlayStation, PS5, Xbox, webOS, Tizen a Grand Theft Auto jsou ochranné známky jejich vlastníků.
 
 ### Název a logo
 
-Licence AGPLv3 se vztahuje na zdrojový kód, ne na název a logo. Název **PlayCaption** a logo jsou vyhrazeny autorovi (Adam Růžička). Upravené verze musí mít jiný název a nesmí působit jako oficiální PlayCaption (viz čl. 7 písm. e licence AGPLv3).
+Licence AGPLv3 se vztahuje na zdrojový kód, ne na název a logo. Název **PlayCaption** a logo jsou vyhrazeny autorovi (Adam Růžička). Upravené verze musí mít jiný název a nesmí působit jako oficiální PlayCaption (viz čl. 7 písm. e licence AGPLv3). Co přesně je chráněné a co je dovolené, je v [ZNACKA.md](ZNACKA.md).
 
 ## LG v Android aplikaci
 
@@ -95,7 +107,7 @@ verze, aktualizaci i zobrazení platnosti Developer Mode. Přibalený přijíma�
 instaluje pouze tehdy, když v TV chybí nebo je starší. Novější se nepřepisuje.
 Párovací klíč a údaj relace jsou uložené šifrovaně v Android zařízení; heslo LG ani
 Passphrase se neukládají. Samotná instalace běží v místní síti, kontrola času
-potřebuje spojení přímo se službou LG. PlayCaption Developer Mode neprodlužuje.
+potřebuje spojení přímo se službou LG. V detailu TV lze zapnout prodloužení při používání, pokud zbývá nejvýše týden.
 Externí Android správce a počítačový postup zůstávají záložními možnostmi.
 
 Po kontrole verze lze v LG průvodci samostatně ověřit běžící přijímač na konkrétní

@@ -6,7 +6,10 @@ Při každé nové verzi se zvýší číslo v `app/build.gradle.kts` (versionCo
 
 ## Nevydané změny
 
-(zatím nic)
+## 0.23 (versionCode 36)
+
+- Vylepšení a opravy.
+- LG a Samsung: vylepšení (díky Rudolf a Michal).
 
 ## 0.22 (versionCode 35)
 

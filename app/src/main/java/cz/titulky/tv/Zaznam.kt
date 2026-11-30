@@ -18,6 +18,13 @@ import java.io.File
 
 /** Diagnostika – záznam (pád, titulky.log, chiaki.log) přes celou obrazovku – stačí vyfotit a poslat. */
 object Zaznam {
+    internal fun lgPrijem(activity: Activity, zprava: String) {
+        runCatching {
+            val cas = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+            File(activity.filesDir, "titulky.log").appendText("$cas [LG příjem] $zprava\n")
+        }
+    }
+
     /** Celý text záznamu (pád, stav, titulky.log, xbox.log, chiaki.log). */
     fun obsah(a: Activity): String {
         fun konec(jmeno: String, radku: Int): String = runCatching {
@@ -49,6 +56,22 @@ object Zaznam {
                 .filter { "[PS5 " in it || "[obraz:" in it || "[TV příjem]" in it }
                 .takeLast(100).joinToString("\n").ifBlank { "(nic)" }
         }.getOrDefault("(nejde přečíst)")
+        // poslední přeložené titulky: co čtečka přečetla (EN) a co se ukázalo (CZ) – prázdné snímky je v titulky.log rychle odsunou
+        fun posledniTitulky(): String = runCatching {
+            val f = File(a.filesDir, "titulky.log")
+            if (!f.exists()) return@runCatching "(nic)"
+            val radky = f.readLines()
+            val vysledek = mutableListOf<String>()
+            var en = ""
+            for (r in radky) {
+                if ("[OCR #" in r && " | jazyk=" in r) en = r.substringAfter(" | jazyk=").substringAfter(" | ").substringBefore(" || ").trim()
+                else if ("→ ČESKY" in r) {
+                    val cas = r.take(8)
+                    vysledek += "$cas EN: $en\n         CZ: " + r.substringAfter("): ", r).trim()
+                }
+            }
+            vysledek.takeLast(30).joinToString("\n").ifBlank { "(zatím žádný přeložený titulek)" }
+        }.getOrDefault("(nejde přečíst)")
         val verze = runCatching { a.packageManager.getPackageInfo(a.packageName, 0).versionName }.getOrNull()
         val jazyk = Nastaveni(a).jazykNeboCs
         val prijem = PrijemService.prehled()
@@ -56,8 +79,11 @@ object Zaznam {
             "\nVýstup: " + (if (Propojeni.Vysilac.cilIp == null) "toto zařízení" else
                 Propojeni.Vysilac.cilJmeno + " · " + Texty.prenos(jazyk, Propojeni.Vysilac.stavPrenosu, podrobne = true)) +
             (if (PrijemService.bezi || prijem.uroven == UrovenSpojeni.CHYBA) "\nTV příjem: " + Texty.spojeni(jazyk, prijem, podrobne = true) else "") +
-            OverlayService.chyba?.let { "\nPřekryv: " + Texty.spojeni(jazyk, it, podrobne = true) }.orEmpty()
-        val obsah = "Verze: $verze   Stav: ${RemotePlayService.stav}" + stavy + "\n\n=== pád ===\n" + konec("pad.txt", 25) +
+            OverlayService.chyba?.let { "\nPřekryv: " + Texty.spojeni(jazyk, it, podrobne = true) }.orEmpty() +
+            GtaCestina.stavSlovniku.takeIf { it.isNotEmpty() }?.let { "\n" + it.replaceFirstChar { c -> c.uppercaseChar() } }.orEmpty() +
+            "\n" + PocitadloPrekladu.text()
+        val obsah = (if (Sestava.oficialni) "" else Sestava.NEOFICIALNI + "\n") + "Verze: $verze   Stav: ${RemotePlayService.stav}" + stavy + "\n\n=== poslední titulky (přečteno → česky) ===\n" + posledniTitulky() +
+            "\n\n=== pád ===\n" + konec("pad.txt", 25) +
             "\n\n=== spojení (připojení / odpojení) ===\n" + spojeni() +
             "\n\n=== PS5 / obraz / příjem z telefonu ===\n" + diagnostikaPs5() +
             "\n\n=== titulky.log ===\n" + konec("titulky.log", 120) +
@@ -156,23 +182,39 @@ object Zaznam {
         koren.addView(hlava)
         koren.addView(posuv, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f).apply { topMargin = px(14) })
 
-        val pata = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        pata.addView(TextView(a).apply {
+        val napoveda = TextView(a).apply {
             this.text = if (telefon) t("diagOvladaniTel") else t("diagOvladani")
             textSize = 15f; typeface = Typeface.DEFAULT_BOLD; setTextColor(zluta)
-        }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        }
         val tlacitka = mutableListOf<View>()
         tlacitka += tlacitko(t("diagZacatek")) { posuv.smoothScrollTo(0, 0); posuv.requestFocus() }
         tlacitka += tlacitko(t("diagKonec")) { posuv.post { posuv.fullScroll(View.FOCUS_DOWN) } }
+        // celý záznam do schránky – jde pak vložit do zprávy (release verze nejde stáhnout přes adb)
+        tlacitka += tlacitko(if (jazyk == "sk") "Kopírovať" else "Kopírovat") {
+            runCatching {
+                val schranka = a.getSystemService(Activity.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                schranka.setPrimaryClip(android.content.ClipData.newPlainText("PlayCaption záznam", obsah))
+                android.widget.Toast.makeText(a, if (jazyk == "sk") "Záznam skopírovaný" else "Záznam zkopírován", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
         if (sVyvojem) tlacitka += tlacitko("Vývoj") { dlg.dismiss(); a.startActivity(Intent(a, VyvojActivity::class.java)) }
         tlacitka += tlacitko(t("diagZavrit")) { dlg.dismiss() }
-        tlacitka.forEach { b ->
-            pata.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { leftMargin = px(10) })
+        val radaTlacitek = LinearLayout(a).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL or Gravity.END }
+        tlacitka.forEachIndexed { i, b ->
+            radaTlacitek.addView(b, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { if (i > 0) leftMargin = px(if (telefon) 6 else 10) })
         }
-        if (telefon) {
-            // telefon: nápověda nad tlačítky, ať se vejde
-            pata.orientation = LinearLayout.VERTICAL
-            pata.gravity = Gravity.END
+        val pata: View = if (telefon) {
+            // telefon: nápověda nad tlačítky (celá šířka – dřív měla šířku 0, lámala se po písmenech a vytlačila záznam)
+            LinearLayout(a).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(napoveda, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+                addView(android.widget.HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false; addView(radaTlacitek) },
+                    LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(8) })
+            }
+        } else LinearLayout(a).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            addView(napoveda, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            addView(radaTlacitek)
         }
         koren.addView(pata, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { topMargin = px(12) })
 

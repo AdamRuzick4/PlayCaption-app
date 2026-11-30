@@ -154,8 +154,8 @@ class OverlayService : Service() {
         setTextColor(barvaPisma)
         if (barvaPisma == Color.WHITE) setShadowLayer(6f, 0f, 0f, Color.BLACK)
         typeface = android.graphics.Typeface.DEFAULT_BOLD
-        // úplně černé pozadí (televize ho sama trochu zprůhlední – víc z aplikace nejde)
-        setBackgroundColor(POZADI)
+        // pozadí podle ⚙ Nastavení → Vzhled titulků (výchozí úplně černé; televize ho sama trochu zprůhlední)
+        setBackgroundColor(VzhledTitulku.barvaPozadi())
         setPadding(32, 12, 32, 12)
         gravity = Gravity.CENTER
         maxLines = 3
@@ -173,7 +173,7 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-            PixelFormat.OPAQUE
+            if (VzhledTitulku.pozadi == 3) PixelFormat.OPAQUE else PixelFormat.TRANSLUCENT
         )
         lp.alpha = 1f
         layout = lp
@@ -194,6 +194,27 @@ class OverlayService : Service() {
         napoveda = nap
         layoutNapovedy = lpN
         okno("nápověda") { wm.addView(nap, lpN) }
+        pouzijVzhled()
+    }
+
+    /**
+     * ⚙ Nastavení → Vzhled titulků: pozadí 1 = žádné (silnější stín písma), 2 = poloprůhledné,
+     * 3 = plné černé (s podkladovou vrstvou, jako dřív). Počet řádků se upraví s dalším titulkem.
+     */
+    private fun pouzijVzhled() {
+        val lp = layout ?: return
+        val tv = textView ?: return
+        val plne = VzhledTitulku.pozadi == 3
+        lp.format = if (plne) PixelFormat.OPAQUE else PixelFormat.TRANSLUCENT
+        layoutNapovedy?.format = lp.format
+        for (t in listOfNotNull(tv, napoveda)) {
+            t.setBackgroundColor(VzhledTitulku.barvaPozadi())
+            if (VzhledTitulku.pozadi == 1) t.setShadowLayer(8f, 2f, 2f, Color.BLACK)
+            else t.setShadowLayer(6f, 0f, 0f, Color.BLACK)
+        }
+        okno("titulky") { wm.updateViewLayout(tv, lp) }
+        napoveda?.let { n -> layoutNapovedy?.let { l -> okno("nápověda") { wm.updateViewLayout(n, l) } } }
+        srovnejPodklad()
     }
 
     private var napoveda: TextView? = null
@@ -222,13 +243,14 @@ class OverlayService : Service() {
         pod.maxLines = tv.maxLines
         pod.minHeight = tv.minHeight
         pod.text = tv.text.toString()
-        pod.visibility = tv.visibility
+        // podkladová vrstva jen u plného pozadí (jinak by z poloprůhledného udělala černé)
+        pod.visibility = if (VzhledTitulku.pozadi == 3) tv.visibility else android.view.View.INVISIBLE
         okno("podklad") { wm.updateViewLayout(pod, WindowManager.LayoutParams().apply { copyFrom(lp) }) }
     }
 
     private var layout: WindowManager.LayoutParams? = null
     /** Konec úprav polohy → zase obyčejné černé pozadí bez rámečku. */
-    private val konecUpravy = Runnable { textView?.setBackgroundColor(POZADI) }
+    private val konecUpravy = Runnable { textView?.setBackgroundColor(VzhledTitulku.barvaPozadi()) }
 
     /** Výchozí poloha: dole uprostřed (pro hlášky a když nevíme, kde titulek je). */
     private fun nastavVychoziPolohu() {
@@ -240,7 +262,7 @@ class OverlayService : Service() {
         lp.y = (obrazovka.heightPixels * ODSAZENI_ZDOLA).toInt()
         textView?.apply {
             textSize = VELIKOST_PISMA
-            maxLines = 3
+            maxLines = VzhledTitulku.maxRadku(3)
             minHeight = 0
         }
     }
@@ -255,7 +277,7 @@ class OverlayService : Service() {
         if (r.size >= 5 && r[4] == 1f) {
             val d = resources.displayMetrics.density
             textView?.background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(POZADI)
+                setColor(VzhledTitulku.barvaPozadi())
                 setStroke((3 * d).toInt(), ZELENA, 14 * d, 8 * d)
             }
             ui.removeCallbacks(konecUpravy)
@@ -271,7 +293,7 @@ class OverlayService : Service() {
         lp.y = ((1f - r[1].coerceIn(0.05f, 1f)) * h).toInt()
         textView?.apply {
             textSize = VELIKOST_PISMA * r[3].coerceIn(0.5f, 2.5f)
-            maxLines = 3
+            maxLines = VzhledTitulku.maxRadku(3)
             minHeight = 0
         }
     }
@@ -304,7 +326,7 @@ class OverlayService : Service() {
         val minPx = 14 * obrazovka.scaledDensity
         val maxPx = 34 * obrazovka.scaledDensity
         tv.setTextSize(TypedValue.COMPLEX_UNIT_PX, (vyskaRadku * 0.72f).coerceIn(minPx, maxPx))
-        tv.maxLines = (radku + 1).coerceAtLeast(3)
+        tv.maxLines = VzhledTitulku.maxRadku((radku + 1).coerceAtLeast(3))
         // box musí být aspoň tak vysoký jako anglický titulek, aby z něj nic nevykukovalo
         tv.minHeight = ((box[3] - box[1]) * h + 2 * okraj).toInt()
 
@@ -345,7 +367,33 @@ class OverlayService : Service() {
         ui.postDelayed(schovejRamecekTitulku, 8_000)
     }
     private var seznamVoleb: android.widget.LinearLayout? = null
-    private val schovejRamecek = Runnable { ramecekVoleb?.visibility = android.view.View.INVISIBLE }
+    /** Červený šrafovaný rámeček „kam překlad“ (jen při nastavování v telefonu). */
+    private var ramecekVystupu: SrafovanyRamecek? = null
+    private val schovejRamecek = Runnable {
+        ramecekVoleb?.visibility = android.view.View.INVISIBLE
+        ramecekVystupu?.visibility = android.view.View.INVISIBLE
+    }
+
+    /** Telefon ve hře – panel se zprávami vedle herního telefonu. */
+    private var telefonPanel: TelefonPanel? = null
+
+    private fun ukazTelefon(json: String) {
+        val p = if (json.isEmpty()) null else TelefonHry.zJson(json)
+        val panel = telefonPanel ?: TelefonPanel(this).also { t ->
+            telefonPanel = t
+            okno("telefon ve hře") { wm.addView(t.view, oknoVoleb(true)) }
+        }
+        if (p == null || (p.nazev.isEmpty() && p.polozky.isEmpty())) { panel.view.visibility = android.view.View.INVISIBLE; return }
+        val obr = resources.displayMetrics
+        val xy = panel.nastav(p, obr.widthPixels.toFloat(), obr.heightPixels.toFloat())
+        val lp = (panel.view.layoutParams as? WindowManager.LayoutParams) ?: oknoVoleb(true)
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.x = xy[0]; lp.y = xy[1]
+        lp.width = panel.sirka
+        lp.height = WindowManager.LayoutParams.WRAP_CONTENT
+        okno("telefon ve hře") { wm.updateViewLayout(panel.view, lp) }
+        panel.view.visibility = android.view.View.VISIBLE
+    }
 
     private fun oknoVoleb(pruhledne: Boolean) = WindowManager.LayoutParams(
         1, 1,
@@ -360,7 +408,8 @@ class OverlayService : Service() {
      * Volby odpovědí: český seznam VEDLE anglických voleb ve hře (nezakrývá je),
      * vybraná volba podbarvená žlutě. [ramecek] = ukázat i žlutou šrafovanou oblast čtení.
      */
-    private fun ukazVolby(volby: Array<String>, vybrana: Int, oblast: FloatArray?, ramecek: Boolean, trvale: Boolean = false) {
+    private fun ukazVolby(volby: Array<String>, vybrana: Int, oblast: FloatArray?, ramecek: Boolean, trvale: Boolean = false,
+                          vystup: FloatArray? = null, pismo: Float = 1f) {
         val obr = resources.displayMetrics
         val w = obr.widthPixels.toFloat(); val h = obr.heightPixels.toFloat()
         val d = obr.density
@@ -380,6 +429,20 @@ class OverlayService : Service() {
             okno("oblast voleb") { wm.updateViewLayout(r, lp) }
             r.visibility = android.view.View.VISIBLE
             r.invalidate()
+            // červený rámeček „kam překlad“ (jen při ruční poloze)
+            if (vystup != null) {
+                val c = ramecekVystupu ?: SrafovanyRamecek(this, "Překlad", Volby.CERVENA).also { v ->
+                    ramecekVystupu = v
+                    okno("oblast překladu") { wm.addView(v, oknoVoleb(true)) }
+                }
+                val lc = (c.layoutParams as? WindowManager.LayoutParams) ?: oknoVoleb(true)
+                lc.x = (vystup[0] * w).toInt(); lc.y = (vystup[1] * h).toInt()
+                lc.width = ((vystup[2] - vystup[0]) * w).toInt().coerceAtLeast(20)
+                lc.height = ((vystup[3] - vystup[1]) * h).toInt().coerceAtLeast(20)
+                okno("oblast překladu") { wm.updateViewLayout(c, lc) }
+                c.visibility = android.view.View.VISIBLE
+                c.invalidate()
+            } else ramecekVystupu?.visibility = android.view.View.INVISIBLE
             // pojistka: když nemá svítit pořád, po 8 s zmizí i bez zprávy z telefonu
             if (!trvale) ui.postDelayed(schovejRamecek, 8_000)
         } else schovejRamecek.run()
@@ -401,14 +464,16 @@ class OverlayService : Service() {
             val vybrano = i == vybrana
             seznam.addView(TextView(this).apply {
                 this.text = text
-                textSize = VELIKOST_PISMA * 0.9f
+                textSize = VELIKOST_PISMA * 0.9f * pismo
                 typeface = android.graphics.Typeface.DEFAULT_BOLD
-                setPadding((10 * d).toInt(), (5 * d).toInt(), (10 * d).toInt(), (5 * d).toInt())
+                setPadding((10 * d * pismo).toInt(), (5 * d * pismo).toInt(), (10 * d * pismo).toInt(), (5 * d * pismo).toInt())
                 if (vybrano) {
                     setTextColor(Color.BLACK)
                     background = android.graphics.drawable.GradientDrawable().apply { setColor(ZLUTA); cornerRadius = 6 * d }
                 } else setTextColor(ZLUTA)
-                maxWidth = (w * 0.42f).toInt()
+                // ruční poloha: šířka podle červeného rámečku, jinak nejvýš 42 % obrazovky
+                maxWidth = if (vystup != null) ((vystup[2] - vystup[0]) * w).toInt().coerceAtLeast((w * 0.15f).toInt())
+                    else (w * 0.42f).toInt()
             }, android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { topMargin = if (i == 0) 0 else (4 * d).toInt() })
@@ -421,7 +486,11 @@ class OverlayService : Service() {
         // seznam jen tak široký jako nejdelší volba (ne přes půl obrazovky)
         lp.width = WindowManager.LayoutParams.WRAP_CONTENT
         lp.height = WindowManager.LayoutParams.WRAP_CONTENT
-        if (vlevoMisto >= vpravoMisto) {
+        if (vystup != null) {
+            // ruční poloha: levý horní roh červeného rámečku
+            lp.gravity = Gravity.TOP or Gravity.START
+            lp.x = (vystup[0] * w).toInt()
+        } else if (vlevoMisto >= vpravoMisto) {
             // vlevo od voleb: měřit od pravého okraje obrazovky, ať pravá hrana sedí u rámečku
             lp.gravity = Gravity.TOP or Gravity.END
             lp.x = (w - (o[0] * w - mezera)).coerceAtLeast(0f).toInt()
@@ -429,7 +498,7 @@ class OverlayService : Service() {
             lp.gravity = Gravity.TOP or Gravity.START
             lp.x = (o[2] * w + mezera).toInt()
         }
-        lp.y = (o[1] * h).toInt()
+        lp.y = ((vystup ?: o)[1] * h).toInt()
         okno("volby") { wm.updateViewLayout(seznam, lp) }
         seznam.visibility = android.view.View.VISIBLE
     }
@@ -439,6 +508,7 @@ class OverlayService : Service() {
         // může stát, že to systém nestihne zaznamenat a aplikaci shodí
         // (ForegroundServiceDidNotStartInTimeException)
         runCatching { startAsForeground() }
+        if (intent?.action == ACTION_VZHLED) { pouzijVzhled(); return START_STICKY }
         if (intent?.action == ACTION_ZRUS_PRIBEH) { zrusPribeh(); showText(""); return START_STICKY }
         if (intent?.action == ACTION_SET_PRIBEH) { prijmiPribeh(intent); return START_STICKY }
         if (intent?.action == ACTION_SET_OBLAST_TITULKU) {
@@ -452,8 +522,13 @@ class OverlayService : Service() {
                 intent.getIntExtra(EXTRA_VYBRANA, -1),
                 intent.getFloatArrayExtra(EXTRA_OBLAST),
                 intent.getBooleanExtra(EXTRA_RAMECEK, false),
-                intent.getBooleanExtra(EXTRA_RAMECEK_TRVALE, false))
+                intent.getBooleanExtra(EXTRA_RAMECEK_TRVALE, false),
+                intent.getFloatArrayExtra(EXTRA_VYSTUP)?.takeIf { it.size == 4 },
+                intent.getFloatExtra(EXTRA_PISMO_VOLEB, 1f).coerceIn(0.3f, 2f))
             if (pribeh != null) { ui.removeCallbacks(pribehKrok); pribehKrok.run() }
+        }
+        if (intent?.action == ACTION_SET_TELEFON) {
+            ukazTelefon(intent.getStringExtra(EXTRA_TEXT).orEmpty())
         }
         if (intent?.action == ACTION_SET_NAPOVEDA) {
             ukazNapovedu(intent.getStringExtra(EXTRA_TEXT).orEmpty(), intent.getFloatArrayExtra(EXTRA_BOX))
@@ -519,10 +594,14 @@ class OverlayService : Service() {
         ui.removeCallbacks(konecUpravy)
         ui.removeCallbacks(schovejRamecek)
         ramecekVoleb?.let { runCatching { wm.removeView(it) } }
+        ramecekVystupu?.let { runCatching { wm.removeView(it) } }
+        ramecekVystupu = null
         ui.removeCallbacks(schovejRamecekTitulku)
         ramecekTitulku?.let { runCatching { wm.removeView(it) } }
         ramecekTitulku = null
         seznamVoleb?.let { runCatching { wm.removeView(it) } }
+        telefonPanel?.let { runCatching { wm.removeView(it.view) } }
+        telefonPanel = null
         ramecekVoleb = null
         seznamVoleb = null
         textView?.let { runCatching { wm.removeView(it) } }
@@ -580,6 +659,8 @@ class OverlayService : Service() {
         }
 
         const val ACTION_SET_TEXT = "cz.titulky.tv.SET_TEXT"
+        /** Vzhled titulků (pozadí, přizpůsobení) se změnil – hodnoty jsou ve [VzhledTitulku]. */
+        const val ACTION_VZHLED = "cz.titulky.tv.VZHLED"
         private const val ACTION_SET_PRIBEH = "cz.titulky.tv.SET_PRIBEH"
         internal const val ACTION_ZRUS_PRIBEH = "cz.titulky.tv.ZRUS_PRIBEH"
         internal const val EXTRA_STANDARD_Z_TELEFONU = "standard_z_telefonu"
@@ -588,6 +669,8 @@ class OverlayService : Service() {
         /** Spodní nápověda / úkol mise (žlutě, vlastní box). EXTRA_TEXT prázdný = schovat. */
         const val ACTION_SET_NAPOVEDA = "cz.titulky.tv.SET_NAPOVEDA"
         /** Volby odpovědí (česky vedle anglických) + volitelně žlutý rámeček oblasti čtení. */
+        /** Telefon ve hře: EXTRA_TEXT = JSON panelu (TelefonHry.doJson), "" = schovat. */
+        const val ACTION_SET_TELEFON = "cz.titulky.tv.SET_TELEFON"
         const val ACTION_SET_VOLBY = "cz.titulky.tv.SET_VOLBY"
         /** Modrý rámeček ruční oblasti titulků (EXTRA_OBLAST + EXTRA_RAMECEK = ukázat). */
         const val ACTION_SET_OBLAST_TITULKU = "cz.titulky.tv.SET_OBLAST_TITULKU"
@@ -596,6 +679,10 @@ class OverlayService : Service() {
         const val EXTRA_OBLAST = "oblast"
         const val EXTRA_RAMECEK = "ramecek"
         const val EXTRA_RAMECEK_TRVALE = "ramecek_trvale"
+        /** Červený rámeček: kam ukázat překlad voleb (chybí = automaticky vedle voleb). */
+        const val EXTRA_VYSTUP = "vystup_voleb"
+        /** Velikost písma překladu voleb (1 = dřívější). */
+        const val EXTRA_PISMO_VOLEB = "pismo_voleb"
         val ZLUTA = 0xFFFFD54A.toInt()
         /** Rámeček při úpravě polohy – stejná zelená jako v mini televizi v telefonu. */
         val ZELENA = 0xFF3CFF6E.toInt()
