@@ -1984,8 +1984,7 @@ class RemotePlayService : Service() {
     @Volatile private var telefonDalsi = 0L
     /** Kolikrát po sobě telefon v obraze nebyl (schovat až po dvou, ať panel nebliká). */
     private var telefonChybi = 0
-    /** Kolikrát po sobě se obsah telefonu přečetl pokaždé trochu jinak. */
-    private var telefonNestabilnich = 0
+    private val stabilitaChatu = StabilitaChatu()
     /** Kolikrát po sobě „displej“ bez nápovědy BACK/EXIT (falešný telefon) → delší pauza mezi pokusy. */
     @Volatile private var telefonBezNapovedy = 0
     /** Kdy naposledy čtečka potvrdila nápovědu „BACK/EXIT“ (stačí jednou za 2 s). */
@@ -1996,15 +1995,15 @@ class RemotePlayService : Service() {
     private val prekladyTelefonu = HashMap<String, String>()
     /** Věty telefonu, které se právě překládají → kdy dotaz odešel (po 6 s se zkusí znovu, kdyby odpověď nepřišla). */
     private val prekladaSeTelefon = HashMap<String, Long>()
-    private var telefonObsah: TelefonHry.Obsah? = null
+    private val telefonObsah get() = stabilitaChatu.obsah
+    private var polohaPanelu = FloatArray(4)
     private var telefonPoloha = FloatArray(4)
     /** Ukázaný český titulek leží mimo displej telefonu (pod ním) → telefon ho neschovává. */
     @Volatile private var ceskyMimoTelefon = false
     private var telefonUkazan = false
     /** Kdy naposledy čtečka telefon ve hře viděla (titulky se do té doby neukazují). */
     @Volatile private var telefonVidenKdy = 0L
-    /** Otisk obsahu z minulého čtení – panel se pošle, až dvě čtení po sobě sedí (při posouvání nebliká). */
-    private var telefonMinulyOtisk = ""
+
 
     private fun ctiTelefonHryGl(gl: GlSnimac) {
         val ted = System.currentTimeMillis()
@@ -2071,7 +2070,6 @@ class RemotePlayService : Service() {
         var otisk = 17L
         var k = 0
         while (k < vyrez.size) { otisk = otisk * 31 + ((vyrez[k] shr 4) and 0x0F0F0F); k += 53 }
-        if (otisk == telefonOtiskObrazu && telefonUkazan && !stabilitaPanelu.cekaNaPotvrzeni) return
         val poloha = floatArrayOf(d.l.toFloat() / sirka, d.t.toFloat() / vyska, d.r.toFloat() / sirka, d.b.toFloat() / vyska)
         val overit = ted - telefonNapovedaKdy >= 5000
         val o = TelefonHry.OBLAST_NAPOVEDY
@@ -2083,6 +2081,10 @@ class RemotePlayService : Service() {
         telefonOd = ted
         fun konec() { if (platnostOcrTelefonu.plati(token)) telefonCtu = false }
         fun ctiDisplej() {
+            if (otisk == telefonOtiskObrazu && telefonUkazan && !stabilitaPanelu.cekaNaPotvrzeni) {
+                konec()
+                return
+            }
             // kde je displej teď (titulek pod ním je opravdový titulek; dřív se brala poloha z minulého telefonu)
             telefonPoloha = poloha
             // displej na šířku ~720 px (drobné písmo v telefonu z dálky)
@@ -2110,7 +2112,8 @@ class RemotePlayService : Service() {
                         ulozNahledTelefonu("bez-nadpisu", vyrez, d.w, d.h)
                     }
                 }
-                ui.post { zpracujTelefon(obsah, poloha, relace, otisk) }
+                val snimek = if (obsah.prazdny) null else ObrazChatu(vyrez, d.w, d.h)
+                ui.post { zpracujTelefon(obsah, poloha, relace, otisk, snimek) }
             }, { konec() })
         }
         if (roh == null) { telefonVidenKdy = ted; ctiDisplej(); return }
@@ -2222,36 +2225,27 @@ class RemotePlayService : Service() {
         if (telefonUkazan) Propojeni.Vysilac.nastavTelefon("")
         telefonUkazan = false
         stabilitaPanelu.reset()
-        telefonObsah = null
+        stabilitaChatu.reset()
         telefonOtiskObrazu = 0L
-        telefonMinulyOtisk = ""
-        telefonNestabilnich = 0
     }
 
     /** Hlavní vlákno: přeložit nové bubliny a poslat panel na televizi. */
-    private fun zpracujTelefon(obsah: TelefonHry.Obsah, poloha: FloatArray, relace: Long, otiskObrazu: Long) {
+    private fun zpracujTelefon(cteni: TelefonHry.Obsah, poloha: FloatArray, relace: Long, otiskObrazu: Long, snimek: ObrazChatu?) {
         if (!bezi || relace != relaceCteni.get() || !TelefonHry.zapnuto) return
-        if (obsah.prazdny) {
+        if (snimek == null) {
             telefonNeni(relace); return
         }
         telefonChybi = 0
         telefonVidenKdy = System.currentTimeMillis()
         if (telefonUkazan && !ceskyMimoTelefon) ui.post(schovatCesky)
-        val otisk = obsah.otisk()
-        val stabilni = otisk == telefonMinulyOtisk
-        telefonMinulyOtisk = otisk
-        // první zobrazení až po dvou stejných čteních (v noci první čtení bývá rozmazané: „Bauhletnteda utoapelet“);
-        // v noci se ale čtení liší pořád o písmeno → po 3. čtení ukázat i tak (dřív se čekalo i 20 s)
-        if (!stabilni) {
-            telefonNestabilnich++
-            if (telefonNestabilnich < 3) return
+        val predchozi = telefonObsah
+        val obsah = stabilitaChatu.vyber(cteni, snimek) ?: return
+        if (obsah === cteni && obsah.kPrekladu.all { it in prekladyTelefonu }) telefonOtiskObrazu = otiskObrazu
+        else telefonOtiskObrazu = 0L
+        if (obsah !== predchozi || poloha.indices.any { kotlin.math.abs(polohaPanelu[it] - poloha[it]) > 0.035f }) {
+            polohaPanelu = poloha
         }
-        telefonNestabilnich = 0
-        telefonOtiskObrazu = otiskObrazu
-        val novy = telefonObsah?.otisk() != obsah.otisk()
-        telefonObsah = obsah
-        telefonPoloha = poloha
-        if (novy) zapis("[telefon ve hře: ${obsah.nazev.take(40)} · ${obsah.polozky.size} položek]")
+        if (obsah !== predchozi) zapis("[telefon ve hře: ${obsah.nazev.take(40)} · ${obsah.polozky.size} položek]")
         if (prekladyTelefonu.size > 400) prekladyTelefonu.clear()
         prekladac.nastavJazyk(nast.jazykNeboCs)
         // knihovna hned; zbytek JEDNÍM dotazem (věty pod sebou) – překladač jinak vyřizuje dotazy jeden po druhém
@@ -2308,7 +2302,7 @@ class RemotePlayService : Service() {
         val panel = TelefonHry.Obsah(o.nazev, o.podnazev, hotove)
         if (!stabilitaPanelu.prijmi(panel, hotove.size < o.polozky.size, android.os.SystemClock.elapsedRealtime())) return
         telefonUkazan = true
-        Propojeni.Vysilac.nastavTelefon(TelefonHry.doJson(panel, prekladyTelefonu, telefonPoloha))
+        Propojeni.Vysilac.nastavTelefon(TelefonHry.doJson(panel, prekladyTelefonu, polohaPanelu))
     }
 
     private fun ctiVolby(sirka: Int, vyska: Int, precti: (Int, Int, Int, Int) -> IntArray) {

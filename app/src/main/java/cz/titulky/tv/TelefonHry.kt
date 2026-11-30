@@ -39,7 +39,6 @@ internal object TelefonHry {
         /** Anglické texty, které je potřeba přeložit (bubliny a náhledy zpráv). */
         val kPrekladu get() = polozky.filter { it.typ == Typ.CIZI || it.typ == Typ.MOJE || it.typ == Typ.KONTAKT || it.typ == Typ.VOLBA }
             .map { it.text }.filter { it.isNotBlank() }.distinct()
-        fun otisk() = nazev + "\u0001" + podnazev + "\u0001" + polozky.joinToString("\u0002")
     }
 
     /** Krátký výpadek OCR nebo čekající překlad nesmí smazat už zobrazený konec rozhovoru. */
