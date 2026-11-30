@@ -42,6 +42,49 @@ internal object TelefonHry {
         fun otisk() = nazev + "\u0001" + podnazev + "\u0001" + polozky.joinToString("\u0002")
     }
 
+    /** Krátký výpadek OCR nebo čekající překlad nesmí smazat už zobrazený konec rozhovoru. */
+    class StabilitaPanelu {
+        private var nadpis = ""
+        private var zpravy = emptyList<String>()
+        @Volatile var cekaNaPotvrzeni = false
+            private set
+        private var kratsiPanel = emptyList<String>()
+        private var od = 0L
+
+        fun reset() {
+            zpravy = emptyList()
+            cekaNaPotvrzeni = false
+        }
+
+        fun prijmi(panel: Obsah, prekladChybi: Boolean, ted: Long): Boolean {
+            // Strana bubliny a interpunkce mohou mezi čteními kolísat.
+            val novyNadpis = panel.nazev.trim().lowercase()
+            val nove = panel.polozky.map { p ->
+                val typ = if (p.typ == Typ.MOJE) Typ.CIZI else p.typ
+                "$typ:" + listOf(p.nazev, p.text, p.misto).joinToString("|") { s -> s.lowercase().filter { it.isLetterOrDigit() } }
+            }
+            if (nadpis == novyNadpis && nove.isNotEmpty() && nove.size < zpravy.size) {
+                var i = 0
+                for (zprava in zpravy) if (i < nove.size && nove[i] == zprava) i++
+                if (i == nove.size) {
+                    // Jestli už přišlo něco nového (posun chatu), podmínka podmnožiny neplatí.
+                    if (!cekaNaPotvrzeni || nove != kratsiPanel) {
+                        kratsiPanel = nove
+                        od = ted
+                    }
+                    cekaNaPotvrzeni = true
+                    // Překladač dostane čas na odpověď do opakování dotazu, při selhání starý panel nezůstane navždy.
+                    val potvrditPo = if (prekladChybi) 6000L else 1500L
+                    if (ted - od < potvrditPo) return false
+                }
+            }
+            nadpis = novyNadpis
+            zpravy = nove
+            cekaNaPotvrzeni = false
+            return true
+        }
+    }
+
     // ------------------------------------------------------------------ 1. displej v obraze
 
     const val MRIZKA_W = 160

@@ -10,6 +10,44 @@ import org.junit.Test
 class TelefonHryTest {
     private fun r(t: String, l: Int, top: Int, rr: Int, b: Int) = TelefonHry.Radek(t, TelefonHry.Box(l, top, rr, b))
 
+    private fun chat(vararg zpravy: String, jmeno: String = "Jason") =
+        TelefonHry.Obsah(jmeno, "", zpravy.map { TelefonHry.Polozka(TelefonHry.Typ.CIZI, it) })
+
+    @Test fun posledniZpravaNezmiziPriSekundovemVypadkuCteni() {
+        val panel = TelefonHry.StabilitaPanelu()
+        val cely = chat("Almost there", "Come help", "See you tonight")
+        val kratsi = chat("Almost there", "Come help")
+        assertTrue(panel.prijmi(cely, false, 0))
+        assertFalse(panel.prijmi(kratsi, false, 300))
+        assertFalse(panel.prijmi(kratsi, false, 1300))
+        assertTrue(panel.prijmi(cely, false, 1500))
+        assertFalse(panel.cekaNaPotvrzeni)
+        assertFalse(panel.prijmi(kratsi, false, 3000))
+        assertTrue(panel.prijmi(kratsi, false, 4500))
+    }
+
+    @Test fun cekaniNaPrekladNevymazeKonecAleNovaZpravaAPosunSeUkazou() {
+        val panel = TelefonHry.StabilitaPanelu()
+        assertTrue(panel.prijmi(chat("Going now", "Meet me outside"), false, 0))
+        assertFalse(panel.prijmi(chat("Going now"), true, 100))
+        assertFalse(panel.prijmi(chat("Going now!"), true, 2200))
+        assertTrue(panel.prijmi(chat("Going now", "Meet me outside", "Arrived"), false, 2500))
+        assertTrue(panel.prijmi(chat("Arrived", "Thanks"), false, 2600))
+        assertTrue(panel.prijmi(chat("Thanks", jmeno = "Lucia"), false, 2700))
+    }
+
+    @Test fun kratsiCteniSeMusiShodnoutASmazaniPaneluRusiCekani() {
+        val panel = TelefonHry.StabilitaPanelu()
+        assertTrue(panel.prijmi(chat("Hi", "Hello", "Hi"), false, 0))
+        assertFalse(panel.prijmi(chat("Hi", "Hi"), false, 100))
+        assertFalse(panel.prijmi(chat("Hello", "Hi"), false, 1500))
+        assertFalse(panel.prijmi(chat("Hello", "Hi"), true, 4000))
+        assertTrue(panel.prijmi(chat("Hello", "Hi"), true, 7500))
+        assertFalse(panel.prijmi(chat("Hi"), false, 7600))
+        panel.reset()
+        assertTrue(panel.prijmi(chat("Hi"), false, 7700))
+    }
+
     @Test fun napoveda() {
         assertTrue(TelefonHry.jeNapoveda(listOf("SCROLL", "SET DESTINATION ⓧ", "BACK O")))
         assertTrue(TelefonHry.jeNapoveda(listOf("REMINDERS", "SELECT", "Exit")))

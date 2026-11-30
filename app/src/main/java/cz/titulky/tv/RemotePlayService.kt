@@ -1532,7 +1532,10 @@ class RemotePlayService : Service() {
             (box[1] >= tp[3] - 0.01f || box[2] <= tp[0] + 0.01f || box[0] >= tp[2] - 0.01f)
         // telefon viděn před chvílí a „titulek“ leží na jeho displeji → je to bublina, ne titulek (černý titulek z SMS)
         if (System.currentTimeMillis() - telefonVidenKdy < 8000 && !ceskyMimoTelefon) { zapis("  → neukazuji: v obraze je telefon ve hře"); return }
-        if (telefonUkazan && !ceskyMimoTelefon) { telefonUkazan = false; telefonObsah = null; telefonOtiskObrazu = 0L; Propojeni.Vysilac.nastavTelefon(""); zapis("[telefon ve hře: zavřený (titulek)]") }
+        if (telefonUkazan && !ceskyMimoTelefon) {
+            schovejTelefon()
+            zapis("[telefon ve hře: zavřený (titulek)]")
+        }
         ui.removeCallbacks(schovatCesky)
         if (ukazanoKdy == 0L || System.currentTimeMillis() - ukazanoKdy > 400) ukazanoKdy = System.currentTimeMillis()
         ukazanaDelka = cesky.length
@@ -1987,7 +1990,8 @@ class RemotePlayService : Service() {
     @Volatile private var telefonBezNapovedy = 0
     /** Kdy naposledy čtečka potvrdila nápovědu „BACK/EXIT“ (stačí jednou za 2 s). */
     @Volatile private var telefonNapovedaKdy = 0L
-    private var telefonOtiskObrazu = 0L
+    private val stabilitaPanelu = TelefonHry.StabilitaPanelu()
+    @Volatile private var telefonOtiskObrazu = 0L
     /** Hlavní vlákno: anglický text bubliny → český. */
     private val prekladyTelefonu = HashMap<String, String>()
     /** Věty telefonu, které se právě překládají → kdy dotaz odešel (po 6 s se zkusí znovu, kdyby odpověď nepřišla). */
@@ -2067,7 +2071,7 @@ class RemotePlayService : Service() {
         var otisk = 17L
         var k = 0
         while (k < vyrez.size) { otisk = otisk * 31 + ((vyrez[k] shr 4) and 0x0F0F0F); k += 53 }
-        if (otisk == telefonOtiskObrazu && telefonUkazan) return
+        if (otisk == telefonOtiskObrazu && telefonUkazan && !stabilitaPanelu.cekaNaPotvrzeni) return
         val poloha = floatArrayOf(d.l.toFloat() / sirka, d.t.toFloat() / vyska, d.r.toFloat() / sirka, d.b.toFloat() / vyska)
         val overit = ted - telefonNapovedaKdy >= 5000
         val o = TelefonHry.OBLAST_NAPOVEDY
@@ -2099,7 +2103,6 @@ class RemotePlayService : Service() {
                     val moje = !p.volba && p.modrost >= zaklad + 14 && p.modrost >= 10
                     TelefonHry.Radek(t, TelefonHry.Box(r.left, r.top, r.right, r.bottom), p.volba, moje, okrajBublinyNad(bmp, r))
                 }, sw, sh)
-                telefonOtiskObrazu = otisk
                 if (obsah.prazdny) {
                     zapis("  [telefon: nečtu (bez nadpisu nebo seznam) – nahoře: ${radky.sortedBy { it.second.top }.take(4).joinToString(" | ") { it.first }.take(80)}]")
                     if (System.currentTimeMillis() - telefonNahledKdy > 2500) {
@@ -2107,7 +2110,7 @@ class RemotePlayService : Service() {
                         ulozNahledTelefonu("bez-nadpisu", vyrez, d.w, d.h)
                     }
                 }
-                ui.post { zpracujTelefon(obsah, poloha, relace) }
+                ui.post { zpracujTelefon(obsah, poloha, relace, otisk) }
             }, { konec() })
         }
         if (roh == null) { telefonVidenKdy = ted; ctiDisplej(); return }
@@ -2211,15 +2214,22 @@ class RemotePlayService : Service() {
     private fun telefonNeni(relace: Long) {
         if (relace != relaceCteni.get()) return
         if (++telefonChybi < 2 || !telefonUkazan) return  // 2 chyby po 0,3 s – jednou se telefon „ztratit“ může
-        telefonUkazan = false
-        telefonObsah = null
-        telefonOtiskObrazu = 0L
-        Propojeni.Vysilac.nastavTelefon("")
+        schovejTelefon()
         zapis("[telefon ve hře: zavřený]")
     }
 
+    private fun schovejTelefon() {
+        if (telefonUkazan) Propojeni.Vysilac.nastavTelefon("")
+        telefonUkazan = false
+        stabilitaPanelu.reset()
+        telefonObsah = null
+        telefonOtiskObrazu = 0L
+        telefonMinulyOtisk = ""
+        telefonNestabilnich = 0
+    }
+
     /** Hlavní vlákno: přeložit nové bubliny a poslat panel na televizi. */
-    private fun zpracujTelefon(obsah: TelefonHry.Obsah, poloha: FloatArray, relace: Long) {
+    private fun zpracujTelefon(obsah: TelefonHry.Obsah, poloha: FloatArray, relace: Long, otiskObrazu: Long) {
         if (!bezi || relace != relaceCteni.get() || !TelefonHry.zapnuto) return
         if (obsah.prazdny) {
             telefonNeni(relace); return
@@ -2237,6 +2247,7 @@ class RemotePlayService : Service() {
             if (telefonNestabilnich < 3) return
         }
         telefonNestabilnich = 0
+        telefonOtiskObrazu = otiskObrazu
         val novy = telefonObsah?.otisk() != obsah.otisk()
         telefonObsah = obsah
         telefonPoloha = poloha
@@ -2294,8 +2305,10 @@ class RemotePlayService : Service() {
             p.typ == TelefonHry.Typ.KONTAKT || p.typ == TelefonHry.Typ.VOLBA)
         val hotove = o.polozky.filter { !kPrekladu(it) || it.text in prekladyTelefonu }
         if (hotove.none { kPrekladu(it) }) return
+        val panel = TelefonHry.Obsah(o.nazev, o.podnazev, hotove)
+        if (!stabilitaPanelu.prijmi(panel, hotove.size < o.polozky.size, android.os.SystemClock.elapsedRealtime())) return
         telefonUkazan = true
-        Propojeni.Vysilac.nastavTelefon(TelefonHry.doJson(TelefonHry.Obsah(o.nazev, o.podnazev, hotove), prekladyTelefonu, telefonPoloha))
+        Propojeni.Vysilac.nastavTelefon(TelefonHry.doJson(panel, prekladyTelefonu, telefonPoloha))
     }
 
     private fun ctiVolby(sirka: Int, vyska: Int, precti: (Int, Int, Int, Int) -> IntArray) {
@@ -2761,6 +2774,7 @@ class RemotePlayService : Service() {
         // Fatální důvod smaže jen nový pokus (pripoj/start) nebo ruční zastavení, ne opožděná událost staré relace.
         obrazStav.zastaveno()
         relaceCteni.incrementAndGet()
+        schovejTelefon()
         platnostPrekladu.zrus()
         platnostOcrVoleb.zrus()
         volbyCtu = false
