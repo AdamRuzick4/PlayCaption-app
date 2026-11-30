@@ -6,7 +6,8 @@ import org.junit.Test
 class LgPruvodceStavTest {
     @Test fun invalidSavedStepStaysWithinGuide() {
         assertEquals(0, LgPruvodceStav(-1).krok)
-        assertEquals(LgPruvodceStav.POSLEDNI, LgPruvodceStav(100).krok)
+        assertEquals(3, LgPruvodceStav(100).krok)
+        assertEquals(3, LgPruvodceStav(4).krok)
     }
     @Test fun resumeAndBackDoNotJumpToInstallation() {
         val s = LgPruvodceStav(2)

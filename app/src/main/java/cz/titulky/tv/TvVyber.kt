@@ -53,7 +53,7 @@ class TvVyber(
             }.show()
     }
 
-    private fun lgPruvodce() = LgPruvodce(activity) { vyberTelevizi() }.ukaz()
+    private fun lgPruvodce() = LgPruvodce(activity, { tv -> pripoj(tv, TvPlatforma.WEBOS) }) { vyberTelevizi() }.ukaz()
     private fun samsungPruvodce() = SamsungPruvodce(activity) { vyberTelevizi() }.ukaz()
 
     /** Najít televize s PlayCaption v síti a vybrat, kam posílat titulky. */
