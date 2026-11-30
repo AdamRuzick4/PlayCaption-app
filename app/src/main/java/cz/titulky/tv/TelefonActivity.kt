@@ -246,10 +246,24 @@ class TelefonActivity : Activity() {
         Thread {
             // jedna knihovna (SQLite, VlastniKnihovna.pro): čte po replikách, celou výměnu udělá jednou transakcí
             val zprava = try {
-                val pocet = (contentResolver.openInputStream(uri) ?: throw IllegalArgumentException("Soubor nejde otevřít"))
-                    .bufferedReader(Charsets.UTF_8).use { VlastniKnihovna.pro(this).nacti(it) }
+                val data = (contentResolver.openInputStream(uri) ?: throw IllegalArgumentException("Soubor nejde otevřít"))
+                    .use { it.readBytes() }
+                // zašifrovaná knihovna (.pck) jde otevřít jen v PlayCaption se stejným klíčem jako slovník
+                val text = if (SifraSlovniku.jeSifrovany(data)) {
+                    val klic = SifraSlovniku.klicSestavy(BuildConfig.SLOVNIK_KLIC)
+                        ?: throw SecurityException("bez klíče")
+                    SifraSlovniku.desifruj(data, klic) ?: throw SecurityException("špatný klíč")
+                } else String(data, Charsets.UTF_8)
+                // knihovna otisků (z PC Překladače: bez angličtiny) / starý formát en + cs
+                val otisky = OtiskKnihovna.jeOtisky(text)
+                if (otisky) OtiskKnihovna.pro(this).nacti(text.reader()) else VlastniKnihovna.pro(this).nacti(text.reader())
                 nast.vlastniPreklady = true
-                "Načteno $pocet replik."
+                // místo počtu vět jen krátký název souboru („GTA balíček 1“) – ať je vidět, co je nahrané
+                val nazev = kratkyNazev(uri)
+                ulozNazevKnihovny(nazev)
+                "Načteno: $nazev"
+            } catch (e: SecurityException) {
+                "Šifrovanou knihovnu tahle verze aplikace neumí otevřít. Zůstává předchozí."
             } catch (e: IllegalArgumentException) {
                 "Knihovnu nejde načíst (zkontroluj JSON s poli original/czech nebo en/cs). Zůstává předchozí."
             } catch (e: IllegalStateException) {
@@ -263,6 +277,24 @@ class TelefonActivity : Activity() {
                 otevreneNastaveni = null
             }
         }.start()
+    }
+
+    /** „GTA balíček 1.pck“ → „GTA balíček 1“ (bez přípony, nejvýš 28 znaků). */
+    private fun kratkyNazev(uri: android.net.Uri): String {
+        val jmeno = runCatching {
+            contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "knihovna"
+        val bez = jmeno.substringBeforeLast('.').replace('_', ' ').trim().ifEmpty { "knihovna" }
+        return if (bez.length > 28) bez.take(27) + "…" else bez
+    }
+
+    private val prefsKnihovny get() = getSharedPreferences("knihovny", MODE_PRIVATE)
+    private fun nazvyKnihoven(): List<String> = prefsKnihovny.getString("nazvy", "").orEmpty().split('\n').filter { it.isNotBlank() }
+    private fun ulozNazevKnihovny(n: String) {
+        val v = (nazvyKnihoven() - n) + n
+        prefsKnihovny.edit().putString("nazvy", v.joinToString("\n")).apply()
     }
 
     override fun onDestroy() {
@@ -985,7 +1017,7 @@ class TelefonActivity : Activity() {
 
         // ---- Překlad
         sekce("Překlad")
-        radek("Slovník slangu", "„pussy“ → srab, „no cap“ → vážně",
+        radek("Slovník slangu", "Hovorové a pouliční výrazy srozumitelně pro překladač",
             prepinac(SlangUlice.zapnuto) { ano ->
                 SlangUlice.zapnuto = ano
                 prefsObraz.edit().putBoolean(SlangUlice.KLIC, ano).apply()
@@ -994,15 +1026,19 @@ class TelefonActivity : Activity() {
             prepinac(prefsObraz.getBoolean(RemotePlayService.KLIC_NAHLED, false)) { ano ->
                 prefsObraz.edit().putBoolean(RemotePlayService.KLIC_NAHLED, ano).apply()
             })
-        radek("GTA Fans Čeština", "Knihovna slangu, frází a hlášek GTA (${GtaCestina.pocet} pravidel) – „Hell yeah!“ → „Kurva jo!“",
+        radek("GTA Fans Čeština", "Knihovna slangu, frází a hlášek GTA (${GtaCestina.pocet} pravidel)",
             prepinac(GtaCestina.zapnuto) { ano ->
                 GtaCestina.zapnuto = ano
                 prefsObraz.edit().putBoolean(GtaCestina.KLIC, ano).apply()
             })
         // vlastní knihovna překladů: soubor uživatele (JSON: original + czech), jen v telefonu
-        val pocetKnihovny = runCatching { VlastniKnihovna.pro(this).pocet() }.getOrDefault(0)
+        val pocetVlastni = runCatching { VlastniKnihovna.pro(this).pocet() }.getOrDefault(0)
+        val pocetOtisku = runCatching { OtiskKnihovna.pro(this).pocet() }.getOrDefault(0)
+        val pocetKnihovny = pocetVlastni + pocetOtisku
+        val nazvy = nazvyKnihoven()
         radek("Vlastní knihovna překladů",
-            if (pocetKnihovny > 0) "Načteno $pocetKnihovny replik. Známé věty se ukážou rovnou z knihovny (má přednost před vším ostatním)."
+            if (pocetKnihovny > 0) (if (nazvy.isNotEmpty()) "Nahráno: " + nazvy.joinToString(" · ") + "." else "Nahráno.") +
+                " Známé věty se ukážou rovnou z knihovny."
             else "Žádná. Načti vlastní soubor s překlady (JSON: original + czech, nebo en + cs).",
             prepinac(nast.vlastniPreklady) { ano -> nast.vlastniPreklady = ano })
         obsah.addView(LinearLayout(this).apply {
@@ -1024,6 +1060,8 @@ class TelefonActivity : Activity() {
             }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
             if (pocetKnihovny > 0) addView(tlacitko("🗑 Smazat") {
                 runCatching { VlastniKnihovna.pro(this@TelefonActivity).smaz() }
+                runCatching { OtiskKnihovna.pro(this@TelefonActivity).smaz() }
+                prefsKnihovny.edit().remove("nazvy").apply()
                 nast.vlastniPreklady = false
                 android.widget.Toast.makeText(this@TelefonActivity, "Vlastní knihovna smazána.", android.widget.Toast.LENGTH_SHORT).show()
                 znovu()
@@ -1039,7 +1077,7 @@ class TelefonActivity : Activity() {
         }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
             leftMargin = dp(18); rightMargin = dp(18); bottomMargin = dp(10)
         })
-        if (nast.jazykNeboCs == "cs") radek("GTA · kontext dialogů (Příběhový)", "Víceznačné repliky („We're good“, „I'm on the clock“) podle předchozích replik.",
+        if (nast.jazykNeboCs == "cs") radek("GTA · kontext dialogů", "Víceznačné repliky („We're good“, „I'm on the clock“) podle předchozích replik – ve Standardním i Příběhovém režimu.",
             prepinac(nast.gtaProfilPribehu) { ano -> nast.gtaProfilPribehu = ano })
         radek("Tykání a rod postav", "Postavy si tykají; Lucia mluví v ženském rodě, Jason v mužském (podle jména před titulkem).",
             prepinac(RodATykani.zapnuto) { ano ->
@@ -1552,6 +1590,15 @@ class TelefonActivity : Activity() {
             addView(napoveda, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
             addView(tip, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
+        // sestava bez klíče = neoficiální kopie; musí to být vidět (ZNACKA.md)
+        if (!Sestava.oficialni) koren.addView(TextView(this).apply {
+            text = Sestava.NEOFICIALNI
+            textSize = 12f
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.parseColor("#B00010"))
+            setPadding(dp(8), dp(4), dp(8), dp(4))
+        }, 0, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         setContentView(koren)
     }
 

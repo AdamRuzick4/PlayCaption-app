@@ -48,6 +48,8 @@ class RemotePlayService : Service() {
     private var posledniOtisk: IntArray? = null
     @Volatile private var nesmysluZaSebou = 0
     @Volatile private var nejistychZaSebou = 0
+    /** Text posledního nejistého čtení – přečte-li se znovu stejně, ostřejší snímek nepomůže → hned přeložit. */
+    @Volatile private var posledniNejisty = ""
     @Volatile private var useknutychZaSebou = 0
     // statistika do záznamu (jednou za 30 s): kolikrát se četlo / přeskočilo
     @Volatile private var stCteni = 0
@@ -87,8 +89,57 @@ class RemotePlayService : Service() {
     private var pribehChyba = ""
     private var pribehPristiPokus = 0L
     private val prekladKlic by lazy { PrekladKlic(this) }
-    private fun zKnihovny(text: String): String? =
-        if (telefon && nast.vlastniPreklady && nast.jazykNeboCs == "cs") VlastniKnihovna.pro(this).najdi(text) else null
+    private fun zKnihovny(text: String): String? {
+        if (!(telefon && nast.vlastniPreklady && nast.jazykNeboCs == "cs")) return null
+        fun najdi(t: String) = VlastniKnihovna.pro(this).najdi(t) ?: runCatching { OtiskKnihovna.pro(this).najdi(t) }.getOrNull()
+        // nenalezeno → zkusit znovu po opravě chyb čtečky („Topk it easy“ → „Took it easy“)
+        val nalezeno = najdi(text) ?: GtaCestina.opravOcr(text).takeIf { it != text }?.let { najdi(it) } ?: return null
+        // popisek menu VELKÝMI („ZNĚJÍ TO FAJN“) u normální repliky → normální písmo
+        val cs = if (nalezeno.any { it.isLetter() } && nalezeno == nalezeno.uppercase() && text != text.uppercase())
+            nalezeno.lowercase().replace(Regex("(^|[.!?…]\\s+|: )(\\p{L})")) { it.groupValues[1] + it.groupValues[2].uppercase() }
+        else nalezeno
+        // rod podle mluvčího i u hotového překladu („Evelyn: Viděl jsem“ → „Viděla jsem“)
+        // mluvčí vždy česky („Local:“ → „Místní:“, „Cop:“ → „Polda:“), i z vlastní knihovny
+        // i hotový překlad z knihovny projde opravami GTA Fans Češtiny („ty zmrdě“ → „ty zmrde“)
+        val radky = cs.split('\n').map { GtaCestina.poPrekladu(it) }.map { r ->
+            val m = MLUVCI_RADKU.find(r) ?: return@map r
+            val cesky = ChraneniJmen.mluvciCesky(m.groupValues[1])
+            if (cesky == m.groupValues[1]) r else cesky + ": " + r.substring(m.value.length)
+        }
+        val en = text.split('\n')
+        if (en.size != radky.size) return radky.joinToString("\n")
+        return radky.indices.joinToString("\n") { i ->
+            val jmeno = MLUVCI_RADKU.find(en[i])?.groupValues?.get(1)
+            val rod = rodMluvciho(jmeno) ?: return@joinToString radky[i]
+            val r = radky[i]; val dvojtecka = r.indexOf(": ")
+            if (dvojtecka in 1..30) r.substring(0, dvojtecka + 2) + RodATykani.jenRod(r.substring(dvojtecka + 2), rod)
+            else RodATykani.jenRod(r, rod)
+        }
+    }
+
+    /** Rod neznámých mluvčích („Stranger“, „Maryam“) podle barvy jména: růžová/fialová = žena. */
+    private val rodPodleBarvy = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    private fun rodMluvciho(jmeno: String?): PostavyHry.Rod? {
+        if (jmeno.isNullOrBlank()) return null
+        PostavyHry.rod(jmeno)?.let { return it }
+        val kdy = rodPodleBarvy[jmeno.trim().lowercase()] ?: return null
+        return if (System.currentTimeMillis() - kdy < 30_000) PostavyHry.Rod.ZENA else null
+    }
+
+    private fun zapamatujRodPodleBarvy(repliky: List<String>, barvy: IntArray) {
+        repliky.forEachIndexed { i, r ->
+            val c = barvy.getOrNull(i) ?: 0
+            if (c == 0) return@forEachIndexed
+            val jmeno = MLUVCI_RADKU.find(ChraneniJmen.opravPrecteneJmeno(r))?.groupValues?.get(1) ?: return@forEachIndexed
+            if (PostavyHry.rod(jmeno) != null) return@forEachIndexed
+            val hsv = FloatArray(3)
+            android.graphics.Color.colorToHSV(c, hsv)
+            // růžová až fialová (ženské postavy ve hře), ne modrá / žlutá / zelená
+            if (hsv[0] in 270f..350f && hsv[1] > 0.2f) rodPodleBarvy[jmeno.trim().lowercase()] = System.currentTimeMillis()
+            else rodPodleBarvy.remove(jmeno.trim().lowercase())
+        }
+    }
 
     private val pribeh = PribehovaRelace({ text, kontext, ok, chyba ->
         prelozVse(text, false, pribeh = true, chybaPribehu = chyba, kontextDialogu = kontext, hotovo = ok)
@@ -656,6 +707,9 @@ class RemotePlayService : Service() {
                 } catch (e: Throwable) { chybaObrazu(e) }
                 // volby odpovědí (žlutý rámeček) – vlastní čtečka, titulky nijak nebrzdí
                 if (Volby.zapnuto) runCatching { ctiVolby(gl) }.onFailure { zapis("[CHYBA volby: ${it.message}]") }
+                // telefon ve hře (zprávy) – jen mobil, vlastní čtečka
+                if (telefon && TelefonHry.zapnuto) runCatching { ctiTelefonHryGl(gl) }
+                    .onFailure { zapis("[CHYBA telefon ve hře: ${it.message}]") }
             }
             snimac = g
             plocha = g.start()
@@ -804,6 +858,9 @@ class RemotePlayService : Service() {
         snimkuCelkem++
         obrazStav.snimek(android.os.SystemClock.elapsedRealtime())
         val ted = System.currentTimeMillis()
+        // obraz z PS5 se zasekl (slabá Wi-Fi) → do Záznamu, ať je vidět, proč titulky zaostávají / chybí
+        val mezera = ted - posledniSnimekKdy
+        if (posledniSnimekKdy > 0 && mezera in 600..30_000) zapis("  [obraz z PS5 stál ${mezera} ms – síť nestíhá, titulky se zpozdí]")
         posledniSnimekKdy = ted
         // PS5: poškozený obraz (kostičky) nečíst
         if (xbox == null && obrazPoskozen(ted)) return null
@@ -1026,7 +1083,16 @@ class RemotePlayService : Service() {
                     }
                 }
                 zapis("[OCR #$cislo, řádků ${titulek.radku}, obraz ${otiskObrazu.take(12)}] ${ctecka.diagnostika}")
-                if (!stabilitaTitulku.prijmi(text, otiskObrazu, titulek.radku)) {
+                val potvrzeno = stabilitaTitulku.prijmi(text, otiskObrazu, titulek.radku)
+                // věta nalezená v knihovně je přečtená správně → ukázat hned, bez čekání na druhé čtení
+                val vKnihovne = !potvrzeno && text.length >= 8 && runCatching { zKnihovny(text) }.getOrNull() != null
+                if (vKnihovne) zapis("  → v knihovně – bez čekání na potvrzení")
+                // čisté první čtení celé věty (velké písmeno na začátku, tečka/!/? na konci, žádné zkomolené slovo)
+                // → ukázat hned, bez čekání na druhé čtení (~0,3–0,5 s rychleji)
+                val cisty = !potvrzeno && !vKnihovne && text.length >= 8 && Ctecka.spatnychSlov(text) == 0 &&
+                    text.trimStart().firstOrNull()?.isUpperCase() == true && Regex("[.!?…]\"?$").containsMatchIn(text.trimEnd())
+                if (cisty) zapis("  → čisté čtení – bez čekání na potvrzení")
+                if (!potvrzeno && !vKnihovne && !cisty) {
                     zapis("  → čekám na úplné/potvrzené OCR (${text.length} znaků)")
                     posledniOtisk = null // neúplný výsledek potvrdit dalším OCR, ne až za 3 s
                     return@prectiPosledniTitulek
@@ -1045,7 +1111,8 @@ class RemotePlayService : Service() {
                     prazdnychZaSebou++
                     if (prazdnychZaSebou >= 1 && prectenoPosledne.isNotEmpty()) {
                         prectenoPosledne = ""
-                        platnostPrekladu.zrus()
+                        // překlad, který se ještě počítá (Google ~1 s), NEzahazovat – titulek zmizel rychle,
+                        // ale český se má ukázat aspoň na chvíli (dřív se krátké repliky na TV vůbec neukázaly)
                         schovejCesky() // titulek zmizel → schovat i český (až si ho stihneš přečíst)
                     }
                 } else if ((!vypadaJakoVeta(text) && !(titulek.box != null && jeNaMisteDialogu(titulek.box))) || jeStaticky(text)) {
@@ -1089,13 +1156,15 @@ class RemotePlayService : Service() {
                         // nový titulek, ale některé slovo vypadá zkomoleně ("vQur primery … wenpon")
                         // → ještě nepřekládat, přečíst další snímek (bývá ostřejší). Nejvýš 2× – pak se
                         // přeloží to, co máme (překladač si s jedním zkomoleným slovem většinou poradí).
-                        if (Ctecka.spatnychSlov(text) > 0 && nejistychZaSebou < 2) {
+                        if (Ctecka.spatnychSlov(text) > 0 && nejistychZaSebou < 2 && text != posledniNejisty) {
                             nejistychZaSebou++
+                            posledniNejisty = text
                             zapis("  [nejisté čtení – zkusím ostřejší snímek]")
                             posledniOtisk = null
                             return@prectiPosledniTitulek
                         }
                         nejistychZaSebou = 0
+                        posledniNejisty = ""
                         // titulek se teprve vynořuje a začátek je ještě průhledný ("et Davey rest…" místo
                         // "Let Davey rest…") → začíná malým písmenem, ale nemůže to být pokračování věty
                         // → chvilku počkat a přečíst znovu (nejvýš ~0,4 s)
@@ -1274,6 +1343,7 @@ class RemotePlayService : Service() {
 
     private fun prelozAUkaz(surove: List<String>, box: FloatArray?, radku: Int, barvyJmen: IntArray, cislo: Long, oprava: Boolean = false) {
         if (!nast.dialogy) return
+        zapamatujRodPodleBarvy(surove, barvyJmen)
         if (chcePribeh()) {
             val relace = relaceCteni.get()
             val jazyk = nast.jazykNeboCs
@@ -1342,6 +1412,8 @@ class RemotePlayService : Service() {
             if (dobry) dobryHotov = true
             posledniUkazany = cislo
             ukazCesky(cesky, box, radku, barvyJmen)
+            // anglický titulek mezitím zmizel → český nechat jen na dobu čtení
+            if (prectenoPosledne.isEmpty()) schovejCesky()
         }
         // 1) hned rychlý překlad z televize (~0,2 s), 2) pak ho nahradí lepší z Googlu
         // rychlý překlad ukázat, jen když Google do 0,4 s neodpoví – jinak by titulek "problikl"
@@ -1354,17 +1426,34 @@ class RemotePlayService : Service() {
             else ui.postDelayed({ ukazJestli(cesky, dobry = false) }, zbyva)
         }
         prelozVse(repliky, rychle = false) { cesky ->
-            zapis("  → ČESKY (čtení ${casCteni} ms, překlad ${System.currentTimeMillis() - zacatekPrekladu} ms ${prekladac.zdroj}, chyb Googlu ${prekladac.chybGooglu}): " + cesky.replace("\n", " / "))
+            zapis("  → ČESKY (čtení ${casCteni} ms, překlad ${System.currentTimeMillis() - zacatekPrekladu} ms $zdrojPosledni, chyb Googlu ${prekladac.chybGooglu}): " + cesky.replace("\n", " / "))
             ukazJestli(cesky, dobry = true)
         }
     }
+
+    /** Odkud byl poslední překlad (do Záznamu): „knihovna“, „google“… */
+    @Volatile private var zdrojPosledni = ""
+
+    /** Poslední repliky Standardního režimu – kontext pro víceznačné věty. */
+    private val historieStandard = ArrayDeque<String>()
 
     /** Přeloží všechny repliky (jméno postavy nechá) a výsledek spojí pod sebe. */
     private fun prelozVse(precteno: List<String>, rychle: Boolean, pribeh: Boolean = false,
         chybaPribehu: () -> Unit = {}, kontextDialogu: String = "", hotovo: (String) -> Unit) {
         // „_ucia: …“ → „Lucia: …“ (čtečka přečetla první písmeno jména jako znak) – před knihovnou i jménem mluvčího
         val repliky = precteno.map(ChraneniJmen::opravPrecteneJmeno)
-        if (!pribeh && repliky.size > 1) zKnihovny(repliky.joinToString("\n"))?.let { hotovo(it); return }
+        // kontext dialogů i ve Standardním režimu: předchozí repliky (Příběhový má vlastní historii)
+        val kontextStd = if (!pribeh && !rychle) historieStandard.joinToString("\n") else ""
+        if (!pribeh && !rychle) {
+            for (r in repliky) if (historieStandard.lastOrNull() != r) historieStandard.addLast(r)
+            while (historieStandard.size > 4) historieStandard.removeFirst()
+        }
+        // dva řádky jedné věty („Not exactly a phantom if“ / „he's on the news.“) → v knihovně jako jedna věta
+        if (!pribeh && repliky.size > 1) (zKnihovny(repliky.joinToString("\n"))
+            ?: repliky.joinToString(" ").takeIf { repliky.drop(1).none { r -> MLUVCI_RADKU.containsMatchIn(r) } }?.let { zKnihovny(it) })?.let {
+            if (!rychle) { repeat(repliky.size) { PocitadloPrekladu.zapocitej("knihovna") }; zdrojPosledni = "knihovna" }
+            hotovo(it); return
+        }
         val motor = nast.motorPribehu
         // Volba překladu platí i během Standardního přenosu, než TV potvrdí podporu Story.
         val prekladStory = motor.pouzitProDialog(pribeh, pozadujePribeh(), rychle)
@@ -1372,8 +1461,14 @@ class RemotePlayService : Service() {
         val vysledky = arrayOfNulls<String>(repliky.size)
         var zbyva = repliky.size
         var selhalo = false
+        var zKnihovnyKusu = 0
         fun hotovaJedna() {
             zbyva--
+            if (zbyva == 0 && !rychle) zdrojPosledni = when (zKnihovnyKusu) {
+                repliky.size -> "knihovna"
+                0 -> prekladac.zdroj
+                else -> "knihovna $zKnihovnyKusu/${repliky.size} + ${prekladac.zdroj}"
+            }
             // rychlý náhled, který selhal (např. model ještě není stažený), radši vůbec neukazovat
             if (zbyva == 0) {
                 if (pribeh && selhalo) chybaPribehu()
@@ -1382,6 +1477,8 @@ class RemotePlayService : Service() {
         }
         repliky.forEachIndexed { i, replika ->
             if (!pribeh || repliky.size > 1) zKnihovny(replika)?.let {
+                if (!rychle) PocitadloPrekladu.zapocitej("knihovna")
+                zKnihovnyKusu++
                 vysledky[i] = it
                 hotovaJedna()
                 return@forEachIndexed
@@ -1390,25 +1487,34 @@ class RemotePlayService : Service() {
             val jmeno = shoda?.groupValues?.get(1)
             val veta = shoda?.groupValues?.get(2) ?: replika
             val ok: (String) -> Unit = { preklad ->
+                if (!rychle) PocitadloPrekladu.zapocitej(prekladac.zdroj.ifEmpty { "online" })
                 var opraveno = opravJmena(veta, preklad)
                 // anglická věta začíná velkým písmenem → česká taky ("mrazím." → "Mrazím.")
                 if (veta.firstOrNull { it.isLetter() }?.isUpperCase() == true)
                     opraveno = opraveno.replaceFirstChar { it.uppercaseChar() }
                 // značky ze slovníku slangu, které prošly bez ochrany jmen (záložní překlad)
                 opraveno = ChraneniJmen.dosad(opraveno)
-                // GTA Fans Čeština: opravy doslovných chyb překladače („domácí kluk“ → „kámoš“)
+                // GTA Fans Čeština: opravy doslovných chyb překladače
                 if (prekladac.cil == "cs") opraveno = GtaCestina.poPrekladu(opraveno)
                 // tykání a rod podle toho, kdo mluví („Lucia: …“ → „byla jsem“)
-                opraveno = RodATykani.uprav(opraveno, jmeno, veta)
+                opraveno = RodATykani.uprav(opraveno, jmeno, veta, rodMluvciho(jmeno))
                 // Google občas začne další větu malým písmenem („jdu! jdu!“) – po „!“, „?“ a „.“ (ne „..“) velké
                 opraveno = VELKE_PO_VETE.replace(opraveno) { it.value.uppercase() }
-                vysledky[i] = if (jmeno != null) "$jmeno: $opraveno" else opraveno
+                // „Local: …“, „Stranger: …“ → „Místní: …“, „Cizinec: …“ (jména postav zůstanou)
+                val mluvci = if (jmeno != null && prekladac.cil == "cs") ChraneniJmen.mluvciCesky(jmeno) else jmeno
+                vysledky[i] = if (mluvci != null) "$mluvci: $opraveno" else opraveno
                 hotovaJedna()
             }
             val chyba: (String) -> Unit = { selhalo = true; vysledky[i] = replika; hotovaJedna() }
             if (prekladStory) prekladac.prelozPribeh(veta, ok, chyba, kontextDialogu, motor, klic,
                 profilGta = GtaProfilPribehu.aktivni(pribeh, nast.gtaProfilPribehu, prekladac.cil), mluvci = jmeno)
-            else if (rychle) prekladac.prelozRychle(veta, ok, chyba) else prekladac.preloz(veta, ok, chyba)
+            else if (rychle) prekladac.prelozRychle(veta, ok, chyba)
+            else {
+                // GTA · kontext dialogů: víceznačná replika („We're good“) podle předchozích replik
+                val podleKontextu = if (nast.gtaProfilPribehu && prekladac.cil == "cs")
+                    GtaProfilPribehu.preloz(veta, jmeno, kontextStd) else null
+                if (podleKontextu != null) ok(podleKontextu) else prekladac.preloz(veta, ok, chyba)
+            }
         }
     }
 
@@ -1418,6 +1524,15 @@ class RemotePlayService : Service() {
     private val schovatCesky = Runnable { ukaz("", 0) }
 
     private fun ukazCesky(cesky: String, box: FloatArray?, radku: Int, barvyJmen: IntArray) {
+        // otevřený telefon ve hře: čtečka titulků by četla jeho bubliny → titulky neukazovat
+        // (jen když byl telefon vidět opravdu před chvílí – zaseknutý stav „telefon ukázán“ by titulky schoval natrvalo)
+        // titulek pod displejem telefonu nebo vedle něj („Jason: What guys?“) je opravdový titulek → ukázat i s telefonem
+        val tp = telefonPoloha
+        ceskyMimoTelefon = box != null && tp[2] > tp[0] &&
+            (box[1] >= tp[3] - 0.01f || box[2] <= tp[0] + 0.01f || box[0] >= tp[2] - 0.01f)
+        // telefon viděn před chvílí a „titulek“ leží na jeho displeji → je to bublina, ne titulek (černý titulek z SMS)
+        if (System.currentTimeMillis() - telefonVidenKdy < 8000 && !ceskyMimoTelefon) { zapis("  → neukazuji: v obraze je telefon ve hře"); return }
+        if (telefonUkazan && !ceskyMimoTelefon) { telefonUkazan = false; telefonObsah = null; telefonOtiskObrazu = 0L; Propojeni.Vysilac.nastavTelefon(""); zapis("[telefon ve hře: zavřený (titulek)]") }
         ui.removeCallbacks(schovatCesky)
         if (ukazanoKdy == 0L || System.currentTimeMillis() - ukazanoKdy > 400) ukazanoKdy = System.currentTimeMillis()
         ukazanaDelka = cesky.length
@@ -1838,20 +1953,349 @@ class RemotePlayService : Service() {
         if (ted < volbyDalsi || pozastaveno) return
         val i = f.buffer.toI420() ?: return
         try {
-            ctiVolby(i.width, i.height) { x, y, w, h ->
-                val px = IntArray(w * h)
-                for (r in 0 until h) for (c in 0 until w) {
-                    val yy = (i.dataY.get((y + r) * i.strideY + x + c).toInt() and 255) - 16
-                    val uu = (i.dataU.get((y + r) / 2 * i.strideU + (x + c) / 2).toInt() and 255) - 128
-                    val vv = (i.dataV.get((y + r) / 2 * i.strideV + (x + c) / 2).toInt() and 255) - 128
-                    val rr = ((298 * yy + 409 * vv + 128) shr 8).coerceIn(0, 255)
-                    val gg = ((298 * yy - 100 * uu - 208 * vv + 128) shr 8).coerceIn(0, 255)
-                    val bb = ((298 * yy + 516 * uu + 128) shr 8).coerceIn(0, 255)
-                    px[r * w + c] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
-                }
-                px
-            }
+            ctiVolby(i.width, i.height) { x, y, w, h -> i420Barvy(i, x, y, w, h) }
         } finally { i.release() }
+    }
+
+    /** Obdélník ze snímku I420 → ARGB po řádcích. */
+    private fun i420Barvy(i: org.webrtc.VideoFrame.I420Buffer, x: Int, y: Int, w: Int, h: Int): IntArray {
+        val px = IntArray(w * h)
+        for (r in 0 until h) for (c in 0 until w) {
+            val yy = (i.dataY.get((y + r) * i.strideY + x + c).toInt() and 255) - 16
+            val uu = (i.dataU.get((y + r) / 2 * i.strideU + (x + c) / 2).toInt() and 255) - 128
+            val vv = (i.dataV.get((y + r) / 2 * i.strideV + (x + c) / 2).toInt() and 255) - 128
+            val rr = ((298 * yy + 409 * vv + 128) shr 8).coerceIn(0, 255)
+            val gg = ((298 * yy - 100 * uu - 208 * vv + 128) shr 8).coerceIn(0, 255)
+            val bb = ((298 * yy + 516 * uu + 128) shr 8).coerceIn(0, 255)
+            px[r * w + c] = (0xFF shl 24) or (rr shl 16) or (gg shl 8) or bb
+        }
+        return px
+    }
+
+    // ---------------------------------------------------------------- telefon ve hře (zprávy)
+
+    private val cteckaTelefonu by lazy { Ctecka() }
+    private val platnostOcrTelefonu = PlatnostPrekladu()
+    @Volatile private var telefonCtu = false
+    @Volatile private var telefonOd = 0L
+    @Volatile private var telefonDalsi = 0L
+    /** Kolikrát po sobě telefon v obraze nebyl (schovat až po dvou, ať panel nebliká). */
+    private var telefonChybi = 0
+    /** Kolikrát po sobě se obsah telefonu přečetl pokaždé trochu jinak. */
+    private var telefonNestabilnich = 0
+    /** Kolikrát po sobě „displej“ bez nápovědy BACK/EXIT (falešný telefon) → delší pauza mezi pokusy. */
+    @Volatile private var telefonBezNapovedy = 0
+    /** Kdy naposledy čtečka potvrdila nápovědu „BACK/EXIT“ (stačí jednou za 2 s). */
+    @Volatile private var telefonNapovedaKdy = 0L
+    private var telefonOtiskObrazu = 0L
+    /** Hlavní vlákno: anglický text bubliny → český. */
+    private val prekladyTelefonu = HashMap<String, String>()
+    /** Věty telefonu, které se právě překládají → kdy dotaz odešel (po 6 s se zkusí znovu, kdyby odpověď nepřišla). */
+    private val prekladaSeTelefon = HashMap<String, Long>()
+    private var telefonObsah: TelefonHry.Obsah? = null
+    private var telefonPoloha = FloatArray(4)
+    /** Ukázaný český titulek leží mimo displej telefonu (pod ním) → telefon ho neschovává. */
+    @Volatile private var ceskyMimoTelefon = false
+    private var telefonUkazan = false
+    /** Kdy naposledy čtečka telefon ve hře viděla (titulky se do té doby neukazují). */
+    @Volatile private var telefonVidenKdy = 0L
+    /** Otisk obsahu z minulého čtení – panel se pošle, až dvě čtení po sobě sedí (při posouvání nebliká). */
+    private var telefonMinulyOtisk = ""
+
+    private fun ctiTelefonHryGl(gl: GlSnimac) {
+        val ted = System.currentTimeMillis()
+        if ((telefonCtu && ted - telefonOd < 3000) || ted < telefonDalsi || pozastaveno) return
+        // celý snímek jedním čtením (OpenGL), z něj mřížka i výřezy
+        val w = gl.sirka; val h = gl.vyska
+        val px = gl.precti(0, 0, w, h)
+        val gw = TelefonHry.MRIZKA_W; val gh = TelefonHry.MRIZKA_H
+        ctiTelefonHry(w, h, {
+            IntArray(gw * gh) { i ->
+                val x = (((i % gw) + 0.5f) * w / gw).toInt().coerceIn(0, w - 1)
+                val y = (((i / gw) + 0.5f) * h / gh).toInt().coerceIn(0, h - 1)
+                px[y * w + x]
+            }
+        }) { x, y, ww, hh -> IntArray(ww * hh).also { v -> for (r in 0 until hh) System.arraycopy(px, (y + r) * w + x, v, r * ww, ww) } }
+    }
+
+    private fun ctiTelefonHryI420(f: org.webrtc.VideoFrame) {
+        val ted = System.currentTimeMillis()
+        if ((telefonCtu && ted - telefonOd < 3000) || ted < telefonDalsi || pozastaveno) return
+        val i = f.buffer.toI420() ?: return
+        try {
+            val w = i.width; val h = i.height
+            // mřížka 160×90 vzorků (na hledání displeje nepotřebujeme celý snímek)
+            val gw = TelefonHry.MRIZKA_W; val gh = TelefonHry.MRIZKA_H
+            ctiTelefonHry(w, h, {
+                IntArray(gw * gh).also { m ->
+                    for (gy in 0 until gh) for (gx in 0 until gw) {
+                        val x = ((gx + 0.5f) * w / gw).toInt().coerceIn(0, w - 1)
+                        val y = ((gy + 0.5f) * h / gh).toInt().coerceIn(0, h - 1)
+                        m[gy * gw + gx] = i420Barvy(i, x, y, 1, 1)[0]
+                    }
+                }
+            }) { x, y, ww, hh -> i420Barvy(i, x, y, ww, hh) }
+        } finally { i.release() }
+    }
+
+    /**
+     * Každých ~0,6 s: najít displej herního telefonu → ověřit nápovědu BACK/EXIT vpravo dole →
+     * přečíst displej → rozložit na bubliny → přeložit → poslat na televizi.
+     * [mrizka] = snímek zmenšený na 160×90 vzorků, [precti] = obdélník snímku v plném rozlišení.
+     * Všechno se čte hned (snímek po návratu přestává platit), čtečka běží až potom.
+     */
+    private fun ctiTelefonHry(sirka: Int, vyska: Int, mrizka: () -> IntArray, precti: (Int, Int, Int, Int) -> IntArray) {
+        val ted = System.currentTimeMillis()
+        if (telefonCtu && ted - telefonOd < 3000) return
+        if (ted < telefonDalsi || pozastaveno) return
+        telefonDalsi = ted + if (telefonUkazan) 300 else 500
+        val relace = relaceCteni.get()
+        val gw = TelefonHry.MRIZKA_W; val gh = TelefonHry.MRIZKA_H
+        val m = TelefonHry.najdiDisplej(mrizka(), gw, gh)
+        if (m == null) {
+            // telefon byl před chvílí vidět a teď ho nenacházím → uložit náhled snímku pro ladění
+            if (ted - telefonVidenKdy < 15_000 && ted - telefonNahledKdy > 2500) {
+                telefonNahledKdy = ted
+                ulozNahledTelefonu("nenalezen", precti(0, 0, sirka, vyska), sirka, vyska)
+            }
+            ui.post { telefonNeni(relace) }; return
+        }
+        val d = TelefonHry.Box(m.l * sirka / gw, m.t * vyska / gh, minOf(sirka, m.r * sirka / gw), minOf(vyska, m.b * vyska / gh))
+        if (d.w < 16 || d.h < 16) return
+        val vyrez = precti(d.l, d.t, d.w, d.h)
+        // stejný obraz displeje jako minule → nečíst znovu
+        var otisk = 17L
+        var k = 0
+        while (k < vyrez.size) { otisk = otisk * 31 + ((vyrez[k] shr 4) and 0x0F0F0F); k += 53 }
+        if (otisk == telefonOtiskObrazu && telefonUkazan) return
+        val poloha = floatArrayOf(d.l.toFloat() / sirka, d.t.toFloat() / vyska, d.r.toFloat() / sirka, d.b.toFloat() / vyska)
+        val overit = ted - telefonNapovedaKdy >= 5000
+        val o = TelefonHry.OBLAST_NAPOVEDY
+        val nx = (o[0] * sirka).toInt(); val ny = (o[1] * vyska).toInt()
+        val nw = ((o[2] - o[0]) * sirka).toInt().coerceAtMost(sirka - nx); val nh = ((o[3] - o[1]) * vyska).toInt().coerceAtMost(vyska - ny)
+        val roh = if (overit) precti(nx, ny, nw, nh) else null
+        val token = platnostOcrTelefonu.novy()
+        telefonCtu = true
+        telefonOd = ted
+        fun konec() { if (platnostOcrTelefonu.plati(token)) telefonCtu = false }
+        fun ctiDisplej() {
+            // kde je displej teď (titulek pod ním je opravdový titulek; dřív se brala poloha z minulého telefonu)
+            telefonPoloha = poloha
+            // displej na šířku ~720 px (drobné písmo v telefonu z dálky)
+            val mer = (720f / d.w).coerceIn(0.5f, 4f)
+            val sw = (d.w * mer).toInt().coerceAtLeast(16); val sh = (d.h * mer).toInt().coerceAtLeast(16)
+            val bmp = Bitmap.createScaledBitmap(Bitmap.createBitmap(vyrez, d.w, d.h, Bitmap.Config.ARGB_8888), sw, sh, true)
+            cteckaTelefonu.prectiRadky(bmp, { radky ->
+                if (!platnostOcrTelefonu.plati(token)) return@prectiRadky
+                telefonCtu = false
+                val sPozadim = radky.mapNotNull { (t, r) ->
+                    val p = barvaBubliny(bmp, r)
+                    // text v obrázku (plakát) – mění se s každým snímkem a jen zdržuje; logo v obrázku („GRANFORMA“)
+                    if (!p.jednotne || TelefonHry.jeLogo(t)) null else Triple(t, r, p)
+                }
+                // bublina hráče = výrazně modřejší než nejméně modrá bublina na obrazovce (barvy se liší podle TV a jasu)
+                val zaklad = sPozadim.filter { !it.third.volba }.minOfOrNull { it.third.modrost } ?: 0
+                val obsah = TelefonHry.rozloz(sPozadim.map { (t, r, p) ->
+                    val moje = !p.volba && p.modrost >= zaklad + 14 && p.modrost >= 10
+                    TelefonHry.Radek(t, TelefonHry.Box(r.left, r.top, r.right, r.bottom), p.volba, moje, okrajBublinyNad(bmp, r))
+                }, sw, sh)
+                telefonOtiskObrazu = otisk
+                if (obsah.prazdny) {
+                    zapis("  [telefon: nečtu (bez nadpisu nebo seznam) – nahoře: ${radky.sortedBy { it.second.top }.take(4).joinToString(" | ") { it.first }.take(80)}]")
+                    if (System.currentTimeMillis() - telefonNahledKdy > 2500) {
+                        telefonNahledKdy = System.currentTimeMillis()
+                        ulozNahledTelefonu("bez-nadpisu", vyrez, d.w, d.h)
+                    }
+                }
+                ui.post { zpracujTelefon(obsah, poloha, relace) }
+            }, { konec() })
+        }
+        if (roh == null) { telefonVidenKdy = ted; ctiDisplej(); return }
+        // nápověda vpravo dole (BACK / EXIT) → telefon je opravdu otevřený
+        cteckaTelefonu.prectiRadky(Bitmap.createBitmap(roh, nw, nh, Bitmap.Config.ARGB_8888), { radky ->
+            if (!platnostOcrTelefonu.plati(token)) return@prectiRadky
+            if (TelefonHry.jeNapoveda(radky.map { it.first })) {
+                telefonNapovedaKdy = System.currentTimeMillis(); telefonVidenKdy = telefonNapovedaKdy; telefonBezNapovedy = 0; ctiDisplej()
+            }
+            else {
+                telefonCtu = false
+                // falešný „displej“ (nabídka TALK/TAUNT, silnice, cedule) → chvíli telefon nehledat,
+                // ať čtečka telefonu nebere výkon titulkům (dřív se zkoušelo každých 0,5 s)
+                telefonBezNapovedy++
+                telefonDalsi = System.currentTimeMillis() + minOf(3000L, 1000L * telefonBezNapovedy)
+                zapis("  [telefon: displej vidím, ale vpravo dole chybí BACK/EXIT – čteno: ${radky.joinToString(" | ") { it.first }.take(60)}]")
+                ui.post { telefonNeni(relace) }
+            }
+        }, { konec() })
+    }
+
+    /**
+     * Pozadí kolem řádku (vzorky těsně vlevo a vpravo od textu, uvnitř bubliny):
+     * volba = modré tlačítko s možností odpovědi (i tmavší / s přechodem), moje = světle modrá bublina hráče,
+     * jednotne = pozadí je světlé a klidné (bublina); tmavé nebo pestré pozadí = text v obrázku (plakát ve zprávě) → nečíst.
+     */
+    /** modrost = o kolik je pozadí modřejší než červené (bubliny hráče jsou světle modré, cizí bílé/šedé). */
+    private data class Pozadi(val volba: Boolean, val moje: Boolean, val jednotne: Boolean, val modrost: Int = 0)
+
+    /**
+     * Horní okraj bubliny nad řádkem: od barvy bubliny vlevo od textu jde nahoru, dokud se barva výrazně nezmění.
+     * −1 = okraj do 1,2 výšky řádku nenalezen (další řádek téže bubliny, nebo nejde poznat).
+     */
+    private fun okrajBublinyNad(bmp: Bitmap, r: android.graphics.Rect): Int {
+        val x = r.left - 5
+        if (x < 0 || x >= bmp.width) return -1
+        val ref = bmp.getPixel(x, r.centerY().coerceIn(0, bmp.height - 1))
+        val konec = (r.top - (r.height() * 1.2f).toInt()).coerceAtLeast(0)
+        var y = r.top - 2
+        while (y >= konec) {
+            val c = bmp.getPixel(x, y)
+            val rozdil = kotlin.math.abs(((c shr 16) and 255) - ((ref shr 16) and 255)) +
+                kotlin.math.abs(((c shr 8) and 255) - ((ref shr 8) and 255)) + kotlin.math.abs((c and 255) - (ref and 255))
+            if (rozdil > 45) return y
+            y--
+        }
+        return -1
+    }
+
+    private fun barvaBubliny(bmp: Bitmap, r: android.graphics.Rect): Pozadi {
+        val y = r.centerY().coerceIn(0, bmp.height - 1)
+        val vz = ArrayList<IntArray>(4)
+        for (x in intArrayOf(r.left - 7, r.left - 3, r.right + 3, r.right + 7)) {
+            if (x < 0 || x >= bmp.width) continue
+            val c = bmp.getPixel(x, y)
+            vz += intArrayOf((c shr 16) and 255, (c shr 8) and 255, c and 255)
+        }
+        val bocni = vz.size
+        // i těsně nad a pod textem (uvnitř tlačítka odpovědi – po stranách může být už bílé pozadí);
+        // tyhle vzorky jen pro modrou – nad/pod řádkem bývají písmena sousedního řádku (dřív se kvůli nim
+        // řádky dlouhých bublin zahazovaly jako „obrázek“)
+        for ((x, yy) in listOf(r.centerX() to r.top - 3, r.centerX() to r.bottom + 3, (r.left + r.width() / 4) to r.top - 3)) {
+            if (x < 0 || x >= bmp.width || yy < 0 || yy >= bmp.height) continue
+            val c = bmp.getPixel(x, yy)
+            vz += intArrayOf((c shr 16) and 255, (c shr 8) and 255, c and 255)
+        }
+        if (vz.isEmpty()) return Pozadi(false, false, true, 0)
+        // sytě modré tlačítko odpovědi (i ztlumené v noci); světle modré bubliny (b − r ~ 40–80) volba nejsou
+        fun modra(v: IntArray) = v[2] > 110 && v[0] < 90 && v[2] - v[0] > 95 && v[2] - v[1] > 30
+        val volba = vz.count { modra(it) } * 2 > vz.size ||
+            (bocni >= 2 && vz.take(bocni).count { modra(it) } * 2 >= bocni)
+        val sv = if (bocni > 0) vz.take(bocni) else vz
+        val rr = sv.sumOf { it[0] } / sv.size; val gg = sv.sumOf { it[1] } / sv.size; val bb = sv.sumOf { it[2] } / sv.size
+        val moje = !volba && bb > 190 && bb - rr in 12..75 && rr > 120
+        var rozptyl = 0
+        for (k in 0..2) rozptyl = maxOf(rozptyl, sv.maxOf { it[k] } - sv.minOf { it[k] })
+        // bubliny v herním telefonu jsou světlé (v noci ztlumené, jas ~80+); tmavé nebo pestré pozadí = obrázek
+        return Pozadi(volba, moje, volba || (rozptyl < 70 && (rr + gg + bb) / 3 > 75), bb - rr)
+    }
+
+    @Volatile private var telefonNahledKdy = 0L
+
+    /**
+     * Ladění telefonu ve hře: zmenšený snímek do Android/data/cz.titulky.tv/files/ladeni (posledních 12),
+     * stáhne se přes adb pull. Jen když telefon byl před chvílí vidět a čtení selhalo.
+     */
+    private fun ulozNahledTelefonu(proc: String, px: IntArray, w: Int, h: Int) {
+        runCatching {
+            val dir = File(getExternalFilesDir(null), "ladeni").apply { mkdirs() }
+            val m = (960f / maxOf(w, h)).coerceAtMost(1f)
+            val bmp = Bitmap.createScaledBitmap(Bitmap.createBitmap(px, w, h, Bitmap.Config.ARGB_8888),
+                (w * m).toInt().coerceAtLeast(1), (h * m).toInt().coerceAtLeast(1), true)
+            val cas = java.text.SimpleDateFormat("HHmmss", java.util.Locale.US).format(java.util.Date())
+            File(dir, "telefon-$cas-$proc.jpg").outputStream().use { bmp.compress(Bitmap.CompressFormat.JPEG, 80, it) }
+            dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(12)?.forEach { it.delete() }
+            zapis("  [telefon: uložen náhled ladeni/telefon-$cas-$proc.jpg]")
+        }
+    }
+
+    /** Hlavní vlákno: telefon v obraze není (nebo to není telefon) → po dvou chybách panel schovat. */
+    private fun telefonNeni(relace: Long) {
+        if (relace != relaceCteni.get()) return
+        if (++telefonChybi < 2 || !telefonUkazan) return  // 2 chyby po 0,3 s – jednou se telefon „ztratit“ může
+        telefonUkazan = false
+        telefonObsah = null
+        telefonOtiskObrazu = 0L
+        Propojeni.Vysilac.nastavTelefon("")
+        zapis("[telefon ve hře: zavřený]")
+    }
+
+    /** Hlavní vlákno: přeložit nové bubliny a poslat panel na televizi. */
+    private fun zpracujTelefon(obsah: TelefonHry.Obsah, poloha: FloatArray, relace: Long) {
+        if (!bezi || relace != relaceCteni.get() || !TelefonHry.zapnuto) return
+        if (obsah.prazdny) {
+            telefonNeni(relace); return
+        }
+        telefonChybi = 0
+        telefonVidenKdy = System.currentTimeMillis()
+        if (telefonUkazan && !ceskyMimoTelefon) ui.post(schovatCesky)
+        val otisk = obsah.otisk()
+        val stabilni = otisk == telefonMinulyOtisk
+        telefonMinulyOtisk = otisk
+        // první zobrazení až po dvou stejných čteních (v noci první čtení bývá rozmazané: „Bauhletnteda utoapelet“);
+        // v noci se ale čtení liší pořád o písmeno → po 3. čtení ukázat i tak (dřív se čekalo i 20 s)
+        if (!stabilni) {
+            telefonNestabilnich++
+            if (telefonNestabilnich < 3) return
+        }
+        telefonNestabilnich = 0
+        val novy = telefonObsah?.otisk() != obsah.otisk()
+        telefonObsah = obsah
+        telefonPoloha = poloha
+        if (novy) zapis("[telefon ve hře: ${obsah.nazev.take(40)} · ${obsah.polozky.size} položek]")
+        if (prekladyTelefonu.size > 400) prekladyTelefonu.clear()
+        prekladac.nastavJazyk(nast.jazykNeboCs)
+        // knihovna hned; zbytek JEDNÍM dotazem (věty pod sebou) – překladač jinak vyřizuje dotazy jeden po druhém
+        val chybi = ArrayList<String>()
+        for (t in obsah.kPrekladu) {
+            if (t in prekladyTelefonu) continue
+            val odeslano = prekladaSeTelefon[t]
+            if (odeslano != null && System.currentTimeMillis() - odeslano < 6000) continue
+            val zKnihovny = zKnihovny(t)
+            if (zKnihovny != null) prekladyTelefonu[t] = zKnihovny else chybi += t
+        }
+        if (chybi.isNotEmpty()) {
+            val ted = System.currentTimeMillis()
+            chybi.forEach { prekladaSeTelefon[it] = ted }
+            zapis("  [telefon: překládám ${chybi.size} vět, z knihovny ${obsah.kPrekladu.size - chybi.size}]")
+            fun jednotlive() = chybi.forEach { t ->
+                prekladac.preloz(t, { cesky -> ui.post {
+                    prekladaSeTelefon.remove(t); prekladyTelefonu[t] = dopracujTelefon(t, cesky); posliTelefon(relace)
+                } }, { ui.post { prekladaSeTelefon.remove(t); zapis("  [telefon: překlad selhal]") } })
+            }
+            if (chybi.size == 1) jednotlive()
+            else prekladac.preloz(chybi.joinToString("\n"), { cesky -> ui.post {
+                val radky = cesky.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+                if (radky.size == chybi.size) {
+                    chybi.forEachIndexed { i, t -> prekladaSeTelefon.remove(t); prekladyTelefonu[t] = dopracujTelefon(t, radky[i]) }
+                    posliTelefon(relace)
+                } else jednotlive()   // překladač spojil řádky → po jedné
+            } }, { ui.post { jednotlive() } })
+        }
+        posliTelefon(relace)
+    }
+
+    /** Stejné opravy jako u titulků: jména, slang z knihovny GTA, tykání, velká písmena. */
+    private fun dopracujTelefon(anglicky: String, cesky: String): String {
+        var t = opravJmena(anglicky, cesky)
+        if (anglicky.firstOrNull { it.isLetter() }?.isUpperCase() == true) t = t.replaceFirstChar { it.uppercaseChar() }
+        t = ChraneniJmen.dosad(t)
+        if (prekladac.cil == "cs") t = GtaCestina.poPrekladu(t)
+        t = RodATykani.uprav(t, null, anglicky)
+        return VELKE_PO_VETE.replace(t) { it.value.uppercase() }
+    }
+
+    /**
+     * Panel na televizi hned, jak je přeložená aspoň jedna zpráva; nepřeložené (anglické) zprávy se zatím
+     * vynechají a doplní se, až dorazí překlad – dřív se čekalo na všechno a panel naskakoval pozdě nebo vůbec.
+     */
+    private fun posliTelefon(relace: Long) {
+        val o = telefonObsah ?: return
+        if (!bezi || relace != relaceCteni.get()) return
+        fun kPrekladu(p: TelefonHry.Polozka) = p.text.isNotBlank() && (p.typ == TelefonHry.Typ.CIZI || p.typ == TelefonHry.Typ.MOJE ||
+            p.typ == TelefonHry.Typ.KONTAKT || p.typ == TelefonHry.Typ.VOLBA)
+        val hotove = o.polozky.filter { !kPrekladu(it) || it.text in prekladyTelefonu }
+        if (hotove.none { kPrekladu(it) }) return
+        telefonUkazan = true
+        Propojeni.Vysilac.nastavTelefon(TelefonHry.doJson(TelefonHry.Obsah(o.nazev, o.podnazev, hotove), prekladyTelefonu, telefonPoloha))
     }
 
     private fun ctiVolby(sirka: Int, vyska: Int, precti: (Int, Int, Int, Int) -> IntArray) {
@@ -2167,6 +2611,7 @@ class RemotePlayService : Service() {
     private fun snimekXbox(f: org.webrtc.VideoFrame) {
         // žlutý rámeček (volby, menu) – vlastní čtečka, titulky nijak nebrzdí
         if (Volby.zapnuto) runCatching { ctiVolbyXbox(f) }.onFailure { e -> ui.post { zapis("[CHYBA volby Xbox: ${e.message}]") } }
+        if (telefon && TelefonHry.zapnuto) runCatching { ctiTelefonHryI420(f) }.onFailure { e -> ui.post { zapis("[CHYBA telefon ve hře: ${e.message}]") } }
         try {
             val volna = volnaCteckaProSnimek() ?: return
             obsazeno[volna].set(true)
@@ -2478,6 +2923,8 @@ class RemotePlayService : Service() {
     }
 
     companion object {
+        /** „Lucia: …“ → mluvčí „Lucia“. */
+        private val MLUVCI_RADKU = Regex("^([A-Z][A-Za-z0-9 .'-]{1,24}):\\s*")
         private val hlidaniPs5 = HlidaniPs5()
         @Volatile var pribehStav = "Příběh: čekám na Remote Play…"
         @Volatile var pribehPrekladStav = ""
@@ -2567,14 +3014,8 @@ class RemotePlayService : Service() {
         const val INTERVAL_MS_TELEFON = 100L
 
         /** Jména postav, která překladač překládá jako běžná slova. */
-        val CHYBNA_JMENA = listOf(
-            "Dutch" to "holandsk|holandštin|holandčin|holanďan|nizozemsk|nizozemštin|nizozemčin",
-            "Jack" to "zvedák|zdvihák",
-            "Bill" to "účet|účtu|účtem|účtom|bankovk",
-            "Strauss" to "pštros",
-            "Swanson" to "labuť|labut",
-            "Boobie" to "prsa|prsia|kozy|kozičk"
-        )
+        @Volatile var CHYBNA_JMENA: List<Pair<String, String>> = emptyList()
+        init { DataPravidel.priObnove { CHYBNA_JMENA = DataPravidel.dvojice("chybna_jmena") } }
         /** Zmenšení obrazu před čtením (méně bodů = rychlejší čtení, písmo je pořád dost velké). */
         const val MERITKO_CTENI = 1.4f
         /** Ukázat hned rychlý překlad z televize a pak ho nahradit lepším z Googlu. */

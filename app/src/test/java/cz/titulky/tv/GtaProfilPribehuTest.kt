@@ -4,6 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class GtaProfilPribehuTest {
+    @org.junit.Before fun slovnik() = TestSlovnik.nactiNeboPreskoc()
+
     private fun preloz(text: String, mluvci: String? = null, kontext: String = "") =
         GtaProfilPribehu.preloz(text, mluvci, kontext)
 

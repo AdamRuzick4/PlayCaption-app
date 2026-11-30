@@ -321,56 +321,23 @@ class Prekladac(context: android.content.Context? = null, cilovy: String = "cs")
 
     companion object {
         /** Hovorová angličtina ze her → spisovná, ať překladač rozumí. */
-        private val SLANG = listOf(
-            "gonna" to "going to",
-            "wanna" to "want to",
-            "gotta" to "got to",
-            "ain't" to "is not",
-            "'em" to "them",
-            "y'all" to "you all",
-            "kinda" to "kind of",
-            "sorta" to "sort of",
-            "outta" to "out of",
-            "lemme" to "let me",
-            "gimme" to "give me",
-            "dunno" to "don't know",
-            "c'mon" to "come on",
-            "y'know" to "you know",
-            "'cause" to "because",
-            "cuz" to "because",
-            "'til" to "until",
-            "'round" to "around",
-            "ol'" to "old",
-            "fixing to" to "going to",
-            "fixin' to" to "going to",
-            "fora" to "for a"
-        ).map { (z, na) ->
-            Regex("(?i)(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}])") to na
-        }
+        @Volatile private var SLANG: List<Pair<Regex, String>> = emptyList()
 
         /**
          * Časté chyby čtení z obrazu (ozdobné písmo ve hrách) → správné slovo.
          * Velikost písmen se bere přesně (např. "Im" opravit, ale ne "im" uvnitř jiného textu).
          */
-        private val OCR = listOf(
-            // ztracený apostrof
-            "Im" to "I'm", "Ive" to "I've", "Ill" to "I'll", "Itl" to "It'll", "Itll" to "It'll",
-            "dont" to "don't", "Dont" to "Don't", "cant" to "can't", "Cant" to "Can't",
-            "didnt" to "didn't", "Didnt" to "Didn't", "doesnt" to "doesn't", "Doesnt" to "Doesn't",
-            "isnt" to "isn't", "Isnt" to "Isn't", "wasnt" to "wasn't", "Wasnt" to "Wasn't",
-            "werent" to "weren't", "arent" to "aren't", "havent" to "haven't", "hasnt" to "hasn't",
-            "couldnt" to "couldn't", "wouldnt" to "wouldn't", "shouldnt" to "shouldn't",
-            "thats" to "that's", "Thats" to "That's", "whats" to "what's", "Whats" to "What's",
-            "theres" to "there's", "Theres" to "There's", "youre" to "you're", "Youre" to "You're",
-            "theyre" to "they're", "Theyre" to "They're", "youve" to "you've", "Youve" to "You've",
-            "Lets" to "Let's",
-            // písmeno navíc / záměna m ↔ rn ↔ nm
-            "somneone" to "someone", "Somneone" to "Someone", "sorneone" to "someone", "Sorneone" to "Someone",
-            "somnething" to "something", "sornething" to "something", "Sornething" to "Something",
-            "tirne" to "time", "corne" to "come", "Corne" to "Come", "rnore" to "more", "rnoney" to "money",
-            "frorn" to "from", "Frorn" to "From", "sorne" to "some", "Sorne" to "Some",
-            "nmy" to "my", "rny" to "my", "Rny" to "My"
-        ).map { (z, na) -> Regex("(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}'])") to na }
+        @Volatile private var OCR: List<Pair<Regex, String>> = emptyList()
+
+        init {
+            // seznamy jsou v šifrovaném slovníku (DataPravidel, oddíl prekladac)
+            DataPravidel.priObnove {
+                SLANG = DataPravidel.dvojice("prekladac.slang").map { (z, na) ->
+                    Regex("(?i)(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}])") to na
+                }
+                OCR = DataPravidel.dvojice("prekladac.ocr").map { (z, na) -> Regex("(?<![\\p{L}'])" + Regex.escape(z) + "(?![\\p{L}'])") to na }
+            }
+        }
 
         fun upravSlang(text: String): String {
             // GTA Fans Čeština: typické chyby čtení (’ → ', „wiII“ → „will“)

@@ -181,18 +181,29 @@ class MainActivity : Activity() {
         return true
     }
 
-    /** Malá značka "BETA 0.9" do pravého horního rohu. */
-    private fun betaZnacka() = TextView(this).apply {
-        text = if (verze.startsWith("NG")) "NEXT GEN ${verze.removePrefix("NG").trim()}" else "BETA $verze"
-        textSize = 15f * SKALA
-        typeface = Typeface.DEFAULT_BOLD
-        letterSpacing = 0.15f
-        setTextColor(CERVENA)
-        background = GradientDrawable().apply {
-            setColor(Color.TRANSPARENT); cornerRadius = 999f
-            setStroke((2 * resources.displayMetrics.density).toInt(), CERVENA)
+    /** Značka vydání do pravého horního rohu: modrý rámeček „TESSERACT“ a pulzující teserakt vedle. */
+    private fun betaZnacka(): View {
+        val modra = TesseraktIkona.MODRA
+        val radek = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            clipChildren = false; clipToPadding = false
         }
-        setPadding(dp(16), dp(4), dp(16), dp(4))
+        radek.addView(TextView(this).apply {
+            text = (if (Sestava.oficialni) "" else "NEOFICIÁLNÍ · ") + "TESSERACT"
+            textSize = 15f * SKALA
+            typeface = Typeface.DEFAULT_BOLD
+            letterSpacing = 0.18f
+            setTextColor(modra)
+            background = GradientDrawable().apply {
+                setColor(Color.TRANSPARENT); cornerRadius = 999f
+                setStroke((2 * resources.displayMetrics.density).toInt(), modra)
+            }
+            setPadding(dp(16), dp(4), dp(16), dp(4))
+        })
+        val vel = dp(36)
+        radek.addView(TesseraktIkona(this), LinearLayout.LayoutParams(vel, vel).apply { leftMargin = dp(8) })
+        return radek
     }
 
     private fun ukazBetu() {

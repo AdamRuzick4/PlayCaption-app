@@ -139,3 +139,35 @@ html, body {
     background: rgba(0, 0, 0, 0.8);
     border-radius: 8px;
 }
+
+/* Telefon ve hře – panel vedle herního telefonu (velikosti podle šířky obrazu, náhled 2048 px) */
+#phone {
+  position: fixed;
+  box-sizing: border-box;
+  width: 20.5vw;
+  padding: 0.98vw 1.27vw 1.27vw;
+  border-radius: 1.46vw;
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  background: rgba(12, 12, 16, 0.42);
+  color: #fff;
+  font-size: 1.17vw;
+  line-height: 1.32;
+  overflow: hidden;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+#phone[hidden] { display: none; }
+.phone-title { text-align: center; font-weight: bold; font-size: 1.12vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone-sub { text-align: center; font-size: 0.83vw; color: rgba(255, 255, 255, 0.6); margin-top: 0.1vw; }
+.phone-line { height: 1px; background: rgba(255, 255, 255, 0.14); margin-top: 0.68vw; }
+.phone-bubble { display: table; max-width: 16.6vw; margin-top: 0.78vw; padding: 0.63vw 0.88vw; border-radius: 1.07vw 1.07vw 1.07vw 0.29vw; background: rgba(36, 90, 54, 0.76); }
+.phone-bubble.next { margin-top: 0.39vw; }
+.phone-bubble.mine { margin-left: auto; border-radius: 1.07vw 1.07vw 0.29vw 1.07vw; background: rgba(42, 107, 64, 0.76); }
+.phone-place { margin-top: 0.49vw; padding-top: 0.49vw; border-top: 1px solid rgba(255, 255, 255, 0.16); font-weight: bold; font-size: 1.07vw; }
+.phone-pin { color: #3cff6e; }
+.phone-divider { text-align: center; font-size: 0.83vw; color: rgba(255, 255, 255, 0.6); margin-top: 0.78vw; }
+.phone-typing { font-style: italic; color: rgba(255, 255, 255, 0.7); margin-top: 0.68vw; font-size: 0.98vw; }
+.phone-section { text-transform: uppercase; font-weight: bold; font-size: 0.78vw; color: rgba(255, 255, 255, 0.6); margin-top: 0.88vw; }
+.phone-contact { margin-top: 0.49vw; }
+.phone-name { font-weight: bold; font-size: 1.07vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.phone-preview { font-size: 0.93vw; color: rgba(255, 255, 255, 0.72); }
+.phone-choice { display: table; margin: 0.39vw 0 0 auto; max-width: 17.6vw; padding: 0.49vw 0.78vw; border-radius: 0.98vw; border: 2px solid #2e9bff; background: rgba(46, 155, 255, 0.40); font-weight: bold; font-size: 1.12vw; }

@@ -20,6 +20,10 @@ function finiteNumber(value) {
     return typeof value === "number" && isFinite(value);
 }
 
+function phoneText(value, limit) {
+    return typeof value === "string" ? value.slice(0, limit) : "";
+}
+
 function area(fields) {
     var values = fields.map(function (value) { return value.trim() === "" ? NaN : Number(value); });
     if (values.length !== 4 || !values.every(finiteNumber)) return null;
@@ -57,6 +61,24 @@ exports.parse = function (buffer) {
         if (fields.length < 6 || !/^[01]$/.test(fields[1])) return null;
         var ocrArea = area(fields.slice(2, 6));
         return ocrArea ? { kind: "ocr", visible: fields[1] === "1", area: ocrArea } : null;
+    }
+    // Telefon ve hře: PCF1, číslo, JSON panelu ("" = schovat).
+    if (fields[0] === "PCF1") {
+        if (fields.length < 3 || !/^\d{1,19}$/.test(fields[1]) || fields[2].length > 7000) return null;
+        var json = unescape(fields[2]), phone = null;
+        if (json) {
+            try { phone = JSON.parse(json); } catch (e) { return null; }
+            if (!phone || typeof phone !== "object" || !Array.isArray(phone.m)) return null;
+            var where = Array.isArray(phone.f) && phone.f.every(finiteNumber) ? area(phone.f.map(String)) : null;
+            phone = {
+                title: phoneText(phone.n, 120), subtitle: phoneText(phone.p, 60),
+                area: where || [0.55, 0.2, 0.8, 0.9],
+                items: phone.m.slice(0, 16).filter(function (m) { return m && typeof m.t === "string" && /^[ojdwskv]$/.test(m.t); }).map(function (m) {
+                    return { type: m.t, text: phoneText(m.x, 600), place: phoneText(m.l, 80), name: phoneText(m.a, 80) };
+                })
+            };
+        }
+        return { kind: "phone", id: fields[1], phone: phone };
     }
     if (fields[0] === "PCV1") {
         if (fields.length < 9 || !/^\d{1,19}$/.test(fields[1]) || !/^[012]$/.test(fields[2]) ||

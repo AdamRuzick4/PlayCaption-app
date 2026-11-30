@@ -20,9 +20,10 @@ class Element {
     constructor() { this.style = {}; this.hidden = true; this.children = []; this.value = ''; this.scrollHeight = 200; }
     set textContent(text) { this.value = String(text); this.children = []; }
     get textContent() { return this.value + this.children.map(c => c.textContent).join(''); }
+    get childNodes() { return this.children; }
     appendChild(child) { this.children.push(child); }
 }
-const elements = Object.fromEntries(['status', 'subtitle', 'hint', 'choices', 'choice-frame', 'ocr-frame'].map(id => [id, new Element()]));
+const elements = Object.fromEntries(['status', 'subtitle', 'hint', 'phone', 'choices', 'choice-frame', 'ocr-frame'].map(id => [id, new Element()]));
 const document = {
     documentElement: { clientHeight: 1080 }, getElementById: id => elements[id],
     createElement: () => new Element(), createTextNode: text => ({ textContent: text }), addEventListener() {}
@@ -30,6 +31,18 @@ const document = {
 const window = { addEventListener() {}, close() {} };
 vm.runInNewContext(fs.readFileSync(__dirname + '/app/receiver-ui.js', 'utf8'), { window });
 const ui = new window.PlayCaptionReceiverUI(document);
+const chat = packet('PCF1\t3\t'+JSON.stringify({n:'Skupina',f:[.6,.2,.85,.9],
+    m:[{t:'o',x:'Už jedu.',l:'Pláž'},{t:'j',x:'Počkám.'}]}));
+ui.handle(chat, 1000);
+assert.equal(elements.phone.hidden, false);
+assert.match(elements.phone.textContent, /Už jedu.*Pláž.*Počkám/);
+assert.equal(elements.phone.children.at(-1).className, 'phone-bubble mine');
+ui.tick(6100);
+assert.equal(elements.phone.hidden, true);
+ui.handle(chat, 6200);
+assert.equal(elements.phone.hidden, false, 'Stejný panel se po výpadku opět zobrazí.');
+ui.handle(packet('PCF1\t4\t'), 6300);
+assert.equal(elements.phone.hidden, true);
 const choice = (id, frame, selected = 1, text = 'První volba\\nDruhá volba') =>
     packet(`PCV1\t${id}\t${frame}\t0.55\t0.45\t0.95\t0.8\t${selected}\t${text}`);
 ui.handle(choice(1, 2), 1000);

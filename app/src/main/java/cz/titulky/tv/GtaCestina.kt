@@ -5,14 +5,14 @@ import android.content.Context
 /**
  * GTA Fans Čeština – překladový modul PlayCaption (⚙ Nastavení → Překlad → GTA Fans Čeština).
  *
- * Data jsou v assets/gtafans/cestina_gta.json (vlastní slovník, žádné texty ze hry), takže se dají
- * rozšiřovat bez změny kódu. Pořadí při překladu jedné repliky:
+ * Data jsou v assets/gtafans/cestina_gta.bin – vlastní slovník (žádné texty ze hry), v APK i v gitu
+ * zašifrovaný ([SifraSlovniku]); klíč dodá sestava z local.properties. Bez klíče se slang nepoužije. Pořadí při překladu jedné repliky:
  *
- *  1. [opravOcr]       – typické chyby čtení („wiII“ → „will“, ’ → ')
- *  2. [prima]          – krátká replika rovnou česky, bez překladače („Hell yeah!“ → „Kurva jo!“)
- *  3. [predPrekladem]  – tón („cold as fuck“) a slang do obyčejné angličtiny („packing heat“ → „carrying a gun“)
+ *  1. [opravOcr]       – typické chyby čtení
+ *  2. [prima]          – krátká replika rovnou česky, bez překladače
+ *  3. [predPrekladem]  – tón a slang do obyčejné angličtiny
  *  4. překladač (Google…)
- *  5. [poPrekladu]     – opravy doslovných chyb překladače („domácí kluk“ → „kámoš“)
+ *  5. [poPrekladu]     – opravy doslovných chyb překladače
  *
  * Pravidla se kompilují jednou; u každého je i rychlý předfiltr (hledané slovo), takže regex
  * se spouští jen u vět, kde slovo opravdu je.
@@ -20,6 +20,9 @@ import android.content.Context
 internal object GtaCestina {
     const val KLIC = "gtaFansCestina"
     const val SOUBOR = "gtafans/cestina_gta.json"
+    const val SOUBOR_SIFROVANY = "gtafans/cestina_gta.bin"
+    /** Pro Diagnostiku: jestli se slovník načetl. */
+    @Volatile var stavSlovniku = ""
 
     @Volatile var zapnuto = true
     @Volatile private var data: Data? = null
@@ -36,7 +39,13 @@ internal object GtaCestina {
     /** Načte knihovnu z aplikace (jednou; chyba = modul se tiše vypne, překlad jede jako dřív). */
     fun nacti(c: Context) {
         if (data != null) return
-        runCatching { c.assets.open(SOUBOR).bufferedReader(Charsets.UTF_8).use { nactiText(it.readText()) } }
+        val klic = SifraSlovniku.klicSestavy(BuildConfig.SLOVNIK_KLIC)
+        if (klic == null) { stavSlovniku = "slovník slangu: tato sestava ho nemá (neoficiální sestava bez klíče)"; return }
+        val text = runCatching { c.assets.open(SOUBOR_SIFROVANY).use { it.readBytes() } }.getOrNull()
+            ?.let { SifraSlovniku.desifruj(it, klic) }
+        if (text == null) { stavSlovniku = "slovník slangu: nejde rozšifrovat"; return }
+        runCatching { nactiText(text) }
+        stavSlovniku = if (data != null) "slovník slangu: načten" else "slovník slangu: chyba"
     }
 
     private const val PRED = "(?<![\\p{L}\\p{N}'])(?<!\\p{L}-)"
@@ -47,6 +56,8 @@ internal object GtaCestina {
     fun nactiText(json: String) {
         @Suppress("UNCHECKED_CAST")
         val koren = MiniJson.parse(json) as Map<String, Any?>
+        // pravidla ostatních modulů (slang z kódu, tykání, jména, postavy…) – oddíl „kod“
+        DataPravidel.nastav(koren["kod"] as? Map<*, *>)
         fun seznam(k: String) = (koren[k] as? List<*>).orEmpty().filterIsInstance<Map<String, Any?>>()
         fun Map<String, Any?>.s(k: String) = this[k] as? String
         fun Map<String, Any?>.b(k: String) = this[k] as? Boolean ?: false

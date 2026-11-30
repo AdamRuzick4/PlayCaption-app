@@ -1,6 +1,8 @@
 # PlayCaption
 
-© 2026 Adam Růžička. Licence GNU AGPLv3 (viz níže).
+© 2026 Adam Růžička. Kód pod licencí GNU AGPLv3 (viz níže).
+
+> **Název PlayCaption, logo, ikony a bannery nejsou pod licencí AGPLv3 – jsou vyhrazené autorovi.** Upravené verze musí mít vlastní název a logo a nesmí působit jako oficiální PlayCaption. Upravené a vlastní sestavy musí v aplikaci viditelně uvádět, že jsou neoficiální a vycházejí z PlayCaption. Podrobně v [ZNACKA.md](ZNACKA.md).
 
 **České (a slovenské) titulky ke hrám na PS5 a Xboxu přímo na televizi.**
 
@@ -34,6 +36,16 @@ limity nemáme pod kontrolou. Lokální záloha potřebuje stažený jazykový m
 Údaj Hz/FPS nebo rozlišení v informacích televize popisuje vstupní HDMI signál,
 nikoli automaticky interní rozlišení a počet unikátních snímků vykreslených hrou.
 Samotná fotografie tohoto údaje neprokazuje vliv Remote Play na výkon hry.
+
+## Technologie Rose Read Tesseract (RRT)
+
+Jádro PlayCaption je vlastní engine **Rose Read Tesseract (RRT)**, který vyvíjejí vývojáři PlayCaption. RRT je značka pro celý řetězec od obrazu k českému titulku na televizi a spojuje tři kroky:
+
+- **Read** – rozpoznání anglického textu titulků z obrazu a jeho očištění,
+- **Rose** – překlad a jazyková pravidla PlayCaption (rod a tykání postav, slang, vulgarita, kontext dialogů, opravy čtečky),
+- **Tesseract** – skládání výsledku a zobrazení českého titulku na televizi i na panelu telefonu ve hře.
+
+RRT je dílem vývojářů PlayCaption (© 2026 Adam Růžička a přispěvatelé). Pravidla a slovníky RRT jsou v aplikaci v zašifrované podobě. Open-source knihovny, které RRT uvnitř využívá, jsou uvedené níže v [Poděkování](#poděkování-a-použitý-software).
 
 ## Stažení
 
@@ -82,11 +94,11 @@ tím nový přepínač Story nezískává.
 
 PlayCaption je šířen pod licencí **GNU AGPLv3** (viz soubor [LICENSE](LICENSE)), stejně jako Chiaki. Kdo kód použije a šíří, musí zveřejnit i svůj zdrojový kód pod stejnou licencí.
 
-PlayCaption je neoficiální projekt a nemá nic společného se společnostmi Sony Interactive Entertainment ani Microsoft. PlayStation, PS5 a Xbox jsou ochranné známky jejich vlastníků.
+PlayCaption je neoficiální projekt a nemá nic společného se společnostmi Sony Interactive Entertainment, Microsoft, LG Electronics, Samsung ani Rockstar Games. PlayStation, PS5, Xbox, webOS, Tizen a Grand Theft Auto jsou ochranné známky jejich vlastníků.
 
 ### Název a logo
 
-Licence AGPLv3 se vztahuje na zdrojový kód, ne na název a logo. Název **PlayCaption** a logo jsou vyhrazeny autorovi (Adam Růžička). Upravené verze musí mít jiný název a nesmí působit jako oficiální PlayCaption (viz čl. 7 písm. e licence AGPLv3).
+Licence AGPLv3 se vztahuje na zdrojový kód, ne na název a logo. Název **PlayCaption** a logo jsou vyhrazeny autorovi (Adam Růžička). Upravené verze musí mít jiný název a nesmí působit jako oficiální PlayCaption (viz čl. 7 písm. e licence AGPLv3). Co přesně je chráněné a co je dovolené, je v [ZNACKA.md](ZNACKA.md).
 
 ## LG v Android aplikaci
 

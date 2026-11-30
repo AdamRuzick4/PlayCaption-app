@@ -30,6 +30,8 @@ object Propojeni {
     private const val VOLBY = "PCV1"
     /** Modrý rámeček ruční oblasti titulků: PCO1, ukázat 0/1, oblast (4 čísla). */
     private const val OBLAST = "PCO1"
+    /** Telefon ve hře: PCF1, číslo, JSON panelu (TelefonHry.doJson; "" = telefon zavřený). Starší přijímače ji přeskočí. */
+    private const val TELEFON = "PCF1"
     /**
      * Převzetí spárování s PS5 od televize (telefon nemusí znovu přihlašovat účet ani zadávat PIN z PS5):
      * PCS1 ZADOST → televize ukáže 4místný kód → PCS1 KOD <kód> → televize pošle údaje (DATA).
@@ -84,7 +86,9 @@ object Propojeni {
         /** ACK až po zpracování překryvem, ne pouhým přijetím datagramu. */
         private val priPribehu: ((PribehProtokol.Titulek, (String) -> Unit) -> Unit)? = null,
         /** Změnil se vzhled titulků (pozadí / přizpůsobení) – uložený ve [VzhledTitulku]. */
-        private val priVzhledu: (() -> Unit)? = null
+        private val priVzhledu: (() -> Unit)? = null,
+        /** Telefon ve hře: JSON panelu ("" = schovat). */
+        private val priTelefonu: ((String) -> Unit)? = null
     ) {
         @Volatile private var bezi = true
         private val c = context.applicationContext
@@ -99,6 +103,10 @@ object Propojeni {
             private set
         private var posledniCislo = -1L
         private var posledniCisloVoleb = -1L
+        @Volatile private var posledniCisloTelefonu = -1L
+
+        /** Panel telefonu se na TV schoval (ticho na Wi-Fi…) → další opakovaná zpráva ho zase ukáže. */
+        fun zapomenTelefon() { posledniCisloTelefonu = -1L }
         // převzetí spárování telefonem
         private var kodSparovani: String? = null
         private var kodPlatiDo = 0L
@@ -217,6 +225,14 @@ object Propojeni {
                                 val o = floatArrayOf(casti[2].toFloat(), casti[3].toFloat(), casti[4].toFloat(), casti[5].toFloat())
                                 priOblasti?.invoke(o, casti[1].trim() == "1")
                             }
+                            continue
+                        }
+                        if (casti.size >= 3 && casti[0] == TELEFON) {
+                            posledniZprava = System.currentTimeMillis()
+                            val c = casti[1].toLongOrNull() ?: continue
+                            if (c == posledniCisloTelefonu) continue
+                            posledniCisloTelefonu = c
+                            priTelefonu?.invoke(odEscapuj(casti[2]))
                             continue
                         }
                         if (casti.size >= 9 && casti[0] == VOLBY) {
@@ -445,6 +461,8 @@ object Propojeni {
         @Volatile private var rozvrh: FloatArray? = null
         // volby odpovědí
         @Volatile private var cisloVoleb = 0L
+        @Volatile private var cisloTelefonu = 0L
+        @Volatile private var telefonJson = ""
         @Volatile private var volbyText = ""
         @Volatile private var vybrana = -1
         @Volatile private var oblastVoleb = floatArrayOf(0.55f, 0.45f, 0.95f, 0.8f)
@@ -497,6 +515,20 @@ object Propojeni {
                 cisloVoleb++
             }
             posliData { zpravaVoleb() }
+        }
+
+        /** Telefon ve hře: přeložený panel (JSON), "" = telefon zavřený → televize panel schová. */
+        fun nastavTelefon(json: String) {
+            synchronized(zamek) {
+                if (json == telefonJson) return
+                telefonJson = json
+                cisloTelefonu++
+            }
+            posliData { zpravaTelefonu() }
+        }
+
+        private fun zpravaTelefonu(): ByteArray = synchronized(zamek) {
+            "$TELEFON\t$cisloTelefonu\t${escapuj(telefonJson)}".toByteArray(Charsets.UTF_8)
         }
 
         /** Uživatel posouvá / mění rámeček voleb → televize ho 15 s ukazuje (žlutý šrafovaný). */
@@ -552,6 +584,7 @@ object Propojeni {
                 cilJmeno = jmeno
                 text = ""; napoveda = ""; doba = 0L; barvy = null; ukazkaText = ""; upravaDo = 0L
                 volbyText = ""; vybrana = -1; volbyUpravaDo = 0L
+                telefonJson = ""; cisloTelefonu++
                 cislo++; cisloVoleb++
                 if (puvodni != null) vycistiCil(puvodni, cislo, cisloVoleb)
                 if (ip != null) spustOpakovani(generace)
@@ -648,6 +681,10 @@ object Propojeni {
                                     if (cisloVoleb > 0) {
                                         val v = zpravaVoleb()
                                         s.send(DatagramPacket(v, v.size, kam, PORT_TITULKY))
+                                    }
+                                    if (cisloTelefonu > 0) {
+                                        val t = zpravaTelefonu()
+                                        s.send(DatagramPacket(t, t.size, kam, PORT_TITULKY))
                                     }
                                     if (!pribehRidi || cisloVoleb > 0) prenos.vysledek(relace, null)
                                 }

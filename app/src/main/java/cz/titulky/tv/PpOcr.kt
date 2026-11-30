@@ -11,7 +11,7 @@ import java.nio.FloatBuffer
  * Čtení jednoho řádku textu modelem PP-OCRv6 (rozpoznávací část, ONNX Runtime).
  *
  * Řádky najde ML Kit, tenhle model je jen přečte znovu (přesnější u malého a tenkého písma).
- * Modely nejsou v repozitáři: patří do app/src/main/assets/ocr/ (viz README v té složce).
+ * Modely nejsou v repozitáři: patří do app/src/main/assets/ocr/ (viz docs/ocr-modely.txt).
  *
  * Vstup modelu: [1, 3, 48, šířka], BGR, (x/255 − 0.5) / 0.5. Výstup: [1, čas, třídy] –
  * třída 0 = prázdno (CTC), pak znaky slovníku, poslední = mezera.

@@ -374,6 +374,27 @@ class OverlayService : Service() {
         ramecekVystupu?.visibility = android.view.View.INVISIBLE
     }
 
+    /** Telefon ve hře – panel se zprávami vedle herního telefonu. */
+    private var telefonPanel: TelefonPanel? = null
+
+    private fun ukazTelefon(json: String) {
+        val p = if (json.isEmpty()) null else TelefonHry.zJson(json)
+        val panel = telefonPanel ?: TelefonPanel(this).also { t ->
+            telefonPanel = t
+            okno("telefon ve hře") { wm.addView(t.view, oknoVoleb(true)) }
+        }
+        if (p == null || (p.nazev.isEmpty() && p.polozky.isEmpty())) { panel.view.visibility = android.view.View.INVISIBLE; return }
+        val obr = resources.displayMetrics
+        val xy = panel.nastav(p, obr.widthPixels.toFloat(), obr.heightPixels.toFloat())
+        val lp = (panel.view.layoutParams as? WindowManager.LayoutParams) ?: oknoVoleb(true)
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.x = xy[0]; lp.y = xy[1]
+        lp.width = panel.sirka
+        lp.height = WindowManager.LayoutParams.WRAP_CONTENT
+        okno("telefon ve hře") { wm.updateViewLayout(panel.view, lp) }
+        panel.view.visibility = android.view.View.VISIBLE
+    }
+
     private fun oknoVoleb(pruhledne: Boolean) = WindowManager.LayoutParams(
         1, 1,
         WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -506,6 +527,9 @@ class OverlayService : Service() {
                 intent.getFloatExtra(EXTRA_PISMO_VOLEB, 1f).coerceIn(0.3f, 2f))
             if (pribeh != null) { ui.removeCallbacks(pribehKrok); pribehKrok.run() }
         }
+        if (intent?.action == ACTION_SET_TELEFON) {
+            ukazTelefon(intent.getStringExtra(EXTRA_TEXT).orEmpty())
+        }
         if (intent?.action == ACTION_SET_NAPOVEDA) {
             ukazNapovedu(intent.getStringExtra(EXTRA_TEXT).orEmpty(), intent.getFloatArrayExtra(EXTRA_BOX))
         }
@@ -576,6 +600,8 @@ class OverlayService : Service() {
         ramecekTitulku?.let { runCatching { wm.removeView(it) } }
         ramecekTitulku = null
         seznamVoleb?.let { runCatching { wm.removeView(it) } }
+        telefonPanel?.let { runCatching { wm.removeView(it.view) } }
+        telefonPanel = null
         ramecekVoleb = null
         seznamVoleb = null
         textView?.let { runCatching { wm.removeView(it) } }
@@ -643,6 +669,8 @@ class OverlayService : Service() {
         /** Spodní nápověda / úkol mise (žlutě, vlastní box). EXTRA_TEXT prázdný = schovat. */
         const val ACTION_SET_NAPOVEDA = "cz.titulky.tv.SET_NAPOVEDA"
         /** Volby odpovědí (česky vedle anglických) + volitelně žlutý rámeček oblasti čtení. */
+        /** Telefon ve hře: EXTRA_TEXT = JSON panelu (TelefonHry.doJson), "" = schovat. */
+        const val ACTION_SET_TELEFON = "cz.titulky.tv.SET_TELEFON"
         const val ACTION_SET_VOLBY = "cz.titulky.tv.SET_VOLBY"
         /** Modrý rámeček ruční oblasti titulků (EXTRA_OBLAST + EXTRA_RAMECEK = ukázat). */
         const val ACTION_SET_OBLAST_TITULKU = "cz.titulky.tv.SET_OBLAST_TITULKU"

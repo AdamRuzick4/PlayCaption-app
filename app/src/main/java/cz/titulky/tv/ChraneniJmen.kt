@@ -7,8 +7,7 @@ package cz.titulky.tv
  * a po překladu se jméno vrátí. Když značka v překladu chybí nebo je pokažená, vrátí se null
  * a věta se přeloží normálně bez ochrany – nic se neztratí.
  *
- * Seznam je jen z veřejně oznámených jmen (oficiální web Rockstaru, potvrzené gangy).
- * Doplňuj podle fotek, kde se jméno přeložilo špatně.
+ * Seznam jmen je v šifrovaném slovníku (DataPravidel, oddíl jmena); tady je jen kód.
  */
 object ChraneniJmen {
 
@@ -24,41 +23,15 @@ object ChraneniJmen {
         return t
     }
 
-    private val JMENA = listOf(
-        // GTA 6 – místa (rockstargames.com/VI)
-        "Leonida Penitentiary", "Leonida Keys", "Leonida", "Vice City", "Vice Beach", "Vice-Dale",
-        "Grassrivers", "Port Gellhorn", "Ambrosia", "Mount Kalaga", "Ocean Beach", "Little Cuba",
-        "VC Port", "Key Lento", "Leonard County", "Mariana County", "Tisha-Wocka",
-        // GTA 6 – aplikace, firmy a místa ze hry (přehledy pojmů, egamers.io)
-        "Mile Zero Air Station", "Scooter Bros", "Jack of Hearts", "BuckMe", "RydeMe", "WAiNK", "Snapmatic",
-        "Peekhole", "LifeInvader", "Bleeter", "Fruit Pay", "WhatUp", "VCIA",
-        // GTA 6 – další místa a podniky, které Google překládal jako běžná slova („Final Chapter“ → „závěrečná kapitola“)
-        "Final Chapter", "Washington Beach", "Hamlet", "Waning Sands", "Pelican Valley", "Peacock Bay", "Kitty Litter",
-        "Thrillbilly Mud", "Decor District", "Buckskin Swamp", "Emerald Springs", "Leaf Links", "Rusty Anchor",
-        // GTA 6 – čtvrti, ostrovy a zátoky Leonidy (přehledy map beebom.com, gtaintel.com); hlavně ty z běžných slov
-        "Tortoise Lake", "Venetian Islands", "Little Haiti", "Vice Point", "South Beach", "North Vice Ave",
-        "Riquezas Keys", "Permit Keys", "Maroon Key", "Abismo Key", "Shoeless Keys", "Corsair Key", "Outer Keys",
-        "Goose Key", "Bobcat Key", "Bobcat Bight", "Catalan Key", "Gloriana Key", "Crude Islands", "Wild Hog Point",
-        "Starfish Island", "Waxman Island", "Manifest Canyon", "Gullet Marsh", "Wetman Bay", "Frogswater", "Southwind",
-        "Belpoint", "Farm Fix", "Capri Sound", "Borrachero Sound", "Gambit Bay", "Peregrine Bay", "Partridge Bay",
-        "Featherstone Islands", "Zephyr Islands", "Frampton Islands", "Draper Island", "Hyde Island", "Dalton Island",
-        "Rialto Islands", "Tequesta Retreat", "Stockyard", "Crosstown", "Southside", "Bayside", "Rockridge",
-        "El Joven Blvd", "Jay-son",
-        // značky ze slovníku slangu (vrátí se jako české slovo)
-        ZNACKA_PUSSY_PALACE, ZNACKA_PUSSY,
-        // GTA 6 – gangy a skupiny
-        "Final Chapter MC", "PTT Youngin\$", "San4San", "Only Raw Records", "Real Dimez",
-        // GTA 6 – postavy
-        "Jason Duval", "Lucia Caminos", "Cal Hampton", "Boobie Ike", "Dre'Quan Priest",
-        "Raul Bautista", "Brian Heder", "Jason", "Lucia", "Boobie", "Dre'Quan", "Raul", "Brian"
-    ).sortedByDescending { it.length }   // delší dřív („Leonida Keys“ před „Leonida“)
+    @Volatile private var JMENA: List<String> = emptyList()
 
     /**
      * Víceslovné názvy („Vice City“) bez ohledu na velikost písmen (titulky bývají i VELKÝMI);
      * jednoslovná jména jen přesně tak, jak jsou napsaná – „vice“ nebo „boobie“ v běžné větě
      * se dál normálně přeloží.
      */
-    private val vzory = JMENA.map { j ->
+    @Volatile private var vzory: List<Regex> = emptyList()
+    private fun vytvorVzory(): List<Regex> = JMENA.map { j ->
         Regex((if (' ' in j) "(?iu)" else "") + "(?<![\\p{L}\\p{N}])" + Regex.escape(j) + "(?![\\p{L}\\p{N}])")
     } + listOf(
         // „the Keys“ (souostroví v Leonidě, „I live in the Keys“) – jen s velkým K po „the“; klíče („the keys“) se přeloží
@@ -66,19 +39,75 @@ object ChraneniJmen {
     )
 
     /** Jednoslovná jména a části jmen (malými písmeny → správný zápis) pro titulky psané VELKÝMI. */
-    private val zapisJmen: Map<String, String> by lazy {
+    @Volatile private var zapisJmen: Map<String, String> = emptyMap()
+    private fun vytvorZapis(): Map<String, String> {
         val m = HashMap<String, String>()
         for (j in JMENA) if (!j.endsWith("CZ") && ' ' !in j && j.length >= 3) m.putIfAbsent(j.lowercase(), j)
         for (j in PostavyHry.vsechna) for (w in j.split(' ')) if (w.length >= 3) m.putIfAbsent(w.lowercase(), w)
-        for (bezne in listOf("dunk", "iris", "scarlet", "fruit", "pay", "jack", "hearts", "bros", "zero", "air", "station", "mile", "real", "only", "raw", "records", "final", "chapter", "port", "key", "mount", "beach", "ocean", "little", "county", "keys")) m.remove(bezne)
-        m
+        for ((j, _) in DataPravidel.dvojice("jmena.mluvci")) if (' ' !in j && j.length >= 7) m.putIfAbsent(j.lowercase(), j)
+        for (bezne in DataPravidel.texty("jmena.bezne")) m.remove(bezne)
+        return m
+    }
+
+    /** Obecní mluvčí („Local:“, „Stranger:“, „Staff Member:“) → česky; jména postav zůstanou. */
+    @Volatile private var MLUVCI: Map<String, String> = emptyMap()
+    /** Liší se nejvýš jedním písmenem (záměna, vynechání, přidání). */
+    private fun jednaZmena(a: String, b: String): Boolean {
+        if (a == b) return true
+        if (kotlin.math.abs(a.length - b.length) > 1) return false
+        var i = 0; var j = 0; var rozdil = 0
+        while (i < a.length && j < b.length) {
+            if (a[i] == b[j]) { i++; j++; continue }
+            if (++rozdil > 1) return false
+            when {
+                a.length > b.length -> i++
+                a.length < b.length -> j++
+                else -> { i++; j++ }
+            }
+        }
+        return rozdil + (a.length - i) + (b.length - j) <= 1
+    }
+
+    fun mluvciCesky(jmeno: String): String {
+        val j = jmeno.trim()
+        // „Local“, „LOCAL“, „local“ → vždy „Místní“ (čtečka čte velikost písmen různě)
+        MLUVCI[j]?.let { return it }
+        MLUVCI.entries.firstOrNull { it.key.equals(j, ignoreCase = true) }?.let { return it.value }
+        // chyba čtečky v jednom písmenu („Warker“ → Worker → Dělník), jen u delších a jednoznačných
+        if (j.length >= 5) {
+            val blizke = MLUVCI.entries.filter { kotlin.math.abs(it.key.length - j.length) <= 1 && jednaZmena(it.key.lowercase(), j.lowercase()) }
+            blizke.singleOrNull()?.let { return it.value }
+        }
+        return jmeno
+    }
+
+    /** Seznamy ze šifrovaného slovníku (DataPravidel, oddíl jmena). */
+    fun obnov() {
+        MLUVCI = DataPravidel.dvojice("jmena.mluvci").toMap()
+        JMENA = DataPravidel.texty("jmena.jmena").sortedByDescending { it.length }   // delší dřív („Leonida Keys“ před „Leonida“)
+        vzory = if (JMENA.isEmpty()) emptyList() else vytvorVzory()
+        zapisJmen = vytvorZapis()
     }
 
     /**
      * Čtečka občas přečte první písmeno jména jako podtržítko, svislou čáru nebo I/1 („_ucia:“, „|ason“, „Iucia“).
      * Když po výměně za správné písmeno vznikne známé jméno postavy nebo místa, opraví se; jiná slova zůstanou.
      */
-    fun opravPrecteneJmeno(text: String): String = podobneJmeno(bezSmetiPredJmenem(opravZacatek(text)))
+    fun opravPrecteneJmeno(text: String): String =
+        podobneJmeno(bezSmetiPredJmenem(opravZacatek(bezUtrzenehoJmena(text.replaceFirst(Regex("^[|¦]+\\s*(?=\\p{Lu})"), "")))))
+
+    /** Čtečka uřízla začátek jména („Cop:“ → „p:“) – zbytek 1–2 malých písmen před dvojtečkou zahodit. */
+    fun bezUtrzenehoJmena(text: String): String {
+        // „ranger:“ → „Stranger:“, „ocal:“ → „Local:“ – konec známého mluvčího, jen když sedí na jediného
+        Regex("^([a-z][a-z'’]{2,20}):").find(text)?.let { m ->
+            val konec = m.groupValues[1]
+            // celé známé jméno jen malým písmenem („ranger:“ = Ranger, strážník) → nedoplňovat
+            MLUVCI.keys.firstOrNull { it.equals(konec, ignoreCase = true) }?.let { return it + text.substring(konec.length) }
+            val kandidati = (MLUVCI.keys + zapisJmen.values).filter { it.length > konec.length && it.endsWith(konec, ignoreCase = true) && ' ' !in it }.distinct()
+            kandidati.singleOrNull()?.let { return it + text.substring(konec.length) }
+        }
+        return text.replaceFirst(Regex("^[a-z]{1,2}:\\s+"), "")
+    }
 
     /**
      * Jméno mluvčího přečtené s jedním chybným písmenem nebo bez apostrofu („Booble:“, „DreQuan:“)

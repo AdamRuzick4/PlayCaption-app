@@ -2,8 +2,10 @@ package cz.titulky.tv
 
 /** Titulky psané celé VELKÝMI → běžný zápis před překladem. */
 internal object VelkaPismena {
-    private val ZKRATKY = setOf("IDK", "IMO", "TBH", "LMAO", "LMFAO", "SMH", "WTF", "OMG", "BRB", "NGL", "IRL", "FYI", "OG",
-        "HMU", "DL", "VCIA", "FBI", "DEA", "CIA", "ATM", "GPS", "ID", "OK", "USA", "VC", "MC", "DJ", "TV", "PTT", "VCPD", "LSPD", "FIB", "IAA", "NOOSE", "HQ", "SUV", "AK", "AR", "DUI", "ER", "VIP", "CEO", "LCPD")
+    @Volatile private var ZKRATKY: Set<String> = emptySet()
+
+    /** Zkratky ze šifrovaného slovníku (DataPravidel, oddíl velka_pismena). */
+    fun obnov() { ZKRATKY = DataPravidel.texty("velka_pismena.zkratky").toSet() }
 
     /**
      * Titulky psané celé VELKÝMI („SUCK MY DICK!“) Google vrací nepřeložené. Převedeme je na běžný zápis:

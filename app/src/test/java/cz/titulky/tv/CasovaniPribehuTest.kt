@@ -17,12 +17,12 @@ class CasovaniPribehuTest {
     }
     @Test fun dohanejiSeTriACekajiciReplikyExponencialneSLimitem() {
         val casy = (0..8).map { CasovaniPribehu.priZpozdeni(100, it) }
-        assertEquals(listOf(100, 100, 100, 85, 72, 61, 52, 50, 50), casy)
+        assertEquals(listOf(100, 80, 64, 51, 50, 50, 50, 50, 50), casy)
         assertEquals(50, CasovaniPribehu.priZpozdeni(100, Int.MAX_VALUE))
         assertEquals(100, CasovaniPribehu.priZpozdeni(200, 89))
         assertEquals(50, CasovaniPribehu.priZpozdeni(50, 89))
-        assertEquals(80, CasovaniPribehu.priZpozdeni(80, 2))
-        assertEquals(68, CasovaniPribehu.priZpozdeni(80, 3))
+        assertEquals(80, CasovaniPribehu.priZpozdeni(80, 0))
+        assertEquals(64, CasovaniPribehu.priZpozdeni(80, 1))
         try { CasovaniPribehu.priZpozdeni(100, -1); fail() } catch (_: IllegalArgumentException) {}
     }
     @Test fun dohaneniZachovaRozectenouStrankuPoradiAObnoviZaklad() {

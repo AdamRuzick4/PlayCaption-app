@@ -79,8 +79,10 @@ object Zaznam {
             "\nVýstup: " + (if (Propojeni.Vysilac.cilIp == null) "toto zařízení" else
                 Propojeni.Vysilac.cilJmeno + " · " + Texty.prenos(jazyk, Propojeni.Vysilac.stavPrenosu, podrobne = true)) +
             (if (PrijemService.bezi || prijem.uroven == UrovenSpojeni.CHYBA) "\nTV příjem: " + Texty.spojeni(jazyk, prijem, podrobne = true) else "") +
-            OverlayService.chyba?.let { "\nPřekryv: " + Texty.spojeni(jazyk, it, podrobne = true) }.orEmpty()
-        val obsah = "Verze: $verze   Stav: ${RemotePlayService.stav}" + stavy + "\n\n=== poslední titulky (přečteno → česky) ===\n" + posledniTitulky() +
+            OverlayService.chyba?.let { "\nPřekryv: " + Texty.spojeni(jazyk, it, podrobne = true) }.orEmpty() +
+            GtaCestina.stavSlovniku.takeIf { it.isNotEmpty() }?.let { "\n" + it.replaceFirstChar { c -> c.uppercaseChar() } }.orEmpty() +
+            "\n" + PocitadloPrekladu.text()
+        val obsah = (if (Sestava.oficialni) "" else Sestava.NEOFICIALNI + "\n") + "Verze: $verze   Stav: ${RemotePlayService.stav}" + stavy + "\n\n=== poslední titulky (přečteno → česky) ===\n" + posledniTitulky() +
             "\n\n=== pád ===\n" + konec("pad.txt", 25) +
             "\n\n=== spojení (připojení / odpojení) ===\n" + spojeni() +
             "\n\n=== PS5 / obraz / příjem z telefonu ===\n" + diagnostikaPs5() +

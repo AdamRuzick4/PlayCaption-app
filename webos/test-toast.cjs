@@ -171,6 +171,54 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
         assert.ok(!toasts.includes('Story živého překryvu'));
         handlers.listen.cancel({uniqueToken:'overlay'});
 
+        // Telefon posílá celý otevřený panel opakovaně, mění i samotnou polohu.
+        const messages = [{t:'o',x:'Počkej u vody.',l:'Pláž'}, {t:'j',x:'Jedu.'}];
+        function phone(id, items) {
+            const json = items && JSON.stringify({n:'Parta', m:items});
+            sockets.at(-1).emit('message', Buffer.from('PCF1\t'+id+'\t'+(json || '')), remote);
+        }
+        const beforePhone = toasts.length;
+        phone(1, messages);
+        phone(1, messages);
+        now += 3000;
+        phone(1, messages);
+        now += 6000;
+        phone(2, messages);
+        assert.deepEqual(toasts.slice(beforePhone), ['Počkej u vody. · Pláž','Jedu.']);
+        phone(3, [messages[1],{t:'o',x:'Už jsem tady.'}]);
+        assert.equal(toasts.at(-1), 'Už jsem tady.');
+        phone(4, null);
+        handlers.listen.request({isSubscription:true,uniqueToken:'ui-phone',respond(){}});
+        now += 6000;
+        phone(5, messages);
+        assert.equal(toasts.length, beforePhone+3, 'Bubliny v překryvu nesmí vyvolat oznámení.');
+        handlers.listen.cancel({uniqueToken:'ui-phone'});
+        phone(5, messages);
+        assert.equal(toasts.at(-1), 'Počkej u vody. · Pláž');
+        phone(6, null);
+        now += 6000;
+        phone(7, [{t:'o',x:'Story telefon'}]); // mock vrací přijetí asynchronně
+        replyToToast({payload:{returnValue:false}});
+        now += 1000;
+        phone(7, [{t:'o',x:'Story telefon'}]);
+        accepted();
+        now += 6000;
+        phone(7, [{t:'o',x:'Story telefon'}]);
+        assert.equal(toasts.filter(t=>t==='Story telefon').length,2,'Po odmítnutí se zpráva zopakuje, po potvrzení už ne.');
+        phone(8, null);
+        const longChat = 'Potkáme se před nádražím. '.repeat(7).trim();
+        const pageStart = toasts.length;
+        for (let n=0;n<15;n++) { phone(9, [{t:'o',x:longChat}]); now+=6000; }
+        assert.equal(toasts.slice(pageStart).join(' '),longChat);
+        assert.ok(toasts.slice(pageStart).every(text=>text.length<=64));
+        phone(10, null);
+        story(10, 'Story přednost');
+        phone(11, messages);
+        assert.equal(toasts.at(-1), 'Story přednost', 'Telefon nesmí vytlačit rozečtenou Story.');
+        accepted(); now+=1500;
+        assert.equal(story(10, 'Story přednost'),'done');
+        phone(11, messages);
+        assert.equal(toasts.at(-1), 'Počkej u vody. · Pláž');
         // 4) Vypnutí toast režimu dokončí aktivitu a (bez odběratele) zavře socket.
         const closed = new Promise((resolve) => sockets.at(-1).once('close', resolve));
         await new Promise((resolve) => handlers.toastMode.request({ payload: { on: false }, respond() { resolve(); } }));

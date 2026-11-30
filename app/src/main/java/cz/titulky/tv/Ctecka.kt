@@ -87,6 +87,17 @@ class Ctecka {
             .addOnFailureListener { chyba(it.message ?: "Neznámá chyba") }
     }
 
+    /** Telefon ve hře: všechny řádky tak, jak je čtečka vidí (každý se svým obdélníkem), shora dolů. */
+    fun prectiRadky(obraz: Bitmap, hotovo: (List<Pair<String, Rect>>) -> Unit, chyba: (String) -> Unit) {
+        recognizer.process(InputImage.fromBitmap(obraz, 0))
+            .addOnSuccessListener { vysledek ->
+                hotovo(vysledek.textBlocks.flatMap { it.lines }
+                    .mapNotNull { l -> l.boundingBox?.let { l.text.trim() to Rect(it) } }
+                    .sortedBy { it.second.top })
+            }
+            .addOnFailureListener { chyba(it.message ?: "Neznámá chyba") }
+    }
+
     /**
      * Výsledek čtení titulku: jednotlivé repliky (např. "Lucia: …", "Jason: …"),
      * kde přesně na obrázku byly a kolik měly řádků.

@@ -8,6 +8,63 @@
         var blue = document.getElementById("ocr-frame");
         var subtitle = document.getElementById("subtitle");
         var hintNode = document.getElementById("hint");
+        var phoneNode = document.getElementById("phone");
+        var lastPhoneId = null, phoneUntil = 0;
+
+        function el(tag, className, text) {
+            var node = document.createElement(tag);
+            if (className) node.className = className;
+            if (text !== undefined) node.textContent = text;
+            return node;
+        }
+
+        // Telefon ve hře: úzký průhledný panel vedle herního telefonu, bubliny jako v SMS.
+        function showPhone(phone) {
+            if (!phoneNode) return;
+            phoneNode.textContent = "";
+            if (!phone || (!phone.title && !phone.items.length)) { phoneNode.hidden = true; return; }
+            if (phone.title) {
+                phoneNode.appendChild(el("div", "phone-title", phone.title));
+                if (phone.subtitle) phoneNode.appendChild(el("div", "phone-sub", phone.subtitle));
+                phoneNode.appendChild(el("div", "phone-line"));
+            }
+            var header = phoneNode.childNodes.length, previous = null;
+            phone.items.forEach(function (item) {
+                var node;
+                if (item.type === "o" || item.type === "j") {
+                    node = el("div", "phone-bubble" + (item.type === "j" ? " mine" : "") + (previous === item.type ? " next" : ""));
+                    node.appendChild(el("div", "", item.text));
+                    if (item.place) {
+                        var place = el("div", "phone-place");
+                        place.appendChild(el("span", "phone-pin", "\u25CF "));
+                        place.appendChild(document.createTextNode(item.place));
+                        node.appendChild(place);
+                    }
+                } else if (item.type === "v") node = el("div", "phone-choice", "\u25B8 " + item.text);
+                else if (item.type === "d") node = el("div", "phone-divider", item.text);
+                else if (item.type === "w") node = el("div", "phone-typing", item.text);
+                else if (item.type === "s") node = el("div", "phone-section", item.text);
+                else {
+                    node = el("div", "phone-contact");
+                    node.appendChild(el("div", "phone-name", item.name));
+                    if (item.text) node.appendChild(el("div", "phone-preview", item.text));
+                }
+                phoneNode.appendChild(node);
+                previous = item.type;
+            });
+            phoneNode.hidden = false;
+            var viewport = document.documentElement.clientHeight || 1080;
+            var width = document.documentElement.clientWidth || 1920;
+            var a = phone.area;
+            var maxHeight = Math.max(0.3, a[3] - a[1]) * viewport;
+            // nevejde se → nejstarší bubliny pryč (nejnovější jsou dole)
+            while (phoneNode.childNodes.length > header + 1 && phoneNode.scrollHeight > maxHeight) phoneNode.removeChild(phoneNode.childNodes[header]);
+            var panel = phoneNode.offsetWidth / width || 0.205, gap = 0.012;
+            var left = a[0] - gap - panel >= 0.008 ? a[0] - gap - panel : Math.min(a[2] + gap, 0.992 - panel);
+            var height = phoneNode.scrollHeight / viewport || 0;
+            phoneNode.style.left = (left * 100) + "%";
+            phoneNode.style.top = (Math.max(0.015, Math.min(a[1], 0.985 - height)) * 100) + "%";
+        }
         var lastChoiceId = null;
         var lastFrameMode = 0;
         var choicesUntil = 0, yellowUntil = 0, blueUntil = 0, greenUntil = 0;
@@ -100,6 +157,13 @@
                 positionFrame(blue, packet.area);
                 blue.hidden = !packet.visible;
                 blueUntil = now + 8000;
+                return true;
+            }
+            if (packet.kind === "phone") {
+                if (packet.id !== lastPhoneId || (packet.phone && phoneNode && phoneNode.hidden)) { lastPhoneId = packet.id; showPhone(packet.phone); }
+                // telefon posílá stav každou sekundu; když přestane, panel po 5 s zmizí
+                phoneUntil = packet.phone ? now + 5000 : 0;
+                if (!packet.phone && phoneNode) phoneNode.hidden = true;
                 return true;
             }
             if (packet.kind !== "choices") return false;
@@ -202,6 +266,7 @@
                 else if (storyMode) { storyDone = true; captionPacket = null; subtitle.hidden = true; }
             }
             if (now >= choicesUntil) choices.hidden = true;
+            if (phoneNode && now >= phoneUntil) phoneNode.hidden = true;
             if (now >= yellowUntil) yellow.hidden = true;
             if (now >= blueUntil) blue.hidden = true;
             if (now >= greenUntil) subtitle.style.outline = "";
@@ -217,6 +282,8 @@
             }
             choices.hidden = true; yellow.hidden = true; blue.hidden = true;
             choices.textContent = "";
+            if (phoneNode) { phoneNode.hidden = true; phoneNode.textContent = ""; }
+            lastPhoneId = null; phoneUntil = 0;
             subtitle.style.outline = "";
             lastChoiceId = null; lastFrameMode = 0;
             choicesUntil = yellowUntil = blueUntil = greenUntil = 0;

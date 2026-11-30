@@ -1,4 +1,18 @@
 import java.security.MessageDigest
+import java.util.Base64
+import java.util.Properties
+
+// Klíč k šifrovanému slovníku slangu (assets/gtafans/cestina_gta.bin) – jen v local.properties
+// (playcaption.slovnikKlic=64 hex znaků), nikdy v gitu. Bez něj se aplikace sestaví bez slangu.
+val slovnikKlic: String = run {
+    val p = Properties()
+    rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use { p.load(it) }
+    val hex = (p.getProperty("playcaption.slovnikKlic") ?: System.getenv("PLAYCAPTION_SLOVNIK_KLIC") ?: "").trim()
+    if (!hex.matches(Regex("[0-9a-fA-F]{64}"))) return@run ""
+    val maska = byteArrayOf(0x5A, 0x13, 0x7C, 0x29, 0x44, 0x0E, 0x61, 0x37)
+    val b = ByteArray(32) { (hex.substring(it * 2, it * 2 + 2).toInt(16) xor maska[it % maska.size].toInt()).toByte() }
+    Base64.getEncoder().encodeToString(b)
+}
 
 plugins {
     id("com.android.application")
@@ -16,6 +30,7 @@ android {
         versionCode = 36
         versionName = "0.23"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        buildConfigField("String", "SLOVNIK_KLIC", "\"$slovnikKlic\"")
         // jen procesory, které mají televize (ARM) – aplikace je tak o třetinu menší
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }
     }
@@ -32,6 +47,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
+    buildFeatures { buildConfig = true }
 }
 
 dependencies {

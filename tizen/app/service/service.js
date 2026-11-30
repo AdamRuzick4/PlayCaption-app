@@ -8,7 +8,7 @@ var PORT_TITULKY = 41989;
 var NAZOV_PORTU = "PLAYCAPTION_UI";
 var NAZOV_PORTU_SLUZBY = "PLAYCAPTION_SLUZBA";
 // Rovnaké číslo ako version v config.xml (stráži tizen/build.py). Telefón ho číta z ohlásenia.
-var VERZIA = "1.3.0";
+var VERZIA = "1.3.1";
 
 var socket = null;
 var casovac = null;

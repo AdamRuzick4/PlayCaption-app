@@ -38,6 +38,49 @@ var lastToastId = null;
 var lastToastText = "";
 var lastToastAt = 0;
 var toastStory = null;
+var phoneToast = null;
+
+function clearPhoneToast() {
+    if (phoneToast && phoneToast.toastId && phoneToast.toastId === lastToastId) closeToast();
+    phoneToast = null;
+}
+
+// PCF1 je opakovaný snímek celého chatu. Dočtené zprávy při doplnění překladu neopakuj.
+function showPhoneToast(packet, now) {
+    var phone = packet.phone;
+    if (!phone) { clearPhoneToast(); return; }
+    if (!phoneToast || phoneToast.title !== phone.title) {
+        clearPhoneToast();
+        phoneToast = {title:phone.title, rows:[], nextAt:0};
+    }
+    var panel = phoneToast;
+    if (panel.id !== packet.id) {
+        var old = panel.rows.slice();
+        panel.rows = [];
+        phone.items.forEach(function (item) {
+            if (["o","j","k","v"].indexOf(item.type) < 0) return;
+            var text = [item.name, item.text, item.place].filter(Boolean).join(" · ").trim();
+            if (!text) return;
+            var i = old.map(function (row) { return row.text; }).indexOf(text);
+            panel.rows.push(i < 0 ? {text:text, pages:storyPages(text), index:0} : old.splice(i, 1)[0]);
+        });
+        panel.id = packet.id;
+    }
+    if (now < panel.nextAt) return;
+    if (toastStory && !toastStory.paused && toastStory.index < toastStory.pages.length && now - toastStory.lastSeen < 5000) return;
+    var row = panel.rows.find(function (r) { return r.index < r.pages.length; });
+    if (!row) return;
+    var attempt = {};
+    panel.attempt = attempt;
+    panel.nextAt = now + 5000;
+    var text = row.pages[row.index];
+    requestToast(text, function (ok, id) {
+        if (phoneToast !== panel || panel.attempt !== attempt || panel.rows.indexOf(row) < 0) return false;
+        if (ok) { row.index++; panel.toastId = id; }
+        panel.nextAt = Date.now() + (ok ? Math.max(2000, text.length * 70) : 1000);
+        return ok;
+    });
+}
 
 function showToast(text) {
     text = String(text == null ? "" : text).replace(/\s+/g, " ").trim().slice(0, 200);
@@ -62,7 +105,7 @@ function requestToast(text, accepted) {
         service.call("luna://com.webos.notification/createToast", { message: text }, function (reply) {
             var result = reply && reply.payload;
             var ok = !!result && result.returnValue === true;
-            if (accepted && !accepted(ok)) return;
+            if (accepted && !accepted(ok, result && result.toastId)) return;
             if (ok && result.toastId) lastToastId = result.toastId;
         });
     } catch (error) { if (accepted) accepted(false); }
@@ -105,6 +148,7 @@ function toastStoryState(packet, now) {
         page.until = 0; page.pending = null; page.retryAt = 0;
     }
     page.lastSeen = now;
+    page.paused = packet.paused;
     if (packet.paused) return "reading";
     if (page.until && now >= page.until) {
         page.index++; page.until = 0; page.retryAt = 0;
@@ -167,6 +211,7 @@ function closeSocket() {
 
 function stop() {
     closeSocket();
+    clearPhoneToast();
     toastStory = null;
     sender = null;
     senderSeen = 0;
@@ -248,7 +293,7 @@ function start() {
             sendBuffer(receiver, Buffer.from("PCA1\t" + packet.id + "\tready"), remote.port, remote.address, function () {});
             return;
         }
-        if (sender !== remote.address) { storyPeer = null; toastStory = null; }
+        if (sender !== remote.address) { clearPhoneToast(); storyPeer = null; toastStory = null; }
         sender = remote.address;
         senderSeen = now;
         if (packet.kind === "story") storyPeer = {id:packet.id,address:remote.address,port:remote.port};
@@ -262,6 +307,8 @@ function start() {
                     var ack = Buffer.from("PCA1\t" + packet.id + "\t" + state);
                     sendBuffer(receiver, ack, remote.port, remote.address, function () {});
                 }
+            } else if (packet.kind === "phone") {
+                showPhoneToast(packet, now);
             } else if (packet.kind === "subtitle" && packet.text) {
                 if (toastStory && toastStory.index < toastStory.pages.length) {
                     toastStory.until = 0; toastStory.pending = null; toastStory.retryAt = 0;
@@ -288,6 +335,7 @@ service.register("listen", function (message) {
         return;
     }
     if (toastStory) { toastStory = null; closeToast(); }
+    clearPhoneToast();
     subscriptions[message.uniqueToken] = message;
     message.respond({ returnValue: true, ready: ready, networkReady: networkReady, name: receiverName });
     start();
@@ -308,6 +356,7 @@ service.register("toastMode", function (message) {
         if (message.payload && message.payload.hello) showToast(String(message.payload.hello));
     } else {
         toastStory = null;
+        clearPhoneToast();
         stopKeepAlive();
         if (Object.keys(subscriptions).length === 0) stop();
     }
