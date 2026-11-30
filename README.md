@@ -37,15 +37,9 @@ limity nemáme pod kontrolou. Lokální záloha potřebuje stažený jazykový m
 nikoli automaticky interní rozlišení a počet unikátních snímků vykreslených hrou.
 Samotná fotografie tohoto údaje neprokazuje vliv Remote Play na výkon hry.
 
-## Technologie Rose Read Tesseract (RRT)
+## Read Rose Technology (RRT)
 
-Jádro PlayCaption je vlastní engine **Rose Read Tesseract (RRT)**, který vyvíjejí vývojáři PlayCaption. RRT je značka pro celý řetězec od obrazu k českému titulku na televizi a spojuje tři kroky:
-
-- **Read** – rozpoznání anglického textu titulků z obrazu a jeho očištění,
-- **Rose** – překlad a jazyková pravidla PlayCaption (rod a tykání postav, slang, vulgarita, kontext dialogů, opravy čtečky),
-- **Tesseract** – skládání výsledku a zobrazení českého titulku na televizi i na panelu telefonu ve hře.
-
-RRT je dílem vývojářů PlayCaption (© 2026 Adam Růžička a přispěvatelé). Pravidla a slovníky RRT jsou v aplikaci v zašifrované podobě. Open-source knihovny, které RRT uvnitř využívá, jsou uvedené níže v [Poděkování](#poděkování-a-použitý-software).
+Jádro PlayCaption je vlastní **Read Rose Technology (RRT)** – vývojářský engine, který vyvíjejí vývojáři PlayCaption (© 2026 Adam Růžička a přispěvatelé). Open-source knihovny, které PlayCaption uvnitř využívá, jsou v [Poděkování](#poděkování-a-použitý-software).
 
 ## Stažení
 
