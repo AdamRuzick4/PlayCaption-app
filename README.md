@@ -39,7 +39,7 @@ Samotná fotografie tohoto údaje neprokazuje vliv Remote Play na výkon hry.
 
 ## Read Rose Technology (RRT)
 
-Jádro PlayCaption je vlastní **Read Rose Technology (RRT)** – vývojářský engine, který vyvíjejí vývojáři PlayCaption (© 2026 Adam Růžička a přispěvatelé). Open-source knihovny, které PlayCaption uvnitř využívá, jsou v [Poděkování](#poděkování-a-použitý-software).
+Jádro PlayCaption je vlastní engine **Read Rose Technology (RRT)** od vývojářů PlayCaption (© 2026 Adam Růžička a přispěvatelé). Open-source knihovny, které PlayCaption uvnitř využívá, jsou v [Poděkování](#poděkování-a-použitý-software).
 
 ## Stažení
 
