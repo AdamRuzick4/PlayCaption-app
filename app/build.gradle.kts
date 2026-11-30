@@ -27,8 +27,8 @@ android {
         applicationId = "cz.titulky.tv"
         minSdk = 26
         targetSdk = 34
-        versionCode = 36
-        versionName = "0.23"
+        versionCode = 37
+        versionName = "0.24"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "SLOVNIK_KLIC", "\"$slovnikKlic\"")
         // jen procesory, které mají televize (ARM) – aplikace je tak o třetinu menší
