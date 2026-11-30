@@ -15,7 +15,7 @@ if (!Array.prototype.find) {
 }
 if (typeof Buffer.from !== "function" || Buffer.from === Uint8Array.from) {
     // starý webOS (LG 2016, Node 0.12) Buffer.from nezná
-    Buffer.from = function (value, encoding) { return new Buffer(value, encoding); };
+    try { Buffer.from = function (value, encoding) { return new Buffer(value, encoding); }; } catch (chyba) {}
 }
 
 function unescape(text) {

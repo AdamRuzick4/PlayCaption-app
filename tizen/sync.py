@@ -20,7 +20,12 @@ SUBORY = {
         [('"use strict";\n', '"use strict";\n\nfunction bytes(text) {\n'
           '    if (Buffer.from && Buffer.from !== Uint8Array.from) return Buffer.from(text, "utf8");\n'
           '    return new Buffer(text, "utf8");\n}\n'),
-         ('Buffer.from(converted.join("\\t"), "utf8")', 'bytes(converted.join("\\t"))')],
+         ('Buffer.from(converted.join("\\t"), "utf8")', 'bytes(converted.join("\\t"))'),
+         # Samsung (Node 4.4.3): Buffer.from je zdedené z Uint8Array a read-only, priradenie padá
+         # ("Cannot assign to read only property 'from'") a zhodí celú službu. Obalené do try/catch;
+         # keď sa priradiť nedá, helper bytes() aj tak spadne na new Buffer().
+         ('    Buffer.from = function (value, encoding) { return new Buffer(value, encoding); };',
+          '    try { Buffer.from = function (value, encoding) { return new Buffer(value, encoding); }; } catch (chyba) {}')],
     ),
     "app/js/prijimac-ui.js": (
         "app/receiver-ui.js",

@@ -94,7 +94,7 @@ function kresliLadenie(teraz) {
 }
 
 function kresliStav() {
-    var riadky = ['PlayCaption prijímač 1.3.3', hdmiText, prijemText];
+    var riadky = ['PlayCaption prijímač 1.3.4', hdmiText, prijemText];
     if (nazovTv && !prijemChyba) {
         riadky.push('V telefóne zvoľ: ' + nazovTv);
     }
