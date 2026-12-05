@@ -6,6 +6,9 @@
     var hint = document.getElementById("hint");
     var receiverUI = window.PlayCaptionReceiverUI ? new window.PlayCaptionReceiverUI(document) : null;
     var inputPanel = document.getElementById("inputs");
+    var toastFallback = document.getElementById("toast-fallback");
+    var allowToast = false;
+    try { allowToast = localStorage.getItem("playcaption-toast-fallback") === "on"; } catch (error) {}
     var inputBridge = null;
     var inputButtons = [];
     var inputIndex = 0;
@@ -105,6 +108,24 @@
         }
     }
 
+    function applyToastPreference() {
+        toastFallback.textContent = "Záložní oznámení: " + (allowToast ? "zapnuto" : "vypnuto");
+        toastFallback.setAttribute("aria-pressed", String(allowToast));
+        try {
+            var request = new PalmServiceBridge();
+            request.onservicecallback = function () {};
+            request.call("luna://cz.playcaption.overlaytest.receiver/toastMode", JSON.stringify({ on: allowToast }));
+        } catch (error) {}
+    }
+
+    if (toastFallback && typeof PalmServiceBridge !== "undefined") {
+        toastFallback.onclick = function () {
+            allowToast = !allowToast;
+            try { localStorage.setItem("playcaption-toast-fallback", allowToast ? "on" : "off"); } catch (error) {}
+            applyToastPreference();
+        };
+    }
+
     function configureLaunch(params) {
         if (!inputPanel) return;
         var detail = params;
@@ -146,14 +167,6 @@
                             inputStatus.textContent = "Přepínám vstup a spouštím titulky…";
                             inputButtons.forEach(function (item) { item.disabled = true; });
                             try { localStorage.setItem("playcaption-input", device.appId); } catch (error) {}
-                            // Zapni toast režim: titulky poběží jako systémové toasty i poté,
-                            // co přepnutí na HDMI tuto appku zavře (pro TV bez overlaye přes HDMI).
-                            try {
-                                var tm = new PalmServiceBridge();
-                                tm.onservicecallback = function () {};
-                                tm.call("luna://cz.playcaption.overlaytest.receiver/toastMode",
-                                    JSON.stringify({ on: true, hello: "PlayCaption: titulky poběží jako toasty" }));
-                            } catch (error) {}
                             var switcher = new PalmServiceBridge();
                             inputBridge = switcher;
                             switcher.onservicecallback = function (answer) {
@@ -175,6 +188,7 @@
                     });
             }
             inputButtons.push(current);
+            if (toastFallback) inputButtons.push(toastFallback);
             var saved;
             try { saved = localStorage.getItem("playcaption-input"); } catch (error) {}
             inputIndex = Math.max(0, devices.findIndex(function (device) { return device.appId === saved; }));
@@ -446,5 +460,6 @@
     });
     window.addEventListener("pagehide", stop);
     start();
+    if (toastFallback && typeof PalmServiceBridge !== "undefined") applyToastPreference();
     configureLaunch();
 }());
