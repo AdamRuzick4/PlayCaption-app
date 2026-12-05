@@ -66,8 +66,8 @@ assert.equal(s.replies.length, 1);
 
 // UI načte skutečné vstupy, použije uloženou volbu a při obnovení neotevře menu.
 const nodes = {};
-for (const id of ['status', 'subtitle', 'hint', 'inputs', 'input-options', 'input-status', 'input-current']) {
-    nodes[id] = { style: {}, hidden: true, textContent: '', appendChild(button) { this.children.push(button); }, children: [], focus() { this.focused = true; } };
+for (const id of ['status', 'subtitle', 'hint', 'inputs', 'input-options', 'input-status', 'input-current', 'toast-fallback']) {
+    nodes[id] = { style: {}, hidden: true, textContent: '', setAttribute(name, value) { this[name] = value; }, appendChild(button) { this.children.push(button); }, children: [], focus() { this.focused = true; } };
 }
 const bridges = [], listeners = {};
 function Bridge() {
@@ -75,15 +75,21 @@ function Bridge() {
     this.call = (uri, payload) => { this.uri = uri; this.payload = JSON.parse(payload); };
     this.cancel = () => {};
 }
-vm.runInNewContext(fs.readFileSync(__dirname + '/app/app.js', 'utf8'), {
-    document: {
-        getElementById: id => nodes[id], addEventListener: (name, fn) => { listeners[name] = fn; },
-        createElement: () => ({ focus() { this.focused = true; } })
-    },
-    window: { PalmSystem: { launchParams: '{}' }, close() {}, addEventListener() {} },
-    localStorage: { getItem: () => 'com.webos.app.hdmi4', setItem() {} },
-    PalmServiceBridge: Bridge, Date, setInterval() { return 1; }, clearInterval() {}
-});
+const preferences = new Map([['playcaption-input', 'com.webos.app.hdmi4']]);
+const toastCalls = () => bridges.filter(b => b.uri.endsWith('/toastMode')).map(b => b.payload.on);
+const app = fs.readFileSync(__dirname + '/app/app.js', 'utf8');
+function launch() {
+    vm.runInNewContext(app, {
+        document: {
+            getElementById: id => nodes[id], addEventListener: (name, fn) => { listeners[name] = fn; },
+            createElement: () => ({ focus() { this.focused = true; } })
+        },
+        window: { PalmSystem: { launchParams: '{}' }, close() {}, addEventListener() {} },
+        localStorage: { getItem: key => preferences.get(key), setItem: (key, value) => preferences.set(key, value) },
+        PalmServiceBridge: Bridge, Date, setInterval() { return 1; }, clearInterval() {}
+    });
+}
+launch();
 const list = bridges.find(b => b.uri.endsWith('/getAllInputStatus'));
 list.onservicecallback(JSON.stringify({ returnValue: true, devices: [
     { appId: 'com.webos.app.hdmi2', port: 2, label: '<script>PS5</script>' },
@@ -94,7 +100,9 @@ assert.equal(nodes.inputs.hidden, false);
 assert.equal(buttons.length, 2);
 assert.equal(buttons[1].focused, true);
 assert.match(buttons[0].textContent, /<script>PS5<\/script>/, 'Název vstupu se vykresluje jako text.');
+assert.deepEqual(toastCalls(), [false], 'Po aktualizaci je záloha vypnutá i se zapamatovaným HDMI.');
 buttons[1].onclick();
+assert.deepEqual(toastCalls(), [false], 'Výběr HDMI nesmí povolit oznámení.');
 assert.equal(bridges.at(-1).payload.id, 'com.webos.app.hdmi4');
 assert.equal(buttons[0].disabled, true);
 bridges.at(-1).onservicecallback(JSON.stringify({ returnValue: false, errorText: 'denied' }));
@@ -115,4 +123,20 @@ bridges.at(-1).onservicecallback(JSON.stringify({ returnValue: true, devices: [
     { appId: 'com.webos.app.browser', port: 2 }
 ] }));
 assert.deepEqual(nodes['input-options'].children.map(b => b.textContent), ['HDMI 1', 'HDMI 3 · Počítač']);
-console.log('OK: výběr skutečného HDMI, návrat overlay ze služby, validace, timeout, uvolnění aktivity a UI.');
+// Šipka od aktuálního obrazu dosáhne na přepínač i bez myši.
+listeners.keydown({ keyCode: 40, preventDefault() {} });
+listeners.keydown({ keyCode: 40, preventDefault() {} });
+listeners.keydown({ keyCode: 40, preventDefault() {} });
+const setting = nodes['toast-fallback'];
+assert.equal(setting.focused, true);
+setting.onclick();
+assert.equal(setting['aria-pressed'], 'true');
+assert.deepEqual(toastCalls(), [false, true]);
+launch();
+assert.equal(setting['aria-pressed'], 'true', 'Ruční volba přežije nové spuštění.');
+assert.deepEqual(toastCalls(), [false, true, true]);
+setting.onclick();
+launch();
+assert.equal(setting['aria-pressed'], 'false');
+assert.deepEqual(toastCalls(), [false, true, true, false, false]);
+console.log('OK: přepnutí HDMI, návrat překryvu, ruční záložní oznámení a uložení volby.');

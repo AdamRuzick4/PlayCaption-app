@@ -7,6 +7,7 @@ class Element {
     get textContent() { return this.value+this.children.map(c=>c.textContent).join(''); }
     appendChild(c) { this.children.push(c); }
     focus() { focus=this; }
+    setAttribute(name, value) { this[name]=value; }
     get clientHeight() { return 40; }
     get scrollHeight() { return Math.ceil(Array.from(this.textContent).length/50)*20; }
 }

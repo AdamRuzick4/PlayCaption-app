@@ -33,8 +33,9 @@ var rejectedAt = 0;
 // se titulek ukáže jako systémový toast – ten webOS kreslí i přes obraz z HDMI.
 // Službu přitom drží naživu trvalá aktivita, takže poslouchá dál i po zavření UI appky.
 var toastMode = false;
-var keepActivity = null;      // aktivita držící službu naživu (null = žádná, jinak hodnota od activityManageru)
+var keepActivity = null;      // rozpracovaná nebo běžící aktivita pro příjem bez UI
 var lastToastId = null;
+var toastGeneration = 0;
 var lastToastText = "";
 var lastToastAt = 0;
 var toastStory = null;
@@ -93,6 +94,7 @@ function showToast(text) {
 }
 
 function closeToast() {
+    toastGeneration++;
     if (lastToastId) {
         try { service.call("luna://com.webos.notification/closeToast", { toastId: lastToastId }, function () {}); } catch (error) {}
         lastToastId = null;
@@ -101,10 +103,17 @@ function closeToast() {
 
 function requestToast(text, accepted) {
     closeToast();
+    var generation = toastGeneration;
     try {
         service.call("luna://com.webos.notification/createToast", { message: text }, function (reply) {
             var result = reply && reply.payload;
             var ok = !!result && result.returnValue === true;
+            if (generation !== toastGeneration) {
+                if (ok && result.toastId) {
+                    try { service.call("luna://com.webos.notification/closeToast", { toastId: result.toastId }, function () {}); } catch (error) {}
+                }
+                return;
+            }
             if (accepted && !accepted(ok, result && result.toastId)) return;
             if (ok && result.toastId) lastToastId = result.toastId;
         });
@@ -177,18 +186,22 @@ function toastStoryState(packet, now) {
 // Trvalá aktivita udrží službu (a UDP socket) naživu i bez otevřené UI appky.
 function startKeepAlive() {
     if (keepActivity !== null) return;
-    keepActivity = false; // „probíhá vytváření"
+    var activity = keepActivity = { id: null };
     try {
         service.activityManager.create("playcaption-toast-keepalive", function (value) {
-            keepActivity = value || true;
+            if (keepActivity === activity) activity.id = value;
+            else if (value) {
+                try { service.activityManager.complete(value, function () {}); } catch (error) {}
+            }
         });
     } catch (error) { keepActivity = null; }
 }
 function stopKeepAlive() {
-    if (keepActivity && keepActivity !== true) {
-        try { service.activityManager.complete(keepActivity, function () {}); } catch (error) {}
-    }
+    var activity = keepActivity;
     keepActivity = null;
+    if (activity && activity.id) {
+        try { service.activityManager.complete(activity.id, function () {}); } catch (error) {}
+    }
 }
 
 function notify(payload) {
@@ -334,8 +347,9 @@ service.register("listen", function (message) {
         message.respond({ returnValue: false, errorText: "Vyžadováno subscribe: true." });
         return;
     }
-    if (toastStory) { toastStory = null; closeToast(); }
+    toastStory = null;
     clearPhoneToast();
+    closeToast();
     subscriptions[message.uniqueToken] = message;
     message.respond({ returnValue: true, ready: ready, networkReady: networkReady, name: receiverName });
     start();
@@ -345,18 +359,17 @@ service.register("listen", function (message) {
     if (Object.keys(subscriptions).length === 0 && !toastMode) stop();
 });
 
-// Zapne/vypne toast režim. UI appka ho zapne, když uživatel zvolí HDMI vstup,
-// aby titulky chodily jako systémové toasty i poté, co ji přepnutí na HDMI zavře.
+// Záložní oznámení povoluje výslovná volba v přijímači.
 service.register("toastMode", function (message) {
-    var on = !message.payload || message.payload.on !== false;
-    toastMode = on;
-    if (on) {
+    toastMode = !!message.payload && message.payload.on === true;
+    if (toastMode) {
         start();
         startKeepAlive();
-        if (message.payload && message.payload.hello) showToast(String(message.payload.hello));
     } else {
         toastStory = null;
         clearPhoneToast();
+        closeToast();
+        lastToastText = "";
         stopKeepAlive();
         if (Object.keys(subscriptions).length === 0) stop();
     }

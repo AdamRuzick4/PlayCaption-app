@@ -14,6 +14,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
     const sockets = [], timers = new Set();
     const handlers = {};
     const toasts = [];            // zachycené zprávy createToast
+    const closedToasts = [];
     let now = 10000, replyToToast;
     const replies = [];
     let retrySocket;
@@ -28,7 +29,10 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
                 toasts.push(params && params.message);
                 replyToToast = cb;
                 if (!params.message.startsWith('Story')) cb({ payload: { returnValue: true, toastId: 't' + toasts.length } });
-            } else if (cb) cb({ payload: { returnValue: true } });
+            } else {
+                if (uri.indexOf('closeToast') >= 0) closedToasts.push(params.toastId);
+                if (cb) cb({ payload: { returnValue: true } });
+            }
         };
         this.activityManager = {
             create: (name, cb) => { activityCreated++; if (cb) cb('activity-' + activityCreated); },
@@ -68,6 +72,9 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
             clearInterval(t) { clearInterval(t); timers.delete(t); }
         });
 
+        handlers.toastMode.request({ payload: {}, respond(r) { assert.equal(r.toastMode, false); } });
+        assert.equal(sockets.length, 0, 'Bez výslovného zapnutí služba neběží na pozadí.');
+
         // Zapnutí toast režimu nastartuje socket i keepalive aktivitu (bez UI odběratele).
         await new Promise((resolve) => handlers.toastMode.request({ payload: { on: true }, respond(r) {
             assert.equal(r.returnValue, true); assert.equal(r.toastMode, true); resolve();
@@ -83,6 +90,7 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
         // 2) Když žije UI overlay (odběratel), toast se neposílá – titulek řeší overlay.
         handlers.listen.request({ isSubscription: true, uniqueToken: 'ui', respond() {} });
+        assert.deepEqual(closedToasts, ['t1'], 'Návrat překryvu zavře právě otevřené oznámení.');
         sender.send(Buffer.from('PCT1\t2\t6000\tDruhá replika\t'), port, '127.0.0.1');
         await delay(120);
         assert.deepEqual(toasts, ['Ahoj světe'], 's živým overlayem se toast neduplikuje');
@@ -225,7 +233,12 @@ const delay = (ms) => new Promise((r) => setTimeout(r, ms));
         await closed;
         assert.ok(activityCompleted >= 1, 'vypnutí dokončí keepalive aktivitu');
         assert.equal(timers.size, 0, 'po zavření neběží žádný časovač');
-        console.log('OK: toast režim – toast bez overlaye, hybrid s overlayem, dedup, keepalive aktivita a zavření.');
+        const count = toasts.length;
+        const lateReply = replyToToast;
+        lateReply({ payload: { returnValue: true, toastId: 'po-vypnuti' } });
+        assert.equal(closedToasts.at(-1), 'po-vypnuti', 'Opožděné oznámení se po vypnutí zavře.');
+        assert.equal(toasts.length, count);
+        console.log('OK: ruční záloha, přednost překryvu, Story, herní telefon a vypnutí oznámení.');
     } finally {
         clearTimeout(watchdog);
         timers.forEach(clearInterval);

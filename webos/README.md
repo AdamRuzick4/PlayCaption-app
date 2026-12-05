@@ -25,7 +25,8 @@ po úspěchu, chybě nebo timeoutu 12 s. Služba neběží trvale po zavření p
 Některé TV (ověřeno na LG UP81, webOS 6.5.3 „webOS TV Lite") neudrží průhledný
 overlay přes externí HDMI vstup – po přepnutí na HDMI se web-aplikace zavře a titulky
 nemá co vykreslit. webOS ale přes jakýkoli vstup včetně HDMI zobrazí systémové toasty.
-Když uživatel ve výběru zvolí HDMI, UI zapne ve službě příkaz `toastMode`:
+Záloha je výchozí vypnutá. Přijímač uloží ruční volbu **Záložní oznámení**
+z nabídky vstupů a předá ji službě příkazem `toastMode`:
 
 - služba se aktivitou `com.webos.service.activitymanager` udrží naživu i po zavření UI,
   takže UDP socket poslouchá dál;
